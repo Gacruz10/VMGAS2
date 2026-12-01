@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Informe Diario · VM Gas</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --head: #ffffff;
+    --line: #dfe5ee;
+    --text: #172033;
+    --muted: #69758a;
+    --accent: #1e6fd9;
+    --green: #0f9d58;
+    --red: #e5484d;
+    --orange: #e8820c;
+    --purple: #7c3aed;
+    --soft-green: rgba(15, 157, 88, .10);
+    --soft-red: rgba(229, 72, 77, .10);
+    --soft-blue: rgba(30, 111, 217, .10);
+    --soft-orange: rgba(232, 130, 12, .10);
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 2px 10px rgba(16,24,40,.05);
+  }
+  body.dark {
+    --bg: #0d1422;
+    --card: #18223a;
+    --head: #141c30;
+    --line: #2a3555;
+    --text: #e7ecf6;
+    --muted: #93a0b8;
+    --accent: #4c9bff;
+    --green: #34d399;
+    --red: #f87171;
+    --orange: #fb923c;
+    --purple: #a78bfa;
+    --soft-green: rgba(52, 211, 153, .10);
+    --soft-red: rgba(248, 113, 113, .10);
+    --soft-blue: rgba(76, 155, 255, .12);
+    --soft-orange: rgba(251, 146, 60, .10);
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+  body { min-height: 100vh; }
+  .hidden { display: none !important; }
+  .grow { flex: 1; }
+  .muted { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pos { color: var(--green) !important; }
+  .neg { color: var(--red) !important; }
+
+  .top {
+    position: sticky; top: 0; z-index: 30; background: var(--head); border-bottom: 1px solid var(--line);
+    padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); box-shadow: var(--shadow);
+  }
+  .brand-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-row h1 { font-size: 1.15rem; letter-spacing: .08em; margin: 0; color: var(--accent); font-weight: 900; }
+  .brand-row .sub { font-size: 11px; margin-top: 2px; }
+  .icon-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .top-actions input[type="date"] { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 7px 8px; font: inherit; font-size: 12px; }
+  .btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; }
+  .check { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .check input { accent-color: var(--accent); }
+  .status-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 800; letter-spacing: .04em; border: 1px solid; }
+  .pill.live { color: var(--green); border-color: var(--green); background: var(--soft-green); }
+  .pill.range { color: var(--accent); border-color: var(--accent); background: var(--soft-blue); }
+  .pill.off { color: var(--muted); border-color: var(--line); background: transparent; }
+
+  main { max-width: 1420px; margin: 0 auto; padding: 14px; padding-bottom: 40px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; box-shadow: var(--shadow); min-width: 0; }
+  .kpi span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 800; }
+  .kpi b { display: block; margin-top: 4px; font-size: 20px; letter-spacing: -.02em; white-space: nowrap; }
+  .kpi small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+  .kpi.k-recaudacion b { color: var(--accent); }
+  .kpi.k-gastos b { color: var(--red); }
+  .kpi.k-margen b { color: var(--green); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.45fr .85fr; gap: 12px; margin-bottom: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; min-width: 0; margin-bottom: 12px; }
+  .grid-2 .card { margin-bottom: 0; }
+  .card-title { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 7px; margin-bottom: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 900; color: var(--muted); }
+  .card-title b, .card-title span { font-weight: 800; }
+  .card-title .hint { font-size: 10px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+  .bars { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row { display: grid; grid-template-columns: minmax(90px, 145px) 1fr auto; gap: 8px; align-items: center; cursor: pointer; border-radius: 6px; padding: 3px 4px; }
+  .bar-row:hover { background: var(--bg); }
+  .bar-name { font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .bar-fill { display: flex; height: 100%; min-width: 2px; border-radius: 999px; overflow: hidden; }
+  .bar-cash { background: var(--green); height: 100%; }
+  .bar-trans { background: var(--accent); height: 100%; }
+  .bar-val { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bars.small .bar-track { height: 9px; }
+  .bars.small .bar-name { font-size: 10px; }
+  .bars.small .bar-val { font-size: 10px; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .donut { width: 128px; height: 128px; border-radius: 50%; background: conic-gradient(var(--green) 0 50%, var(--accent) 50% 100%); position: relative; flex: 0 0 auto; }
+  .donut::after { content: ""; position: absolute; inset: 25px; border-radius: 50%; background: var(--card); }
+  .legend { display: flex; flex-direction: column; gap: 7px; font-size: 11px; min-width: 140px; }
+  .legend div { display: flex; justify-content: space-between; gap: 14px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .legend b { font-variant-numeric: tabular-nums; }
+  .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .mini-grid div { background: var(--bg); border-radius: 8px; padding: 8px; }
+  .mini-grid span { display: block; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
+  .mini-grid b { display: block; margin-top: 3px; font-size: 13px; white-space: nowrap; }
+  .mini-grid .cost b { color: var(--red); }
+
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 9px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { position: sticky; top: 0; background: var(--head); z-index: 1; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 900; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: var(--bg); }
+  td.r, th.r { text-align: right; }
+  td .sub { display: block; color: var(--muted); font-size: 9px; margin-top: 2px; }
+  .tag { display: inline-block; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--bg); white-space: nowrap; }
+  .tag.pending { color: var(--orange); border-color: var(--orange); background: var(--soft-orange); }
+  .tag.arqueo { color: var(--accent); border-color: var(--accent); background: var(--soft-blue); }
+  .tag.manual { color: var(--purple); border-color: var(--purple); background: rgba(124,58,237,.08); }
+  .tag.ok { color: var(--green); border-color: var(--green); background: var(--soft-green); }
+  .empty { padding: 18px; text-align: center; color: var(--muted); font-size: 12px; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .summary-item { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; min-width: 0; }
+  .summary-item span { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 800; }
+  .summary-item b { display: block; margin-top: 3px; font-size: 15px; white-space: nowrap; }
+  .summary-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; }
+  .summary-item.total { border-color: var(--accent); }
+  .summary-item.total b { color: var(--accent); }
+  .summary-item.margin { border-color: var(--green); }
+  .summary-item.margin b { color: var(--green); }
+  .summary-item.cost b { color: var(--red); }
+
+  .footer { text-align: center; color: var(--muted); font-size: 10px; padding: 18px 0 6px; }
+
+  .modal { position: fixed; inset: 0; z-index: 100; background: rgba(8, 14, 26, .58); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal.show { display: flex; }
+  .modal-box { background: var(--card); color: var(--text); width: min(980px, 100%); max-height: 90vh; overflow: auto; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 24px 70px rgba(0,0,0,.35); padding: 16px; }
+  .modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 10px; }
+  .modal-head h2 { margin: 0; font-size: 16px; color: var(--accent); }
+  .modal-head .sub { margin-top: 3px; font-size: 11px; color: var(--muted); }
+  .modal-body .table-wrap { max-height: 58vh; }
+  .detail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .detail-item { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .detail-item span { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 800; }
+  .detail-item b { display: block; margin-top: 3px; font-size: 13px; }
+
+  .loader { position: fixed; inset: 0; z-index: 90; background: rgba(8,14,26,.35); display: none; align-items: center; justify-content: center; }
+  .loader.show { display: flex; }
+  .loader .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 22px; font-weight: 800; color: var(--accent); box-shadow: var(--shadow); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; z-index: 110; display: none; max-width: 90vw; }
+  .toast.show { display: block; }
+
+  @media (max-width: 1050px) {
+    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    main { padding: 9px; }
+    .top { padding: 8px 10px; }
+    .brand-row h1 { font-size: 1rem; }
+    .top-actions { width: 100%; margin-left: 0; }
+    .top-actions input[type="date"] { flex: 1; min-width: 120px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi b { font-size: 17px; }
+    .summary-grid { grid-template-columns: 1fr; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 1fr; gap: 3px; }
+    .bar-val { text-align: right; }
+    .donut-wrap { justify-content: center; }
+    .mini-grid { grid-template-columns: 1fr; }
+    .table-wrap { border-radius: 8px; }
+    table { min-width: 640px; }
+  }
+
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body { background: #fff !important; color: #000 !important; }
+    .no-print, .top-actions, .icon-btn, .modal, .loader, .toast { display: none !important; }
+    .top { position: static; box-shadow: none; border-bottom: 1px solid #bbb; background: #fff !important; padding: 0 0 6px; }
+    .brand-row h1 { color: #000 !important; }
+    .status-row { margin-top: 4px; }
+    main { max-width: none; padding: 0; }
+    .card, .kpi, .summary-item, .detail-item { background: #fff !important; border-color: #bbb !important; box-shadow: none !important; break-inside: avoid; }
+    .kpi b, .summary-item b, .bar-val, .legend b { color: #000 !important; }
+    .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .grid-2 { grid-template-columns: 1.45fr .85fr; gap: 6px; }
+    .card { padding: 8px; margin-bottom: 6px; }
+    .card-title { border-bottom-color: #bbb; }
+    .table-wrap { overflow: visible; border-color: #bbb; }
+    table { min-width: 0; }
+    th { background: #f1f1f1 !important; color: #000 !important; }
+    td, th { border-bottom-color: #ddd; padding: 5px 6px; }
+    tbody tr:hover td { background: transparent; }
+    .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    .bar-fill, .donut { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .footer { color: #555 !important; }
+  }
+</style>
+<script src="vm-core.js?v=20261104"></script>
+</head>
+<body>
+<script>
+  (function () {
+    var t = localStorage.getItem('vm_theme');
+    if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+    document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+    if (t !== 'dark') document.body.classList.add('tema-claro');
+  })();
+</script>
+
+<header class="top">
+  <div class="brand-row">
+    <button class="icon-btn no-print" id="btnBack" title="Volver">←</button>
+    <div>
+      <h1>INFORME DIARIO</h1>
+      <div class="sub muted" id="periodoLabel">Cargando período...</div>
+    </div>
+    <div class="top-actions no-print">
+      <button class="icon-btn" id="btnTheme" title="Cambiar tema">🌙</button>
+      <input type="date" id="desde" aria-label="Desde">
+      <span class="muted">→</span>
+      <input type="date" id="hasta" aria-label="Hasta">
+      <button class="btn ghost" id="btnHoy">Hoy</button>
+      <button class="btn ghost" id="btnTurno" disabled>Turno actual</button>
+      <label class="check"><input type="checkbox" id="soloTurno" disabled> Solo turno</label>
+      <button class="btn primary" id="btnActualizar">Actualizar</button>
+      <button class="btn" id="btnPrint">Imprimir / PDF</button>
+    </div>
+  </div>
+  <div class="status-row">
+    <span class="pill off" id="estadoPill">—</span>
+    <span class="muted" id="turnoInfo"></span>
+    <span class="grow"></span>
+    <span class="muted" id="actualizado"></span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="kpis">
+    <div class="kpi k-recaudacion"><span>Recaudación</span><b id="kRecaudacion">$ 0</b><small id="kRecaudacionSub">Efectivo + transferencia</small></div>
+    <div class="kpi"><span>Efectivo</span><b id="kEfectivo">$ 0</b><small id="kEfectivoSub"></small></div>
+    <div class="kpi"><span>Transferencia</span><b id="kTransferencia">$ 0</b><small id="kTransferenciaSub"></small></div>
+    <div class="kpi k-gastos"><span>Gastos</span><b id="kGastos">$ 0</b><small id="kGastosSub">Incluye pendientes</small></div>
+    <div class="kpi k-margen"><span>Margen bruto</span><b id="kMargen">$ 0</b><small id="kMargenSub">Después de compra de gas</small></div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-title">Ventas por usuario <span class="hint" id="ventasInfo">0 operaciones</span></div>
+      <div id="chartUsuarios" class="bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Composición</div>
+      <div class="donut-wrap">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+      <div class="mini-grid">
+        <div class="cost"><span>Compra de gas</span><b id="kCompra">$ 0</b></div>
+        <div class="cost"><span>Ley 25413 (0,6%)</span><b id="kLey">$ 0</b></div>
+      </div>
+      <div class="card-title" style="margin-top:14px; margin-bottom:7px;">Gastos por categoría</div>
+      <div id="chartGastos" class="bars small"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Recaudación por usuario <span class="hint" id="tablaVentasInfo"></span></div>
+    <div class="table-wrap">
+      <table id="tablaVentas">
+        <thead><tr><th>Usuario</th><th class="r">Ops</th><th class="r">Efectivo</th><th class="r">Transferencia</th><th class="r">Total</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Gastos e ingresos <span class="hint" id="gastosInfo"></span></div>
+    <div class="table-wrap">
+      <table id="tablaGastos">
+        <thead><tr><th>Motivo</th><th>Categoría</th><th class="r">Efectivo</th><th class="r">Transferencia</th><th class="r">Total</th><th>Origen / estado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Resumen del período</div>
+    <div class="summary-grid" id="resumen"></div>
+  </section>
+
+  <div class="footer" id="footer"></div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h2 id="modalTitle"></h2><div class="sub" id="modalSub"></div></div>
+      <button class="icon-btn" id="modalClose" title="Cerrar">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+<div class="loader" id="loader"><div class="box">CARGANDO INFORME...</div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getFirestore, doc, getDoc, getDocs, collection, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
+  authDomain: "vmgaslr.firebaseapp.com",
+  projectId: "vmgaslr",
+  storageBucket: "vmgaslr.firebasestorage.app",
+  messagingSenderId: "75859850089",
+  appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+const round2 = n => Math.round(num(n) * 100) / 100;
+const pad2 = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+function fmtMoney(n) {
+  const v = round2(n);
+  const dec = Number.isInteger(v) ? 0 : 2;
+  return (v < 0 ? '-$ ' : '$ ') + Math.abs(v).toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+const fmtSigned = n => { const v = round2(n); return `${v > 0 ? '+' : v < 0 ? '-' : ''}${fmtMoney(Math.abs(v))}`; };
+const fmtInt = n => Math.round(num(n)).toLocaleString('es-AR');
+const fechaVisual = ms => ms ? new Date(ms).toLocaleDateString('es-AR') : '—';
+const horaVisual = ms => ms ? new Date(ms).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dayInput = ms => { const d = new Date(ms); return ymd(d); };
+
+function parseFecha(s) {
+  if (!s) return 0;
+  if (s instanceof Date) return s.getTime();
+  if (typeof s === 'number') return s;
+  const str = String(s).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const d = new Date(str.slice(0, 10) + 'T12:00:00');
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+  const p = str.split('/');
+  if (p.length === 3) {
+    const d = new Date(Number(p[2]), Number(p[1]) - 1, Number(p[0]), 12, 0, 0);
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
+function parseFH(fecha, hora) {
+  const base = parseFecha(fecha);
+  if (!base) return 0;
+  const hp = String(hora || '0:0:0').split(':').map(Number);
+  return base + ((hp[0] || 0) * 3600 + (hp[1] || 0) * 60 + (hp[2] || 0)) * 1000;
+}
+function diasRango(desde, hasta) {
+  const out = [];
+  const a = new Date(desde + 'T12:00:00');
+  const b = new Date(hasta + 'T12:00:00');
+  for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+    out.push(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`);
+    out.push(`${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`);
+  }
+  return [...new Set(out)];
+}
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+const loader = on => $('loader').classList.toggle('show', !!on);
+
+const S = {
+  desde: '', hasta: '', soloTurno: false, turno: null,
+  movimientos: [], ventas: [], ventasPorUsuario: new Map(), ventasOps: 0,
+  gastos: [], compras: [], totales: {},
+  actualizado: 0, cargando: false, lastAuto: 0
+};
+
+const TOKEN = VM.tokenActual();
+if (!TOKEN) { VM.expulsar(); throw new Error('Sin sesión'); }
+
+async function init() {
+  VM.aplicarTema();
+  $('btnTheme').textContent = VM.esOscuro && VM.esOscuro() ? '☀️' : '🌙';
+  const hoy = new Date();
+  $('desde').value = ymd(hoy);
+  $('hasta').value = ymd(hoy);
+  $('btnBack').onclick = () => VM.irInicio(TOKEN);
+  $('btnTheme').onclick = () => { VM.alternarTema(); $('btnTheme').textContent = VM.esOscuro && VM.esOscuro() ? '☀️' : '🌙'; };
+  $('btnHoy').onclick = () => {
+    $('desde').value = ymd(new Date()); $('hasta').value = ymd(new Date());
+    $('soloTurno').checked = false; S.soloTurno = false; cargar();
+  };
+  $('btnActualizar').onclick = cargar;
+  $('btnPrint').onclick = () => window.print();
+  $('btnTurno').onclick = () => {
+    if (!S.turno) return;
+    $('desde').value = dayInput(S.turno.ap);
+    $('hasta').value = dayInput(S.turno.ce || Date.now());
+    $('soloTurno').checked = true; S.soloTurno = true; cargar();
+  };
+  $('soloTurno').onchange = () => {
+    S.soloTurno = $('soloTurno').checked;
+    if (S.soloTurno && S.turno) {
+      $('desde').value = dayInput(S.turno.ap);
+      $('hasta').value = dayInput(S.turno.ce || Date.now());
+    }
+    cargar();
+  };
+  $('desde').onchange = $('hasta').onchange = () => {
+    if ($('soloTurno').checked) $('soloTurno').checked = false;
+    S.soloTurno = false;
+  };
+  $('modalClose').onclick = cerrarModal;
+  $('modal').addEventListener('click', e => { if (e.target.id === 'modal') cerrarModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+
+  $('tablaVentas').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-user]');
+    if (tr) abrirUsuario(tr.dataset.user);
+  });
+  $('chartUsuarios').addEventListener('click', e => {
+    const row = e.target.closest('[data-user]');
+    if (row) abrirUsuario(row.dataset.user);
+  });
+  $('tablaGastos').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-gasto]');
+    if (tr) abrirGasto(Number(tr.dataset.gasto));
+  });
+
+  try {
+    const ok = await VM.validarToken(TOKEN);
+    if (!ok) { VM.expulsar(); return; }
+    VM.iniciarSesion(TOKEN);
+  } catch (e) {
+    console.error(e); toast('No se pudo validar la sesión.'); return;
+  }
+
+  $('main').classList.remove('hidden');
+  await cargarTurnoAbierto();
+  await cargar();
+
+  setInterval(() => { if (document.visibilityState === 'visible' && !S.cargando && !$('modal').classList.contains('show')) cargar(true); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.lastAuto > 20000) cargar(true); });
+  window.addEventListener('focus', () => { if (Date.now() - S.lastAuto > 20000) cargar(true); });
+}
+
+async function cargarTurnoAbierto() {
+  try {
+    const snap = await getDocs(query(collection(db, 'turnos'), where('estado', '==', 'ABIERTO')));
+    let mejor = null;
+    snap.forEach(d => {
+      const t = d.data();
+      const ap = num(t.timestampAperturaMs);
+      if (!mejor || ap > mejor.ap) mejor = { id: String(t.idTurno || d.id), ap, ce: t.timestampCierreMs ? num(t.timestampCierreMs) : 0, raw: t };
+    });
+    S.turno = mejor;
+  } catch (e) {
+    console.warn('No se pudo leer el turno abierto:', e);
+    S.turno = null;
+  }
+  const btn = $('btnTurno');
+  btn.disabled = !S.turno;
+  btn.textContent = S.turno ? `Turno actual: ${S.turno.id}` : 'Sin turno abierto';
+  $('soloTurno').disabled = !S.turno;
+  $('turnoInfo').textContent = S.turno ? `Abierto ${fechaVisual(S.turno.ap)} ${horaVisual(S.turno.ap)}` : 'No hay turno abierto';
+}
+
+async function cargar(silencioso = false) {
+  if (S.cargando) return;
+  const desde = $('desde').value, hasta = $('hasta').value;
+  if (!desde || !hasta || hasta < desde) { toast('Rango de fechas inválido.'); return; }
+  S.desde = desde; S.hasta = hasta; S.soloTurno = $('soloTurno').checked && !!S.turno;
+  const startDay = new Date(desde + 'T00:00:00').getTime();
+  const endDay = new Date(hasta + 'T23:59:59.999').getTime();
+  const startMs = S.soloTurno && S.turno ? S.turno.ap : startDay;
+  const endMs = S.soloTurno && S.turno ? (S.turno.ce || Date.now()) : endDay;
+
+  S.cargando = true; S.lastAuto = Date.now();
+  if (!silencioso) loader(true);
+  const periodo = S.soloTurno && S.turno
+    ? `Turno ${S.turno.id} · ${fechaVisual(S.turno.ap)} ${horaVisual(S.turno.ap)} → ${S.turno.ce ? fechaVisual(S.turno.ce) : 'EN VIVO'}`
+    : `${fechaVisual(startDay)}${desde === hasta ? '' : ' – ' + fechaVisual(endDay)}`;
+  $('periodoLabel').textContent = periodo;
+  $('estadoPill').className = 'pill ' + (S.soloTurno && S.turno ? 'live' : 'range');
+  $('estadoPill').textContent = S.soloTurno && S.turno ? '● EN VIVO' : 'RANGO';
+
+  try {
+    const [movs, finanzas] = await Promise.all([
+      cargarMovimientos(desde, hasta, startMs, endMs),
+      cargarFinanzas(startDay, endDay)
+    ]);
+    procesar(movs, finanzas);
+    render();
+    S.actualizado = Date.now();
+    $('actualizado').textContent = `Actualizado ${horaVisual(S.actualizado)}:${pad2(new Date(S.actualizado).getSeconds())}`;
+    $('footer').textContent = `Informe generado ${new Date(S.actualizado).toLocaleString('es-AR')} · VM Gas`;
+  } catch (e) {
+    console.error(e);
+    toast('Error al cargar el informe: ' + (e.message || 'conexión'));
+  } finally {
+    S.cargando = false;
+    if (!silencioso) loader(false);
+  }
+}
+
+async function cargarMovimientos(desde, hasta, startMs, endMs) {
+  const dias = diasRango(desde, hasta);
+  const out = new Map();
+  for (let i = 0; i < dias.length; i += 30) {
+    const chunk = dias.slice(i, i + 30);
+    const snap = await getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', chunk)));
+    snap.forEach(d => out.set(d.id, { id: d.id, ...d.data() }));
+  }
+  return [...out.values()].filter(m => {
+    const ms = num(m.TIMESTAMP_MS) || parseFH(m.FECHA, m.HORA);
+    if (!ms || ms < startMs || ms > endMs) return false;
+    if (S.soloTurno && S.turno) {
+      const idTurno = String(m.idTurno || m.ID_TURNO || '').trim();
+      if (idTurno && idTurno !== S.turno.id) return false;
+    }
+    return true;
+  });
+}
+
+async function cargarFinanzas(startMs, endMs) {
+  const snap = await getDocs(collection(db, 'confinanzas'));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => {
+    const ms = parseFecha(f.fecha || f.FECHA) || num(f.timestampMs) || num(f.TIMESTAMP_MS);
+    return ms && ms >= startMs && ms <= endMs;
+  });
+}
+
+function cantidades(m) {
+  let c10 = num(m.ALL10), c15 = num(m.ALL15), c45 = num(m.ALL45);
+  if (!c10 && !c15 && !c45) {
+    let arr = [];
+    try { arr = Array.isArray(m.garrafas) ? m.garrafas : JSON.parse(m.garrafas || '[]'); } catch (e) { arr = []; }
+    if (Array.isArray(arr)) arr.forEach(g => {
+      const tipo = String(g?.tipo ?? g?.TIPO ?? '').replace(/\D/g, '');
+      const c = num(g?.cantidad ?? g?.CANTIDAD);
+      if (tipo === '10') c10 += c; else if (tipo === '15') c15 += c; else if (tipo === '45') c45 += c;
+    });
+  }
+  return { c10, c15, c45 };
+}
+
+function procesar(movs, finanzas) {
+  S.movimientos = movs;
+  const porUsuario = new Map();
+  const gastosPendientes = [];
+  S.ventasOps = 0;
+
+  movs.forEach(m => {
+    const tipo = String(m.TIPO || '').toUpperCase();
+    const esGasto = tipo.includes('GAST') || tipo.includes('EGRESO');
+    const gasto = Math.abs(num(m.GASTO_TOTAL)) || (esGasto ? Math.abs(num(m.TOTAL)) : 0);
+    const ms = num(m.TIMESTAMP_MS) || parseFH(m.FECHA, m.HORA);
+    const cant = cantidades(m);
+
+    if (!esGasto) {
+      const usuario = String(m.USUARIO || 'Sin usuario').trim() || 'Sin usuario';
+      if (!porUsuario.has(usuario)) porUsuario.set(usuario, { usuario, ops: 0, efectivo: 0, transferencia: 0, total: 0, ventas: [] });
+      const u = porUsuario.get(usuario);
+      const venta = {
+        id: m.id, ms, fecha: m.FECHA || '', hora: m.HORA || '',
+        cliente: String(m.C || m.clienteNombre || '—').trim(),
+        tipo: m.TIPO || '', c10: cant.c10, c15: cant.c15, c45: cant.c45,
+        total: num(m.TOTAL), efectivo: num(m['E$']), transferencia: num(m['T$'])
+      };
+      u.ops++;
+      u.efectivo += venta.efectivo;
+      u.transferencia += venta.transferencia;
+      u.total += venta.total;
+      u.ventas.push(venta);
+      S.ventasOps++;
+    }
+
+    if (gasto > 0 && !m.ARQUEO_ID) {
+      gastosPendientes.push({
+        id: `MOV-${m.id}`, movId: m.id, ms,
+        fecha: ms ? fechaVisual(ms) : (m.FECHA || ''), hora: m.HORA || '',
+        tipo: 'EGRESO', origen: 'PENDIENTE', origenLabel: 'Pendiente de arqueo',
+        rubro: '', subrubro: '',
+        detalle: String(m.G || m.C || 'Gasto').trim() || 'Gasto',
+        efectivo: -gasto, transferencia: 0, total: -gasto,
+        chofer: String(m.USUARIO || '').trim(), raw: m
+      });
+    }
+  });
+
+  S.ventas = [...porUsuario.values()].sort((a, b) => b.total - a.total);
+  S.ventasPorUsuario = porUsuario;
+
+  const gastosFin = [];
+  const compras = [];
+  finanzas.forEach(f => {
+    const origen = String(f.origen || '').trim().toUpperCase() || 'MANUAL';
+    if (origen === 'COMPRA') {
+      compras.push({ id: f.id, ms: num(f.timestampMs) || parseFecha(f.fecha), detalle: f.detalle || 'Compra de gas', monto: Math.abs(num(f.monto)), raw: f });
+      return;
+    }
+    if (['ARQUEO', 'TRANSFERENCIA', 'IMPUESTO'].includes(origen)) return;
+
+    const tipo = String(f.tipo || (num(f.monto) < 0 ? 'EGRESO' : 'INGRESO')).toUpperCase();
+    const signo = tipo === 'EGRESO' ? -1 : 1;
+    const monto = Math.abs(num(f.monto));
+    const pagos = f.pagos || {};
+    const sumPagos = arr => Array.isArray(arr) ? arr.reduce((a, p) => a + num(p?.monto ?? p), 0) : 0;
+    let efectivo = num(pagos.efectivo);
+    let transferencia = sumPagos(pagos.transferencias) + sumPagos(pagos.depositos);
+    if (efectivo + transferencia === 0) efectivo = monto;
+
+    const origenLabel = origen === 'ARQUEO_GASTO' ? 'Arqueo' :
+      origen === 'ARQUEO_DIFERENCIA' ? 'Diferencia de caja' :
+      origen === 'COMISION' ? 'Comisión' :
+      origen === 'MANUAL' ? 'Manual' : origen;
+    const fdateMs = parseFecha(f.fecha || f.FECHA) || num(f.timestampMs);
+    const fsortMs = num(f.timestampMs) || fdateMs;
+
+    gastosFin.push({
+      id: f.id, ms: fsortMs, fecha: fdateMs ? fechaVisual(fdateMs) : (f.fecha || ''), hora: f.hora || '',
+      tipo, origen, origenLabel, rubro: f.rubro || '', subrubro: f.subrubro || '',
+      detalle: String(f.detalle || f.rubro || 'Movimiento').trim(),
+      efectivo: signo * efectivo, transferencia: signo * transferencia, total: signo * (efectivo + transferencia),
+      chofer: f.chofer || f.choferUsuario || '', raw: f
+    });
+  });
+
+  S.gastos = [...gastosPendientes, ...gastosFin].sort((a, b) => (a.ms || 0) - (b.ms || 0));
+  S.compras = compras;
+
+  const totalEfectivo = S.ventas.reduce((a, v) => a + v.efectivo, 0);
+  const totalTransferencia = S.ventas.reduce((a, v) => a + v.transferencia, 0);
+  const totalRecaudacion = totalEfectivo + totalTransferencia;
+  const gastosEfectivo = S.gastos.reduce((a, g) => a + g.efectivo, 0);
+  const gastosTransferencia = S.gastos.reduce((a, g) => a + g.transferencia, 0);
+  const totalGastos = gastosEfectivo + gastosTransferencia;
+  const depositoEfectivo = totalEfectivo + gastosEfectivo;
+  const depositoTransferencia = totalTransferencia + gastosTransferencia;
+  const depositoBruto = depositoEfectivo + depositoTransferencia;
+  const ley = round2(totalTransferencia * 0.006);
+  const totalDespuesLey = round2(depositoBruto - ley);
+  const compraGas = round2(S.compras.reduce((a, c) => a + c.monto, 0));
+  const margen = round2(totalDespuesLey - compraGas);
+
+  S.totales = { totalEfectivo, totalTransferencia, totalRecaudacion, gastosEfectivo, gastosTransferencia, totalGastos, depositoEfectivo, depositoTransferencia, depositoBruto, ley, totalDespuesLey, compraGas, margen };
+}
+
+function render() {
+  const t = S.totales;
+  $('kRecaudacion').textContent = fmtMoney(t.totalRecaudacion);
+  $('kRecaudacionSub').textContent = `${S.ventasOps} operación(es) · ${S.ventas.length} usuario(s)`;
+  $('kEfectivo').textContent = fmtMoney(t.totalEfectivo);
+  $('kEfectivoSub').textContent = `${t.totalRecaudacion ? Math.round(t.totalEfectivo / t.totalRecaudacion * 100) : 0}% de la recaudación`;
+  $('kTransferencia').textContent = fmtMoney(t.totalTransferencia);
+  $('kTransferenciaSub').textContent = `${t.totalRecaudacion ? Math.round(t.totalTransferencia / t.totalRecaudacion * 100) : 0}% de la recaudación`;
+  $('kGastos').textContent = fmtSigned(t.totalGastos);
+  $('kGastos').className = t.totalGastos < 0 ? 'neg' : 'pos';
+  $('kGastosSub').textContent = `${S.gastos.filter(g => g.origen === 'PENDIENTE').length} pendiente(s) de arqueo`;
+  $('kMargen').textContent = fmtMoney(t.margen);
+  $('kMargen').className = t.margen < 0 ? 'neg' : 'pos';
+  $('kMargenSub').textContent = `Compra gas: ${fmtMoney(t.compraGas)}`;
+  $('kCompra').textContent = fmtMoney(t.compraGas);
+  $('kLey').textContent = fmtMoney(-t.ley);
+  $('ventasInfo').textContent = `${S.ventasOps} operación(es) · ${S.ventas.length} usuario(s)`;
+  $('tablaVentasInfo').textContent = `${S.ventas.length} usuario(s)`;
+  $('gastosInfo').textContent = `${S.gastos.length} movimiento(s) · ${S.gastos.filter(g => g.origen === 'PENDIENTE').length} pendiente(s)`;
+
+  renderChartUsuarios();
+  renderDonut();
+  renderChartGastos();
+  renderTablaVentas();
+  renderTablaGastos();
+  renderResumen();
+}
+
+function renderChartUsuarios() {
+  const cont = $('chartUsuarios');
+  if (!S.ventas.length) { cont.innerHTML = '<div class="empty">Sin ventas en el período.</div>'; return; }
+  const max = Math.max(...S.ventas.map(v => v.total), 1);
+  cont.innerHTML = S.ventas.map(v => {
+    const width = Math.max(2, v.total / max * 100);
+    const pCash = v.total > 0 ? (v.efectivo / v.total * 100) : 0;
+    const pTrans = Math.max(0, 100 - pCash);
+    return `<div class="bar-row" data-user="${esc(v.usuario)}">
+      <div class="bar-name">${esc(v.usuario)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${width.toFixed(1)}%"><span class="bar-cash" style="width:${pCash.toFixed(1)}%"></span><span class="bar-trans" style="width:${pTrans.toFixed(1)}%"></span></div></div>
+      <div class="bar-val">${fmtMoney(v.total)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDonut() {
+  const t = S.totales;
+  const total = t.totalRecaudacion;
+  const p = total > 0 ? Math.round(t.totalEfectivo / total * 100) : 0;
+  $('donut').style.background = total > 0
+    ? `conic-gradient(var(--green) 0 ${p}%, var(--accent) ${p}% 100%)`
+    : 'conic-gradient(var(--line) 0 100%)';
+  $('donutLegend').innerHTML = `
+    <div><span><i style="background:var(--green)"></i>Efectivo</span><b>${fmtMoney(t.totalEfectivo)}</b></div>
+    <div><span><i style="background:var(--accent)"></i>Transferencia</span><b>${fmtMoney(t.totalTransferencia)}</b></div>
+    <div><span>Total</span><b>${fmtMoney(t.totalRecaudacion)}</b></div>`;
+}
+
+function renderChartGastos() {
+  const cont = $('chartGastos');
+  const map = new Map();
+  S.gastos.forEach(g => {
+    if (g.total >= 0) return;
+    const key = g.origen === 'PENDIENTE' ? 'Pendiente arqueo' : (g.rubro || 'Sin categoría');
+    map.set(key, (map.get(key) || 0) + Math.abs(g.total));
+  });
+  const rows = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (!rows.length) { cont.innerHTML = '<div class="empty">Sin gastos en el período.</div>'; return; }
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  cont.innerHTML = rows.map(([name, amount]) => `<div class="bar-row">
+    <div class="bar-name">${esc(name)}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, amount / max * 100).toFixed(1)}%"><span class="bar-cash" style="width:100%; background:var(--red)"></span></div></div>
+    <div class="bar-val neg">${fmtMoney(-amount)}</div>
+  </div>`).join('');
+}
+
+function renderTablaVentas() {
+  const tb = $('tablaVentas').querySelector('tbody');
+  if (!S.ventas.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Sin operaciones en el período.</td></tr>'; return; }
+  const t = S.totales;
+  tb.innerHTML = S.ventas.map(v => `<tr data-user="${esc(v.usuario)}">
+    <td><b>${esc(v.usuario)}</b><span class="sub">Ver detalle de ventas</span></td>
+    <td class="r">${fmtInt(v.ops)}</td>
+    <td class="r">${fmtMoney(v.efectivo)}</td>
+    <td class="r">${fmtMoney(v.transferencia)}</td>
+    <td class="r"><b>${fmtMoney(v.total)}</b></td>
+    <td class="muted">›</td>
+  </tr>`).join('') + `<tr style="cursor:default; font-weight:800; background:var(--bg)">
+    <td>TOTAL</td><td class="r">${fmtInt(S.ventasOps)}</td>
+    <td class="r">${fmtMoney(t.totalEfectivo)}</td><td class="r">${fmtMoney(t.totalTransferencia)}</td>
+    <td class="r">${fmtMoney(t.totalRecaudacion)}</td><td></td>
+  </tr>`;
+}
+
+function renderTablaGastos() {
+  const tb = $('tablaGastos').querySelector('tbody');
+  if (!S.gastos.length) { tb.innerHTML = '<tr><td colspan="6" class="empty">Sin gastos ni ingresos en el período.</td></tr>'; return; }
+  tb.innerHTML = S.gastos.map((g, i) => {
+    const tagClass = g.origen === 'PENDIENTE' ? 'pending' : (g.origen.startsWith('ARQUEO') ? 'arqueo' : (g.origen === 'MANUAL' ? 'manual' : 'ok'));
+    const cat = g.rubro ? `${esc(g.rubro)}${g.subrubro ? '<span class="sub">' + esc(g.subrubro) + '</span>' : ''}` : '<span class="muted">Sin categoría</span>';
+    return `<tr data-gasto="${i}">
+      <td><b>${esc(g.detalle || '—')}</b><span class="sub">${esc(g.fecha || '')}${g.chofer ? ' · ' + esc(g.chofer) : ''}</span></td>
+      <td>${cat}</td>
+      <td class="r ${g.efectivo < 0 ? 'neg' : (g.efectivo > 0 ? 'pos' : 'muted')}">${g.efectivo ? fmtSigned(g.efectivo) : '—'}</td>
+      <td class="r ${g.transferencia < 0 ? 'neg' : (g.transferencia > 0 ? 'pos' : 'muted')}">${g.transferencia ? fmtSigned(g.transferencia) : '—'}</td>
+      <td class="r ${g.total < 0 ? 'neg' : (g.total > 0 ? 'pos' : '')}"><b>${fmtSigned(g.total)}</b></td>
+      <td><span class="tag ${tagClass}">${esc(g.origenLabel || g.origen || '—')}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderResumen() {
+  const t = S.totales;
+  const item = (label, value, sub, cls = '') => `<div class="summary-item ${cls}"><span>${label}</span><b>${value}</b><small>${sub || ''}</small></div>`;
+  $('resumen').innerHTML = [
+    item('Recaudación total', fmtMoney(t.totalRecaudacion), `Efectivo ${fmtMoney(t.totalEfectivo)} · Transf. ${fmtMoney(t.totalTransferencia)}`, 'total'),
+    item('Gastos netos', fmtSigned(t.totalGastos), `Efectivo ${fmtSigned(t.gastosEfectivo)} · Transf. ${fmtSigned(t.gastosTransferencia)}`, t.totalGastos < 0 ? 'cost' : ''),
+    item('Depósito / cuenta', fmtMoney(t.depositoBruto), `Efectivo ${fmtMoney(t.depositoEfectivo)} · Transf. ${fmtMoney(t.depositoTransferencia)}`),
+    item('Ley 25413', fmtMoney(-t.ley), '0,6% de transferencias', 'cost'),
+    item('Recaudación venta + gastos', fmtMoney(t.totalDespuesLey), 'Neto después de gastos e impuesto'),
+    item('Compra de gas', fmtMoney(-t.compraGas), S.compras.length ? `${S.compras.length} compra(s) desde controlremitos` : 'Sin compras en el período', 'cost'),
+    item('Margen bruto', fmtMoney(t.margen), 'Recaudación neta - compra de gas', t.margen < 0 ? 'cost' : 'margin')
+  ].join('');
+}
+
+function abrirUsuario(usuario) {
+  const u = S.ventasPorUsuario.get(usuario);
+  if (!u) return;
+  const ventas = [...u.ventas].sort((a, b) => (a.ms || 0) - (b.ms || 0));
+  $('modalTitle').textContent = `Usuario: ${usuario}`;
+  $('modalSub').textContent = `${ventas.length} operación(es) · ${$('periodoLabel').textContent}`;
+  $('modalBody').innerHTML = `<div class="detail-grid">
+    <div class="detail-item"><span>Efectivo</span><b>${fmtMoney(u.efectivo)}</b></div>
+    <div class="detail-item"><span>Transferencia</span><b>${fmtMoney(u.transferencia)}</b></div>
+    <div class="detail-item"><span>Total</span><b>${fmtMoney(u.total)}</b></div>
+  </div><div class="table-wrap"><table>
+    <thead><tr><th>Hora</th><th>Cliente</th><th class="r">10 kg</th><th class="r">15 kg</th><th class="r">45 kg</th><th class="r">Total</th><th class="r">Efectivo</th><th class="r">Transferencia</th></tr></thead>
+    <tbody>${ventas.map(v => `<tr>
+      <td>${esc(v.hora ? v.hora.slice(0,5) : '—')}</td>
+      <td>${esc(v.cliente || '—')}<span class="sub">${esc(v.tipo || '')}</span></td>
+      <td class="r">${fmtInt(v.c10)}</td><td class="r">${fmtInt(v.c15)}</td><td class="r">${fmtInt(v.c45)}</td>
+      <td class="r"><b>${fmtMoney(v.total)}</b></td><td class="r">${fmtMoney(v.efectivo)}</td><td class="r">${fmtMoney(v.transferencia)}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+  $('modal').classList.add('show');
+}
+
+function abrirGasto(i) {
+  const g = S.gastos[i];
+  if (!g) return;
+  $('modalTitle').textContent = 'Detalle del gasto / ingreso';
+  $('modalSub').textContent = `${g.fecha || ''}${g.hora ? ' ' + g.hora : ''} · ${g.origenLabel || g.origen || ''}`;
+  const tag = g.origen === 'PENDIENTE' ? '<span class="tag pending">Pendiente de arqueo</span>' : `<span class="tag arqueo">${esc(g.origenLabel || g.origen)}</span>`;
+  $('modalBody').innerHTML = `<div class="detail-grid">
+    <div class="detail-item"><span>Tipo</span><b>${esc(g.tipo)}</b></div>
+    <div class="detail-item"><span>Efectivo</span><b class="${g.efectivo < 0 ? 'neg' : 'pos'}">${fmtSigned(g.efectivo)}</b></div>
+    <div class="detail-item"><span>Transferencia</span><b class="${g.transferencia < 0 ? 'neg' : 'pos'}">${fmtSigned(g.transferencia)}</b></div>
+    <div class="detail-item"><span>Total</span><b class="${g.total < 0 ? 'neg' : 'pos'}">${fmtSigned(g.total)}</b></div>
+    <div class="detail-item"><span>Rubro / Subrubro</span><b>${esc(g.rubro || '—')}${g.subrubro ? ' / ' + esc(g.subrubro) : ''}</b></div>
+    <div class="detail-item"><span>Origen</span><b>${tag}</b></div>
+  </div>
+  <div class="detail-item"><span>Detalle</span><b>${esc(g.detalle || '—')}</b></div>
+  ${g.chofer ? `<div class="detail-item" style="margin-top:8px"><span>Chofer / usuario</span><b>${esc(g.chofer)}</b></div>` : ''}
+  ${g.movId ? `<div class="detail-item" style="margin-top:8px"><span>Movimiento</span><b>${esc(g.movId)}</b></div>` : ''}`;
+  $('modal').classList.add('show');
+}
+
+function cerrarModal() { $('modal').classList.remove('show'); }
+
+init();
+</script>
+</body>
+</html>

@@ -334,6 +334,7 @@
        <h2 class="page-title">Control Finanzas</h2>
        <div style="display:flex; gap:10px">
            <button class="btn-action" onclick="window.openPinModal()">🔑</button>
+           <button class="btn-action" onclick="window.location.href='informe-diario.html?k='+encodeURIComponent(VM.tokenActual())">📊 Informe diario</button>
            <div class="export-wrapper">
                <button class="btn-export" onclick="window.toggleExportMenu()">Exportar ▼</button>
                <div id="export-menu" class="dropdown-menu">

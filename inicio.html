@@ -350,6 +350,10 @@
           <span class="material-symbols-rounded tile-icon">query_stats</span>
           <span class="title">Control<br>Finanzas</span>
       </a>
+      <a class="tile audit" id="tileInforme" onclick="window.navegar('informe-diario.html')" style="display:none">
+          <span class="material-symbols-rounded tile-icon">summarize</span>
+          <span class="title">Informe<br>Diario</span>
+      </a>
       <a class="tile treeview" id="tileTreeView" onclick="window.navegar('treeview.html')" style="display:none">
           <span class="material-symbols-rounded tile-icon">account_tree</span>
           <span class="title">Control<br>Movimientos</span>
@@ -577,6 +581,7 @@ function renderizarInterfaz(nombre, p) {
     show('tileCarga',       p.carga);
     show('tileFinanzas',    p.finanzas || p.confinanzas);
     show('tileConFinanzas', p.confinanzas);
+    show('tileInforme',     p.finanzas || p.confinanzas || p.tablero);
     show('tileTreeView',    p.gastos); 
     show('tileTablero',     p.tablero);
     
