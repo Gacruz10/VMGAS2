@@ -884,6 +884,7 @@ function normalizarArqueo(id, d) {
     const idCierre = String(d.idCierre ?? d.ID_CIERRE ?? d.IDCIERRE ?? id ?? '').trim() || id;
     const sisEfectivo = round2(num(d.sisEfectivo ?? d.SIS_EFECTIVO ?? d.sis_efectivo ?? 0));
     const sisGastos = round2(num(d.sisGastos ?? d.SIS_GASTOS ?? d.sis_gastos ?? 0));
+    const sisGastosOriginal = round2(num(d.sisGastosOriginal ?? d.SIS_GASTOS_ORIGINAL ?? sisGastos));
     const sisTotalRaw = d.sisTotal ?? d.SIS_TOTAL ?? d.sis_total;
     const sisTotal = round2(sisTotalRaw != null ? num(sisTotalRaw) : (sisEfectivo - sisGastos));
     const realEfectivo = round2(num(d.realEfectivo ?? d.REAL_EFECTIVO ?? d.real_efectivo ?? 0));
@@ -897,8 +898,17 @@ function normalizarArqueo(id, d) {
     const gastosRaw = Array.isArray(d.gastosDetalle) ? d.gastosDetalle
         : Array.isArray(d.GASTOS_DETALLE) ? d.GASTOS_DETALLE : [];
     const gastosDetalle = gastosRaw.map(g => ({
-        motivo: String(g?.motivo ?? g?.MOTIVO ?? g ?? '').trim(),
-        monto: round2(num(g?.monto ?? g?.MONTO ?? 0))
+        movId: String(g?.movId ?? g?.MOVIMIENTO_ID ?? g?.movimientoId ?? '').trim(),
+        motivo: String(g?.detalle ?? g?.motivo ?? g?.MOTIVO ?? g ?? '').trim(),
+        motivoOriginal: String(g?.motivoOriginal ?? g?.MOTIVO_ORIGINAL ?? '').trim(),
+        monto: round2(num(g?.montoAprobado ?? g?.monto ?? g?.MONTO ?? 0)),
+        montoOriginal: round2(num(g?.montoOriginal ?? g?.MONTO_ORIGINAL ?? 0)),
+        rubro: String(g?.rubro ?? g?.RUBRO ?? '').trim(),
+        subrubro: String(g?.subrubro ?? g?.SUBRUBRO ?? '').trim(),
+        estado: String(g?.estado ?? g?.ESTADO ?? '').trim().toUpperCase(),
+        chofer: String(g?.chofer ?? g?.CHOFER ?? '').trim(),
+        choferUsuario: String(g?.choferUsuario ?? g?.CHOFER_USUARIO ?? '').trim(),
+        movUsuario: String(g?.movUsuario ?? g?.MOV_USUARIO ?? '').trim()
     })).filter(g => g.motivo || g.monto > 0);
 
     const cantidadRaw = d.cantidadMovimientos ?? d.CANTIDAD_MOVIMIENTOS ?? d.cant_movimientos;
@@ -917,6 +927,7 @@ function normalizarArqueo(id, d) {
         sisEfectivo,
         sisTransf: round2(num(d.sisTransf ?? d.SIS_TRANSF ?? d.sis_transf ?? 0)),
         sisGastos,
+        sisGastosOriginal,
         sisTotal,
         realEfectivo,
         realTransf: round2(num(d.realTransf ?? d.REAL_TRANSF ?? d.real_transf ?? 0)),
@@ -981,24 +992,42 @@ function reconstruirArqueos() {
 
     const finMap = new Map();
     allRows.forEach(r => {
-        const claves = new Set([r.id]);
-        if (esFinDeArqueo(r)) {
-            if (r.arqueoId) claves.add(r.arqueoId);
-            if (r.referencia) claves.add(r.referencia);
-        }
+        if (!esFinDeArqueo(r)) return;
+        const claves = new Set();
+        if (r.arqueoId) claves.add(String(r.arqueoId).trim());
+        if (r.referencia) claves.add(String(r.referencia).trim());
+        if (!claves.size && /^ARQ-/i.test(String(r.id))) claves.add(String(r.id).trim());
         claves.forEach(c => {
-            if (c && !finMap.has(c)) finMap.set(c, r);
+            if (!c) return;
+            if (!finMap.has(c)) finMap.set(c, new Map());
+            const docs = finMap.get(c);
+            if (!docs.has(r.id)) docs.set(r.id, r);
         });
     });
 
-    const usados = new Set();
-
     lista.forEach(g => {
-        g.fin = finMap.get(g.idCierre) || null;
+        const docs = [...((finMap.get(g.idCierre) || new Map()).values())];
+        const ingreso = docs.find(r => r.origen === 'ARQUEO' && r.tipo === 'INGRESO')
+            || docs.find(r => r.tipo === 'INGRESO' && r.origen !== 'ARQUEO_GASTO' && r.origen !== 'ARQUEO_DIFERENCIA')
+            || null;
+        const gastos = docs.filter(r => r.origen === 'ARQUEO_GASTO');
+        const diferencia = docs.find(r => r.origen === 'ARQUEO_DIFERENCIA') || null;
+
+        const ingresoMonto = round2(ingreso ? Math.abs(num(ingreso.monto)) : 0);
+        const gastosTotal = round2(gastos.reduce((a, r) => a + Math.abs(num(r.monto)), 0));
+        const difMonto = diferencia ? round2(num(diferencia.monto)) : 0;
+        const neto = round2(ingresoMonto - gastosTotal + difMonto);
+
+        g.fin = ingreso || docs[0] || null;
+        g.finIngreso = ingresoMonto;
+        g.finGastos = gastosTotal;
+        g.finDiferencia = difMonto;
+        g.finNeto = neto;
+        g.finDocs = { ingreso, gastos, diferencia };
+
         if (g.fin) {
-            usados.add(g.fin.id);
-            g.finMonto = Math.abs(num(g.fin.monto));
-            g.conciliacion = round2(g.finMonto - g.realTotal);
+            g.finMonto = neto;
+            g.conciliacion = round2(neto - g.realTotal);
             g.estado = Math.abs(g.conciliacion) > 0.01 ? 'DIF' : 'OK';
         } else {
             g.finMonto = 0;
@@ -1009,35 +1038,60 @@ function reconstruirArqueos() {
 
     arqueosPorCierre = new Map(lista.map(g => [g.idCierre, g]));
 
-    arqueosOrphans = allRows
-        .filter(r => esFinDeArqueo(r) && !usados.has(r.id))
-        .map(r => ({
-            idCierre: r.id,
-            esSinDetalle: true,
-            fin: r,
-            finMonto: Math.abs(num(r.monto)),
-            realTotal: 0,
-            conciliacion: null,
-            difCaja: 0,
-            fechas: [r.fecha],
-            fechaMin: r.fecha,
-            fechaMax: r.fecha,
-            chofer: String(r.raw?.chofer ?? r.raw?.CHOFER ?? '').trim() || '—',
-            choferUsuario: '',
-            auditor: String(r.raw?.usuario ?? r.raw?.USUARIO ?? '').trim() || '—',
-            hora: String(r.raw?.hora ?? r.raw?.HORA ?? '').trim(),
-            dias: [],
-            movsCount: 0,
-            sisEfectivo: 0,
-            sisTransf: 0,
-            sisGastos: 0,
-            sisTotal: 0,
-            observaciones: '',
-            gastosDetalle: [],
-            estado: 'SIN_DETALLE',
-            orden: r.orden || fechaMs(r.fecha),
-            raw: r.raw
-        }))
+    arqueosOrphans = [...finMap.entries()]
+        .filter(([key]) => !arqueosPorCierre.has(key))
+        .map(([key, docsMap]) => {
+            const docs = [...docsMap.values()];
+            const ingreso = docs.find(r => r.origen === 'ARQUEO' && r.tipo === 'INGRESO')
+                || docs.find(r => r.tipo === 'INGRESO')
+                || docs[0] || null;
+            const gastos = docs.filter(r => r.origen === 'ARQUEO_GASTO');
+            const diferencia = docs.find(r => r.origen === 'ARQUEO_DIFERENCIA') || null;
+            const ingresoMonto = round2(ingreso ? Math.abs(num(ingreso.monto)) : 0);
+            const gastosTotal = round2(gastos.reduce((a, r) => a + Math.abs(num(r.monto)), 0));
+            const difMonto = diferencia ? round2(num(diferencia.monto)) : 0;
+            const neto = round2(ingresoMonto - gastosTotal + difMonto);
+            const fechas = docs.map(r => r.fecha).filter(Boolean).sort();
+            return {
+                idCierre: key,
+                esSinDetalle: true,
+                fin: ingreso,
+                finMonto: neto,
+                finIngreso: ingresoMonto,
+                finGastos: gastosTotal,
+                finDiferencia: difMonto,
+                finNeto: neto,
+                finDocs: { ingreso, gastos, diferencia },
+                realTotal: 0,
+                conciliacion: null,
+                difCaja: 0,
+                fechas,
+                fechaMin: fechas[0] || '',
+                fechaMax: fechas[fechas.length - 1] || '',
+                chofer: String(ingreso?.raw?.chofer ?? ingreso?.raw?.CHOFER ?? docs[0]?.raw?.chofer ?? '').trim() || '—',
+                choferUsuario: '',
+                auditor: String(ingreso?.raw?.usuario ?? ingreso?.raw?.USUARIO ?? docs[0]?.raw?.usuario ?? '').trim() || '—',
+                hora: String(ingreso?.raw?.hora ?? ingreso?.raw?.HORA ?? '').trim(),
+                dias: [],
+                movsCount: 0,
+                sisEfectivo: 0,
+                sisTransf: 0,
+                sisGastos: gastosTotal,
+                sisTotal: 0,
+                observaciones: '',
+                gastosDetalle: gastos.map(r => ({
+                    fecha: r.fecha,
+                    motivo: r.detalle,
+                    monto: Math.abs(num(r.monto)),
+                    rubro: r.rubro,
+                    subrubro: r.subrubro,
+                    estado: 'APROBADO'
+                })),
+                estado: 'SIN_DETALLE',
+                orden: Math.max(...docs.map(r => r.orden || 0), 0) || fechaMs(fechas[0] || ''),
+                raw: ingreso?.raw || docs[0]?.raw
+            };
+        })
         .sort((a, b) => (b.orden || 0) - (a.orden || 0));
 }
 
@@ -1224,6 +1278,10 @@ function renderTree(tree) {
                 if (r.origen === 'ARQUEO' || r.arqueoId) {
                     const arqId = r.arqueoId || r.referencia || r.id;
                     badge = `<button type="button" class="badge badge-arqueo badge-link" data-arqueo="${escAttr(arqId)}" title="Ver arqueo ${escAttr(arqId)}">ARQUEO</button>`;
+                } else if (r.origen === 'ARQUEO_GASTO') {
+                    badge = `<span class="badge badge-arqueo" title="Gasto aprobado en arqueo${r.referencia ? ` ${escAttr(r.referencia)}` : ''}">ARQUEO GASTO</span>`;
+                } else if (r.origen === 'ARQUEO_DIFERENCIA') {
+                    badge = `<span class="badge badge-arqueo" title="Diferencia de caja del arqueo${r.referencia ? ` ${escAttr(r.referencia)}` : ''}">ARQUEO DIF.</span>`;
                 } else if (r.origen === 'IMPUESTO') {
                     badge = `<span class="badge badge-impuesto" title="Impuesto automático${r.referencia ? ` de ${escAttr(r.referencia)}` : ''}">IMPUESTO</span>`;
                 } else if (r.origen === 'TRANSFERENCIA') {
@@ -1380,6 +1438,9 @@ function filaArqueoHtml(g) {
     const meta = esHuerfano
         ? 'Sin detalle de arqueo'
         : `${g.dias.length} día(s) · ${g.movsCount} mov.`;
+    const finTitle = g.fin
+        ? `Ingreso ${fmtMoney(g.finIngreso)} · Gastos ${fmtMoney(g.finGastos)} · Diferencia ${fmtSigned(g.finDiferencia)} · Neto ${fmtMoney(g.finNeto)}`
+        : '';
 
     return `<tr data-cierre="${escAttr(g.idCierre)}">
         <td>
@@ -1391,7 +1452,7 @@ function filaArqueoHtml(g) {
             <div class="arqueo-meta">${esc(meta)}</div>
         </td>
         <td class="num">${esHuerfano ? '—' : `$ ${fmtMoney(g.realTotal)}`}</td>
-        <td class="num">${g.fin ? `$ ${fmtMoney(g.finMonto)}` : '—'}</td>
+        <td class="num" title="${escAttr(finTitle)}">${g.fin ? `$ ${fmtMoney(g.finMonto)}` : '—'}</td>
         <td class="num">${conciliacion}</td>
         <td class="num">${caja}</td>
         <td>${statusArqueoHtml(g.estado)}</td>
@@ -1491,14 +1552,31 @@ function finanzasDetalleHtml(g) {
         return `<div class="arqueo-warning">No hay documento en <b>confinanzas</b> con id <b>${esc(g.idCierre)}</b>. El cierre no impactó en finanzas o el registro fue eliminado.</div>`;
     }
 
-    const f = g.fin;
-    const detalle = String(f.detalle || '').trim();
+    const ingreso = g.finDocs?.ingreso || g.fin;
+    const gastos = g.finDocs?.gastos || [];
+    const diferencia = g.finDocs?.diferencia || null;
+    const detalle = String(ingreso?.detalle || '').trim();
+    const gastosRows = gastos.length
+        ? `<div class="arqueo-modal-label">Gastos registrados en Finanzas</div>
+            <div style="overflow-x:auto">
+            <table class="arqueo-detail-days"><thead><tr>
+                <th>Rubro / Subrubro</th><th>Detalle</th><th class="num">Monto</th>
+            </tr></thead><tbody>
+            ${gastos.map(r => `<tr>
+                <td>${esc(r.rubro || '—')}<div class="arqueo-meta">${esc(r.subrubro || '—')}</div></td>
+                <td>${esc(r.detalle || '—')}</td>
+                <td class="num val-neg">- $ ${fmtMoney(Math.abs(num(r.monto)))}</td>
+            </tr>`).join('')}
+            </tbody></table></div>`
+        : '';
 
     return `<div class="arqueo-detail-obs" style="border-left-color:var(--success-light);">
         <b>Registro en finanzas</b> ${statusArqueoHtml(g.estado)}<br>
-        Monto: <b>$ ${fmtMoney(g.finMonto)}</b> · Fecha: ${esc(fechaVisual(f.fecha))}<br>
-        ${esc(f.rubro)} / ${esc(f.subrubro)} · Usuario: ${esc(f.raw?.usuario ?? f.raw?.USUARIO ?? '—')}
+        Ingreso bruto: <b>$ ${fmtMoney(g.finIngreso)}</b> · Gastos: <b class="val-neg">$ ${fmtMoney(g.finGastos)}</b> · Diferencia: <b>${fmtSigned(g.finDiferencia)}</b> · Neto: <b>$ ${fmtMoney(g.finNeto)}</b><br>
+        Fecha: ${esc(fechaVisual(ingreso?.fecha || g.fin.fecha))} · Usuario: ${esc(ingreso?.raw?.usuario ?? ingreso?.raw?.USUARIO ?? '—')}
         ${detalle ? `<div style="margin-top:6px; color:var(--text-sec);">${esc(detalle)}</div>` : ''}
+        ${gastosRows}
+        ${diferencia ? `<div class="arqueo-detail-obs" style="margin-top:8px; border-left-color:var(--accent-edit);"><b>Diferencia de caja:</b><br>${esc(diferencia.detalle || '—')}</div>` : ''}
     </div>`;
 }
 
@@ -1528,10 +1606,17 @@ function detalleArqueoHtml(g) {
     }).join('');
 
     const gastos = g.gastosDetalle.length
-        ? `<div style="margin-top:12px;"><div class="arqueo-modal-label">Gastos declarados</div>
-            <table class="arqueo-detail-days"><thead><tr><th>Fecha</th><th>Motivo</th><th class="num">Monto</th></tr></thead><tbody>
-            ${g.gastosDetalle.map(x => `<tr><td>${esc(fechaVisual(x.fecha))}</td><td>${esc(x.motivo || '—')}</td><td class="num">- $ ${fmtMoney(x.monto)}</td></tr>`).join('')}
-            </tbody></table></div>`
+        ? `<div style="margin-top:12px;"><div class="arqueo-modal-label">Gastos del arqueo</div>
+            <div style="overflow-x:auto">
+            <table class="arqueo-detail-days"><thead><tr><th>Fecha</th><th>Detalle</th><th>Categoría</th><th>Estado</th><th class="num">Monto</th></tr></thead><tbody>
+            ${g.gastosDetalle.map(x => `<tr>
+                <td>${esc(fechaVisual(x.fecha))}</td>
+                <td>${esc(x.motivo || '—')}</td>
+                <td>${esc(x.rubro || '—')}<div class="arqueo-meta">${esc(x.subrubro || '—')}</div></td>
+                <td>${esc(x.estado || '—')}</td>
+                <td class="num ${x.estado === 'ELIMINADO' ? 'val-neg' : ''}">${x.estado === 'ELIMINADO' ? 'ELIMINADO' : `- $ ${fmtMoney(x.monto)}`}</td>
+            </tr>`).join('')}
+            </tbody></table></div></div>`
         : '';
 
     const obs = g.observaciones
@@ -1961,6 +2046,33 @@ function detalleConPagos(base, pagos) {
     return partes.length ? `${base} | PAGOS: ${partes.join(' | ')}` : base;
 }
 
+function agregarCategoriaCatalogo(map, rubro, subrubro) {
+    const rubroTxt = String(rubro || '').trim();
+    const subTxt = String(subrubro || '').trim();
+    if (!rubroTxt || !subTxt) return;
+    const key = Object.keys(map).find(k => String(k).trim().toLowerCase() === rubroTxt.toLowerCase()) || rubroTxt;
+    const subs = Array.isArray(map[key]) ? map[key].slice() : [];
+    if (!subs.some(s => String(s).trim().toLowerCase() === subTxt.toLowerCase())) subs.push(subTxt);
+    map[key] = subs.sort((a, b) => String(a).localeCompare(String(b), 'es'));
+}
+
+async function actualizarCatalogoCategorias(rubro, subrubro) {
+    const rubroTxt = String(rubro || '').trim();
+    const subTxt = String(subrubro || '').trim();
+    if (!rubroTxt || !subTxt) return;
+    try {
+        const ref = doc(db, 'configuracion', 'categorias_finanzas');
+        const snap = await getDoc(ref);
+        const map = snap.exists() ? { ...(snap.data().rubros || {}) } : {};
+        agregarCategoriaCatalogo(map, rubroTxt, subTxt);
+        const b = writeBatch(db);
+        b.set(ref, { rubros: map }, { merge: true });
+        await b.commit();
+    } catch (e) {
+        console.warn('No se pudo actualizar el catálogo de categorías:', e);
+    }
+}
+
 async function guardarNuevo() {
     if (!navigator.onLine) {
         showToast('⛔ Necesitás internet para guardar.', 'error');
@@ -2048,6 +2160,7 @@ async function guardarNuevo() {
         });
 
         await batch.commit();
+        await actualizarCatalogoCategorias(rubro, subrubro);
 
         showToast('✅ Registro guardado.', 'success');
         window.closeModal();
@@ -2251,6 +2364,10 @@ window.confirmEdit = async function () {
 
             return tipoUsado;
         });
+
+        if (!deleteRequested) {
+            await actualizarCatalogoCategorias(rubro, subrubro);
+        }
 
         showToast(deleteRequested ? '🗑️ Registro eliminado.' : '✅ Registro actualizado.', 'success');
         window.closeModal();

@@ -161,6 +161,42 @@
     .dia-garrafas { font-size: 0.62rem; color: var(--text-muted); margin-top: 2px; }
     .data-row.garrafas-row { align-items: flex-start; }
 
+    /* REVISIÓN DE GASTOS */
+    .gastos-review-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+    .gasto-review-item { border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; background: rgba(128,128,128,0.06); min-width: 0; }
+    .gasto-review-item.pendiente { border-color: var(--accent); }
+    .gasto-review-item.aprobado { border-color: rgba(45,212,191,0.5); }
+    .gasto-review-item.ajustado { border-color: var(--accent); }
+    .gasto-review-item.eliminado { border-color: var(--error); background: rgba(255,68,68,0.06); opacity: 0.82; }
+    .gr-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .gr-head b { font-size: 0.8rem; }
+    .gr-meta { font-size: 0.62rem; color: var(--text-muted); }
+    .gr-status { font-size: 0.58rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
+    .gr-pendiente { color: var(--accent); border-color: var(--accent); background: rgba(255,215,0,0.08); }
+    .gr-aprobado { color: var(--ok); border-color: rgba(45,212,191,0.5); background: rgba(45,212,191,0.08); }
+    .gr-ajustado { color: var(--accent); border-color: var(--accent); background: rgba(255,215,0,0.08); }
+    .gr-eliminado { color: var(--error); border-color: var(--error); background: rgba(255,68,68,0.08); }
+    .gr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .gr-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 0.62rem; color: var(--text-muted); }
+    .gr-grid input, .gr-grid textarea { width: 100%; padding: 6px 8px; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 6px; color: var(--text-primary); font-size: 0.8rem; font-weight: 600; font-family: inherit; }
+    .gr-grid textarea { min-height: 38px; resize: vertical; }
+    .gr-grid input[readonly] { opacity: 0.7; }
+    .gr-full { grid-column: 1 / -1; }
+    .gr-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .gr-actions button { padding: 5px 9px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; border: 1px solid var(--glass-border); background: rgba(128,128,128,0.12); color: var(--text-primary); cursor: pointer; }
+    .gr-actions button.aprobar { color: #000; background: var(--accent); border-color: var(--accent); }
+    body.light-mode .gr-actions button.aprobar { color: #fff; background: #b45309; border-color: #b45309; }
+    .gr-actions button.eliminar { color: var(--error); border-color: var(--error); }
+    .gr-actions button.restaurar { color: var(--ok); border-color: var(--ok); }
+
+    @media (min-width: 641px) {
+      #cardSistema { order: 1; }
+      #manualCard { order: 2; }
+      #gastosReviewCard { order: 3; }
+      #ventasCard { order: 4; }
+      #cierreBtnWrap { order: 5; }
+    }
+
     @media (max-width: 640px) {
       body { padding: 7px; }
       .header { justify-content: space-between; padding-left: 46px; margin-top: 0; }
@@ -181,6 +217,13 @@
       .venta-top { flex-wrap: wrap; }
       .venta-total { width: 100%; text-align: right; }
       .btn-modificar { margin-left: 0; }
+      .gr-grid { grid-template-columns: 1fr; }
+      .gr-full { grid-column: auto; }
+      #cardSistema { order: 3; }
+      #gastosReviewCard { order: 4; }
+      #manualCard { order: 5; }
+      #ventasCard { order: 6; }
+      #cierreBtnWrap { order: 7; }
     }
 
     /* MODAL DE ÉXITO */
@@ -274,6 +317,7 @@
           <span class="data-label">Gastos Declarados (-)</span>
           <span class="data-value" id="sisGastos" style="color:var(--error)">$ 0</span>
         </div>
+        <div id="sisGastosInfo" style="font-size:0.6rem; color:var(--text-muted); text-align:right; margin-top:-3px;"></div>
 
         <div id="divDetalleGastos" class="gastos-container" style="display:none;"></div>
 
@@ -303,7 +347,15 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card full-width" id="gastosReviewCard">
+      <div class="card-title">Revisión de Gastos <span id="gastosReviewInfo">0 gastos</span></div>
+      <div id="gastosReviewBody" class="gastos-review-list">
+        <div class="ventas-empty">Sin gastos para revisar.</div>
+      </div>
+    </div>
+    <datalist id="listaRubrosGasto"></datalist>
+
+    <div class="card" id="manualCard">
       <div class="card-title">Arqueo Manual <span>FÍSICO</span></div>
 
       <div class="input-group">
@@ -332,7 +384,7 @@
       </div>
     </div>
 
-    <div class="full-width">
+    <div class="full-width" id="cierreBtnWrap">
       <button class="btn-confirm" id="btnCerrarCaja" disabled>REGISTRAR CIERRE Y GUARDAR</button>
     </div>
 
@@ -345,6 +397,8 @@
     <div class="success-id" id="successCierreId">—</div>
     <div class="success-grid">
       <div><span>Chofer</span><strong id="successChofer">—</strong></div>
+      <div><span>Ingreso efectivo bruto</span><strong id="successIngreso">—</strong></div>
+      <div><span>Gastos aprobados</span><strong id="successGastos">—</strong></div>
       <div><span>Efectivo real</span><strong id="successReal">—</strong></div>
       <div><span>Transferencias (sistema)</span><strong id="successRealTransf">—</strong></div>
       <div><span>Diferencia efectivo</span><strong id="successDif">—</strong></div>
@@ -551,16 +605,19 @@ let grupos = [];
 let gruposPorChofer = new Map();
 let choferActual = '';
 let seleccionados = new Set();
-let sisData = { efectivo: 0, transf: 0, gastos: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], g10: 0, g15: 0, g45: 0 };
+let sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
 let hayDiferencia = false;
 let activeDrivers = new Set();
+let catalogoCategorias = {};
+let revisionGastos = new Map();
 
 function resetUI() {
     grupos = [];
     gruposPorChofer = new Map();
     choferActual = '';
     seleccionados.clear();
-    sisData = { efectivo: 0, transf: 0, gastos: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], g10: 0, g15: 0, g45: 0 };
+    revisionGastos.clear();
+    sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
     hayDiferencia = false;
 
     $('diasContainer').innerHTML = '';
@@ -574,9 +631,12 @@ function resetUI() {
     $('sisG10').textContent = '0';
     $('sisG15').textContent = '0';
     $('sisG45').textContent = '0';
+    $('sisGastosInfo').textContent = '';
     $('ventasInfo').textContent = '0 movimientos';
     $('ventasResumen').innerHTML = '';
     $('ventasBody').innerHTML = '<div class="ventas-empty">Seleccione un chofer y al menos un día.</div>';
+    $('gastosReviewInfo').textContent = '0 gastos';
+    $('gastosReviewBody').innerHTML = '<div class="ventas-empty">Sin gastos para revisar.</div>';
     $('divDetalleGastos').style.display = 'none';
     $('divDetalleGastos').innerHTML = '';
     $('alertTransf').classList.remove('active');
@@ -590,7 +650,7 @@ function resetUI() {
     $('resultDiff').textContent = money(0, 2);
     $('lblObs').classList.remove('required-label');
     $('obsArqueo').classList.remove('required-field');
-    $('obsArqueo').placeholder = 'Requerido si hay diferencia...';
+    $('obsArqueo').placeholder = 'Observaciones (Opcional)';
     $('btnCerrarCaja').disabled = true;
     $('btnCerrarCaja').textContent = 'REGISTRAR CIERRE Y GUARDAR';
     $('periodoInfo').textContent = '';
@@ -611,11 +671,16 @@ async function cargarDatos() {
         const chunks = [];
         for (let i = 0; i < fechas.length; i += 30) chunks.push(fechas.slice(i, i + 30));
 
-        const [snapUsers, snapViajes, ...snapsMov] = await Promise.all([
+        const [snapUsers, snapViajes, catSnap, ...snapsMov] = await Promise.all([
             getDocs(collection(db, 'usuarios')),
             getDocs(query(collection(db, 'ccarga'), where('estado', 'in', ['EN_RUTA', 'COMPRA_EN_RUTA']))),
+            getDoc(doc(db, 'configuracion', 'categorias_finanzas')).catch(e => {
+                console.warn('No se pudo leer el catálogo de categorías:', e);
+                return null;
+            }),
             ...chunks.map(ch => getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', ch))))
         ]);
+        catalogoCategorias = catSnap && catSnap.exists() ? (catSnap.data().rubros || {}) : {};
 
         // Nombres visibles de usuarios y alias (usuario / nombre)
         const nombres = new Map();
@@ -818,12 +883,16 @@ function normalizarVentaArqueo(m, id, fecha, cant) {
         tipo: m.TIPO || '',
         esGasto: esGastoDoc,
         gasto,
+        montoOriginal: gasto,
+        motivoOriginal: String(m.G || m.C || '').trim(),
+        movUsuario: String(m.USUARIO || '').trim(),
         c10: cant.c10,
         c15: cant.c15,
         c45: cant.c45,
         total: totalNeto,
         efe: efeNeto,
-        tra
+        tra,
+        raw: m
     };
 }
 
@@ -858,6 +927,7 @@ $('selChofer').onchange = (e) => seleccionarChofer(e.target.value);
 function seleccionarChofer(key) {
     choferActual = key;
     seleccionados.clear();
+    revisionGastos.clear();
     $('realEfectivo').value = '';
     $('obsArqueo').value = '';
 
@@ -915,32 +985,55 @@ function seleccionarChofer(key) {
 
 // ---------------- Cálculos ----------------
 function recalcular() {
-    sisData = { efectivo: 0, transf: 0, gastos: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], g10: 0, g15: 0, g45: 0 };
+    sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
 
     const c = gruposPorChofer.get(choferActual);
+    const revision = [];
     if (c) {
         c.grupos.forEach(g => {
             if (!seleccionados.has(g.key)) return;
             sisData.efectivo += g.efectivo;
             sisData.transf += g.transf;
-            sisData.gastos += g.gastos;
             sisData.g10 += g.g10 || 0;
             sisData.g15 += g.g15 || 0;
             sisData.g45 += g.g45 || 0;
             sisData.dias++;
-            if (g.listaGastos.length) sisData.listaGastos.push(...g.listaGastos);
-            if (g.detalle && g.detalle.length) sisData.ventas.push(...g.detalle);
+            if (g.detalle && g.detalle.length) {
+                sisData.ventas.push(...g.detalle);
+                g.detalle.forEach(v => {
+                    if (!(v.gasto > 0)) return;
+                    const base = {
+                        movId: v.id,
+                        ms: v.ms || parseFecha(v.fecha),
+                        fecha: v.fecha,
+                        hora: v.hora,
+                        chofer: g.nombre,
+                        choferUsuario: g.usuario,
+                        movUsuario: v.movUsuario || '',
+                        motivoOriginal: v.motivoOriginal || v.cliente || '',
+                        montoOriginal: round2(v.gasto),
+                        detalle: v.motivoOriginal || v.cliente || '',
+                        montoAprobado: round2(v.gasto),
+                        rubro: '',
+                        subrubro: '',
+                        estado: 'PENDIENTE',
+                        esGastoPuro: !!v.esGasto,
+                        raw: v.raw || null
+                    };
+                    const saved = revisionGastos.get(v.id) || {};
+                    revision.push({ ...base, ...saved, raw: base.raw, movId: base.movId });
+                });
+            }
         });
         sisData.enRuta = activeDrivers.has(c.usuarioKey);
     }
 
+    revision.sort((a, b) => (a.ms || 0) - (b.ms || 0));
+    sisData.gastosRevision = revision;
     sisData.ventas.sort((a, b) => (a.ms || 0) - (b.ms || 0));
-    sisData.total = sisData.efectivo - sisData.gastos;
 
     $('sisEfectivo').textContent = money(sisData.efectivo);
     $('sisTransf').textContent = money(sisData.transf);
-    $('sisGastos').textContent = `- ${money(sisData.gastos)}`;
-    $('sisTotal').textContent = money(sisData.total);
     $('sisG10').textContent = fq(sisData.g10);
     $('sisG15').textContent = fq(sisData.g15);
     $('sisG45').textContent = fq(sisData.g45);
@@ -955,11 +1048,55 @@ function recalcular() {
         alertTag.style.display = 'none';
     }
 
+    renderRevisionGastos();
+    actualizarTotalesDesdeRevision();
+    renderVentas();
+}
+
+function actualizarTotalesDesdeRevision() {
+    const items = sisData.gastosRevision || [];
+    let gastos = 0;
+    let aprobados = 0;
+    let pendientes = 0;
+    let original = 0;
+
+    items.forEach(x => {
+        const montoOriginal = round2(x.montoOriginal);
+        const montoAprobado = round2(x.montoAprobado);
+        original += montoOriginal;
+        if (x.estado === 'ELIMINADO') return;
+        if (x.estado === 'PENDIENTE') {
+            pendientes++;
+            gastos += montoOriginal;
+        } else {
+            gastos += montoAprobado;
+            aprobados += montoAprobado;
+        }
+    });
+
+    sisData.gastosOriginal = round2(original);
+    sisData.gastos = round2(gastos);
+    sisData.gastosAprobados = round2(aprobados);
+    sisData.gastosPendientes = pendientes;
+    sisData.total = round2(sisData.efectivo - sisData.gastos);
+
+    $('sisGastos').textContent = `- ${money(sisData.gastos)}`;
+    $('sisGastosInfo').textContent = pendientes > 0
+        ? `Original: ${money(original)} · ${pendientes} pendiente(s)`
+        : (items.length ? `Aprobados: ${money(aprobados)}` : '');
+    $('sisTotal').textContent = money(sisData.total);
+    $('gastosReviewInfo').textContent = items.length
+        ? `${items.length} gasto(s)${pendientes ? ` · ${pendientes} pendiente(s)` : ' · revisados'}`
+        : 'Sin gastos';
+
     const divGastos = $('divDetalleGastos');
-    if (sisData.listaGastos.length > 0) {
+    const visibles = items.filter(x => x.estado !== 'ELIMINADO');
+    if (visibles.length > 0) {
         let html = '<table class="gastos-table">';
-        sisData.listaGastos.forEach(g => {
-            html += `<tr><td>${esc(g.motivo)}</td><td>- ${money(g.monto)}</td></tr>`;
+        visibles.forEach(x => {
+            const monto = x.estado === 'PENDIENTE' ? x.montoOriginal : x.montoAprobado;
+            const cat = x.rubro ? `<div style="font-size:0.55rem; color:var(--text-muted);">${esc(x.rubro)} / ${esc(x.subrubro || '—')}</div>` : '';
+            html += `<tr><td>${esc(x.detalle || x.motivoOriginal || 'Gasto')}${cat}</td><td>- ${money(monto)}</td></tr>`;
         });
         html += '</table>';
         divGastos.innerHTML = html;
@@ -969,9 +1106,154 @@ function recalcular() {
         divGastos.innerHTML = '';
     }
 
-    renderVentas();
     actualizarDiferencia();
 }
+
+function renderRevisionGastos() {
+    const body = $('gastosReviewBody');
+    const info = $('gastosReviewInfo');
+    const dlRubros = $('listaRubrosGasto');
+    if (!body) return;
+
+    if (dlRubros) {
+        const rubros = Object.keys(catalogoCategorias || {}).sort((a, b) => a.localeCompare(b, 'es'));
+        dlRubros.innerHTML = rubros.map(r => `<option value="${esc(r)}"></option>`).join('');
+    }
+
+    const items = sisData.gastosRevision || [];
+    const pendientes = items.filter(x => x.estado === 'PENDIENTE').length;
+    if (info) {
+        info.textContent = items.length
+            ? `${items.length} gasto(s)${pendientes ? ` · ${pendientes} pendiente(s)` : ' · revisados'}`
+            : 'Sin gastos';
+    }
+
+    if (!items.length) {
+        body.innerHTML = '<div class="ventas-empty">Sin gastos para revisar.</div>';
+        return;
+    }
+
+    body.innerHTML = items.map(x => {
+        const estado = x.estado || 'PENDIENTE';
+        const clsEstado = estado.toLowerCase();
+        const subId = `sub_${String(x.movId || '').replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+        const subcats = subrubrosDeRubro(x.rubro);
+        const subOptions = subcats.map(s => `<option value="${esc(s)}"></option>`).join('');
+        const detalle = x.detalle ?? x.motivoOriginal ?? '';
+        const bloqueado = estado === 'ELIMINADO';
+        const monto = x.montoAprobado ?? x.montoOriginal;
+        return `<div class="gasto-review-item ${clsEstado}" data-gasto-id="${esc(x.movId)}">
+            <div class="gr-head">
+                <div>
+                    <b>${esc(x.fecha)} ${esc((x.hora || '').slice(0, 5))}</b>
+                    <div class="gr-meta">${esc(x.chofer || '—')} · cargó: ${esc(x.movUsuario || '—')} · mov: ${esc(x.movId || '—')}</div>
+                </div>
+                <span class="gr-status gr-${clsEstado}">${estado}</span>
+            </div>
+            <div class="gr-grid">
+                <label class="gr-full">Detalle final
+                    <textarea data-field="detalle" ${bloqueado ? 'disabled' : ''}>${esc(detalle)}</textarea>
+                </label>
+                <label>Monto original
+                    <input value="${esc(money(x.montoOriginal))}" readonly>
+                </label>
+                <label>Monto aprobado
+                    <input type="number" step="0.01" min="0" inputmode="decimal" data-field="montoAprobado" value="${esc(num(monto))}" ${bloqueado ? 'disabled' : ''}>
+                </label>
+                <label>Rubro
+                    <input list="listaRubrosGasto" data-field="rubro" value="${esc(x.rubro || '')}" ${bloqueado ? 'disabled' : ''} autocomplete="off">
+                </label>
+                <label>Subrubro
+                    <input list="${subId}" data-field="subrubro" value="${esc(x.subrubro || '')}" ${bloqueado ? 'disabled' : ''} autocomplete="off">
+                </label>
+            </div>
+            <datalist id="${subId}">${subOptions}</datalist>
+            <div class="gr-actions">
+                ${bloqueado
+                    ? `<button type="button" class="restaurar" data-action="restaurar">↩ Restaurar</button>`
+                    : `<button type="button" class="aprobar" data-action="aprobar">✓ Aprobar</button>
+                       <button type="button" class="eliminar" data-action="eliminar">🗑 Eliminar</button>`}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function subrubrosDeRubro(rubro) {
+    const key = Object.keys(catalogoCategorias || {}).find(k => String(k).trim().toLowerCase() === String(rubro || '').trim().toLowerCase());
+    if (!key) return [];
+    const subs = catalogoCategorias[key];
+    return Array.isArray(subs) ? [...subs].sort((a, b) => String(a).localeCompare(String(b), 'es')) : [];
+}
+
+function actualizarDatalistSubrubros(row, rubro) {
+    const list = row ? row.querySelector('datalist') : null;
+    if (!list) return;
+    list.innerHTML = subrubrosDeRubro(rubro).map(s => `<option value="${esc(s)}"></option>`).join('');
+}
+
+function leerGastoFila(row) {
+    const id = row.dataset.gastoId;
+    const item = (sisData.gastosRevision || []).find(x => x.movId === id);
+    if (!item) return null;
+    row.querySelectorAll('[data-field]').forEach(inp => {
+        const field = inp.dataset.field;
+        if (field === 'montoAprobado') item[field] = round2(num(inp.value));
+        else item[field] = String(inp.value || '').trim();
+    });
+    return item;
+}
+
+$('gastosReviewBody').addEventListener('input', (e) => {
+    const row = e.target.closest('.gasto-review-item');
+    if (!row) return;
+    const item = leerGastoFila(row);
+    if (!item) return;
+    if (e.target.dataset.field === 'rubro') actualizarDatalistSubrubros(row, item.rubro);
+    if (item.estado === 'APROBADO' || item.estado === 'AJUSTADO') {
+        item.estado = 'PENDIENTE';
+        const status = row.querySelector('.gr-status');
+        if (status) { status.textContent = 'PENDIENTE'; status.className = 'gr-status gr-pendiente'; }
+        row.classList.remove('aprobado', 'ajustado');
+        row.classList.add('pendiente');
+    }
+    const p = { detalle: item.detalle, montoAprobado: item.montoAprobado, rubro: item.rubro, subrubro: item.subrubro, estado: item.estado };
+    revisionGastos.set(item.movId, p);
+    actualizarTotalesDesdeRevision();
+});
+
+$('gastosReviewBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const row = btn.closest('.gasto-review-item');
+    if (!row) return;
+    const item = leerGastoFila(row);
+    if (!item) return;
+    const action = btn.dataset.action;
+
+    if (action === 'eliminar') {
+        const impacto = round2(item.montoAprobado);
+        if (!confirm(`¿Eliminar este gasto de ${money(impacto)}?\n\nEl efectivo esperado sube ${money(impacto)}. Si el chofer ya gastó ese dinero, el arqueo mostrará un faltante.`)) return;
+        item.estado = 'ELIMINADO';
+    } else if (action === 'restaurar') {
+        item.estado = 'PENDIENTE';
+    } else if (action === 'aprobar') {
+        if (!item.detalle) return showToast('Ingresá el detalle del gasto.', 'error');
+        if (!(item.montoAprobado > 0)) return showToast('El monto aprobado debe ser mayor a cero.', 'error');
+        if (!item.rubro) return showToast('Seleccioná o escribí el rubro.', 'error');
+        if (!item.subrubro) return showToast('Seleccioná o escribí el subrubro.', 'error');
+        item.estado = round2(item.montoAprobado) === round2(item.montoOriginal) ? 'APROBADO' : 'AJUSTADO';
+        agregarCategoriaMapa(catalogoCategorias, item.rubro, item.subrubro);
+    }
+
+    revisionGastos.set(item.movId, {
+        detalle: item.detalle,
+        montoAprobado: item.montoAprobado,
+        rubro: item.rubro,
+        subrubro: item.subrubro,
+        estado: item.estado
+    });
+    recalcular();
+});
 
 function renderVentas() {
     const cont = $('ventasBody');
@@ -1046,7 +1328,7 @@ function actualizarDiferencia() {
         box.className = 'result-box status-neutral';
         msg.textContent = 'Ingrese efectivo para comparar';
         hayDiferencia = false;
-    } else if (Math.abs(diff) <= 50) {
+    } else if (diff === 0) {
         box.className = 'result-box status-ok';
         msg.textContent = '✅ CAJA BALANCEADA';
         hayDiferencia = false;
@@ -1067,12 +1349,18 @@ function actualizarDiferencia() {
 
 function validarCierre() {
     const btn = $('btnCerrarCaja');
-    const obs = $('obsArqueo').value.trim();
     const cant = seleccionados.size;
+    const pendientes = (sisData.gastosRevision || []).filter(x => x.estado === 'PENDIENTE').length;
 
     if (!choferActual || cant === 0) {
         btn.disabled = true;
         btn.textContent = 'DEBE SELECCIONAR AL MENOS UN DÍA';
+        return;
+    }
+
+    if (pendientes > 0) {
+        btn.disabled = true;
+        btn.textContent = `REVISE ${pendientes} GASTO${pendientes > 1 ? 'S' : ''} PENDIENTE${pendientes > 1 ? 'S' : ''}`;
         return;
     }
 
@@ -1082,25 +1370,14 @@ function validarCierre() {
         return;
     }
 
-    if (hayDiferencia) {
-        $('lblObs').classList.add('required-label');
-        $('obsArqueo').classList.add('required-field');
-        $('obsArqueo').placeholder = '⚠️ EXISTE UNA DIFERENCIA. DEBE JUSTIFICAR EL MOTIVO AQUÍ.';
+    $('lblObs').classList.remove('required-label');
+    $('obsArqueo').classList.remove('required-field');
+    $('obsArqueo').placeholder = 'Observaciones (Opcional)';
 
-        if (obs.length < 5) {
-            btn.disabled = true;
-            btn.textContent = 'JUSTIFIQUE LA DIFERENCIA';
-            return;
-        }
-        btn.disabled = false;
-        btn.textContent = `REGISTRAR CIERRE CON DIFERENCIA (${cant} DÍA${cant > 1 ? 'S' : ''})`;
-    } else {
-        $('lblObs').classList.remove('required-label');
-        $('obsArqueo').classList.remove('required-field');
-        $('obsArqueo').placeholder = 'Observaciones (Opcional)';
-        btn.disabled = false;
-        btn.textContent = `REGISTRAR CIERRE Y GUARDAR (${cant} DÍA${cant > 1 ? 'S' : ''})`;
-    }
+    btn.disabled = false;
+    btn.textContent = hayDiferencia
+        ? `REGISTRAR CIERRE CON DIFERENCIA (${cant} DÍA${cant > 1 ? 'S' : ''})`
+        : `REGISTRAR CIERRE Y GUARDAR (${cant} DÍA${cant > 1 ? 'S' : ''})`;
 }
 
 $('realEfectivo').oninput = actualizarDiferencia;
@@ -1118,9 +1395,11 @@ $('selPeriodo').onchange = () => {
 
 // ---------------- Guardado ----------------
 function mostrarCierreExitoso(datos) {
-    const { idCierre, chofer, realTotal, realTransf, difTotal, dias, movs } = datos;
+    const { idCierre, chofer, realTotal, realTransf, difTotal, dias, movs, ingreso, gastos } = datos;
     $('successCierreId').textContent = idCierre;
     $('successChofer').textContent = chofer || '—';
+    $('successIngreso').textContent = money(ingreso || 0, 2);
+    $('successGastos').textContent = money(gastos || 0, 2);
     $('successReal').textContent = money(realTotal, 2);
     $('successRealTransf').textContent = money(realTransf, 2);
     $('successDias').textContent = `${dias} / ${movs}`;
@@ -1181,8 +1460,41 @@ function repartirProporcional(seleccion, realTotal, baseFn) {
     });
 }
 
-function repartirEfectivoReal(seleccion, realTotal) {
-    return repartirProporcional(seleccion, realTotal, g => g.efectivo - g.gastos);
+function agregarCategoriaMapa(map, rubro, subrubro) {
+    const rubroTxt = String(rubro || '').trim();
+    const subTxt = String(subrubro || '').trim();
+    if (!rubroTxt || !subTxt) return;
+    const key = Object.keys(map).find(k => String(k).trim().toLowerCase() === rubroTxt.toLowerCase()) || rubroTxt;
+    const subs = Array.isArray(map[key]) ? map[key].slice() : [];
+    if (!subs.some(s => String(s).trim().toLowerCase() === subTxt.toLowerCase())) subs.push(subTxt);
+    map[key] = subs.sort((a, b) => String(a).localeCompare(String(b), 'es'));
+}
+
+async function prepararCatalogoCategorias(items) {
+    const ref = doc(db, 'configuracion', 'categorias_finanzas');
+    let map = { ...(catalogoCategorias || {}) };
+    try {
+        const snap = await getDoc(ref);
+        if (snap.exists()) map = { ...(snap.data().rubros || {}) };
+    } catch (e) {
+        console.warn('No se pudo leer el catálogo de categorías:', e);
+    }
+    (items || []).forEach(x => {
+        if (x.estado === 'ELIMINADO') return;
+        agregarCategoriaMapa(map, x.rubro, x.subrubro);
+    });
+    return map;
+}
+
+async function guardarCatalogoCategorias(map) {
+    try {
+        const ref = doc(db, 'configuracion', 'categorias_finanzas');
+        const b = writeBatch(db);
+        b.set(ref, { rubros: map }, { merge: true });
+        await b.commit();
+    } catch (e) {
+        console.warn('No se pudo guardar el catálogo de categorías:', e);
+    }
 }
 
 $('btnCerrarCaja').onclick = async () => {
@@ -1195,31 +1507,51 @@ $('btnCerrarCaja').onclick = async () => {
 
     if (seleccion.length === 0) return showToast('Seleccione al menos un día.', 'error');
 
+    const pendientes = (sisData.gastosRevision || []).filter(x => x.estado === 'PENDIENTE').length;
+    if (pendientes > 0) return showToast(`Revise ${pendientes} gasto(s) pendiente(s) antes de cerrar.`, 'error');
+
     const realRaw = $('realEfectivo').value;
     if (realRaw === '') return showToast('Ingrese el efectivo real.', 'error');
 
     const realTotal = num(realRaw);
-    const realTransfTotal = round2(sisData.transf);
-    const obs = $('obsArqueo').value.trim();
-    const difTotal = round2(realTotal - sisData.total);
-
     if (realTotal < 0) return showToast('El efectivo real no puede ser negativo.', 'error');
 
-    if (Math.abs(difTotal) > 50 && obs.length < 5) {
-        return showToast('Debe justificar la diferencia (mínimo 5 caracteres).', 'error');
-    }
+    const obs = $('obsArqueo').value.trim();
+    const review = sisData.gastosRevision || [];
+    const diasData = seleccion.map(g => {
+        const idsGasto = new Set((g.detalle || []).filter(v => v.gasto > 0).map(v => v.id));
+        const gastosDia = review.filter(x => idsGasto.has(x.movId));
+        const aprobadosDia = gastosDia.filter(x => x.estado === 'APROBADO' || x.estado === 'AJUSTADO');
+        const eliminadosDia = gastosDia.filter(x => x.estado === 'ELIMINADO');
+        const elimSet = new Set(eliminadosDia.filter(x => x.esGastoPuro).map(x => x.movId));
+        const movsActivos = g.movs.filter(id => !elimSet.has(id));
+        const gastosAprobadosTotal = round2(aprobadosDia.reduce((a, x) => a + round2(x.montoAprobado), 0));
+        const gastosOriginalTotal = round2(gastosDia.reduce((a, x) => a + round2(x.montoOriginal), 0));
+        const teorico = round2(g.efectivo - gastosAprobadosTotal);
+        return { g, gastosDia, aprobadosDia, eliminadosDia, movsActivos, gastosAprobadosTotal, gastosOriginalTotal, teorico };
+    });
+
+    const totalEsperado = round2(diasData.reduce((a, x) => a + x.teorico, 0));
+    const difTotal = round2(realTotal - totalEsperado);
+    const realTransfTotal = round2(sisData.transf);
 
     if (!navigator.onLine) return showToast('⛔ Necesitás internet para registrar el cierre.', 'error');
 
-    const totalOps = seleccion.length + seleccion.reduce((a, g) => a + g.movs.length, 0) + 4;
+    const totalOps = seleccion.length
+        + diasData.reduce((a, x) => a + x.movsActivos.length, 0)
+        + diasData.reduce((a, x) => a + x.aprobadosDia.length, 0)
+        + diasData.reduce((a, x) => a + x.eliminadosDia.filter(y => y.esGastoPuro).length, 0) * 2
+        + 5;
     if (totalOps > MAX_OPERACIONES_BATCH) {
         return showToast('Hay demasiados movimientos para un solo cierre. Seleccione menos días.', 'error');
     }
 
     if (!confirm(
         `¿Confirmar cierre para ${c.nombre} (${seleccion.length} día/s seleccionados)?\n\n` +
-        `Efectivo: ${money(realTotal)} (diferencia ${money(difTotal)})\n` +
-        `Transferencias (sistema): ${money(realTransfTotal)}`
+        `Venta efectivo bruto: ${money(sisData.efectivo)}\n` +
+        `Gastos aprobados: ${money(sisData.gastosAprobados)}\n` +
+        `Efectivo real: ${money(realTotal)} (diferencia ${money(difTotal)})\n` +
+        `Transferencias informativas: ${money(realTransfTotal)}`
     )) return;
 
     const btn = $('btnCerrarCaja');
@@ -1232,50 +1564,117 @@ $('btnCerrarCaja').onclick = async () => {
         const hora = ahora.toLocaleTimeString('es-AR', { hour12: false });
         const idCierre = `ARQ-${ahora.getFullYear()}${String(ahora.getMonth() + 1).padStart(2, '0')}${String(ahora.getDate()).padStart(2, '0')}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
         const auditor = sessionStorage.getItem('usuarioActivo') || 'SISTEMA';
+        const nowMs = Date.now();
 
+        const nuevoCatalogo = await prepararCatalogoCategorias(review);
         const batch = writeBatch(db);
-        const reparto = repartirEfectivoReal(seleccion, realTotal);
-        const repartoTransf = seleccion.map(g => round2(g.transf));
+        const movUpdates = new Map();
+        const movsContados = new Set();
+        const reparto = repartirProporcional(seleccion, realTotal, g => {
+            const d = diasData.find(x => x.g === g);
+            return d ? Math.max(0, d.g.efectivo - d.gastosAprobadosTotal) : 0;
+        });
 
-        seleccion.forEach((g, i) => {
-            const teorico = round2(g.efectivo - g.gastos);
+        diasData.forEach((d, i) => {
             const realDia = reparto[i];
-            const difDia = round2(realDia - teorico);
-            const realDiaTransf = repartoTransf[i];
-            const difDiaTransf = round2(realDiaTransf - g.transf);
+            const difDia = round2(realDia - d.teorico);
+            const realDiaTransf = round2(d.g.transf);
+            const difDiaTransf = 0;
+
+            const gastosDetalle = d.gastosDia.map(x => ({
+                movId: x.movId,
+                fecha: x.fecha,
+                hora: x.hora,
+                chofer: x.chofer,
+                choferUsuario: x.choferUsuario,
+                movUsuario: x.movUsuario,
+                motivoOriginal: x.motivoOriginal,
+                detalle: x.detalle,
+                montoOriginal: round2(x.montoOriginal),
+                montoAprobado: round2(x.montoAprobado),
+                rubro: x.rubro,
+                subrubro: x.subrubro,
+                estado: x.estado,
+                esGastoPuro: !!x.esGastoPuro
+            }));
 
             batch.set(doc(collection(db, 'arqueos')), {
                 idCierre,
-                fecha: g.fecha,
+                fecha: d.g.fecha,
                 hora,
-                chofer: g.nombre,
-                choferUsuario: g.usuario,
+                chofer: d.g.nombre,
+                choferUsuario: d.g.usuario,
                 auditor,
-                sisEfectivo: round2(g.efectivo),
-                sisTransf: round2(g.transf),
-                sisGastos: round2(g.gastos),
-                sisTotal: teorico,
+                sisEfectivo: round2(d.g.efectivo),
+                sisTransf: round2(d.g.transf),
+                sisGastos: round2(d.gastosAprobadosTotal),
+                sisGastosOriginal: round2(d.gastosOriginalTotal),
+                sisTotal: d.teorico,
                 realEfectivo: realDia,
                 realTransf: realDiaTransf,
                 diferencia: difDia,
                 diferenciaTransf: difDiaTransf,
                 observaciones: obs,
-                cantidadMovimientos: g.movs.length,
-                movimientos: g.movs,
-                gastosDetalle: g.listaGastos,
+                cantidadMovimientos: d.movsActivos.length,
+                movimientos: d.movsActivos,
+                gastosDetalle,
+                gastosEliminados: d.eliminadosDia.length,
                 origen: 'ARQUEO',
                 creado: serverTimestamp(),
-                timestampMs: Date.now()
+                timestampMs: nowMs
             });
 
-            g.movs.forEach(idMov => {
-                batch.update(doc(db, 'movimientos', idMov), {
+            d.movsActivos.forEach(idMov => {
+                movUpdates.set(idMov, {
+                    ...(movUpdates.get(idMov) || {}),
                     ARQUEO_ID: idCierre,
-                    ARQUEO_FECHA: g.fecha,
-                    ARQUEO_TS: Date.now()
+                    ARQUEO_FECHA: d.g.fecha,
+                    ARQUEO_TS: nowMs
                 });
+                movsContados.add(idMov);
+            });
+
+            d.aprobadosDia.forEach(x => {
+                const u = movUpdates.get(x.movId) || {};
+                if (String(x.detalle || '') !== String(x.motivoOriginal || '')) {
+                    u.G = x.detalle;
+                    if (x.esGastoPuro) u.C = x.detalle;
+                }
+                if (round2(x.montoAprobado) !== round2(x.montoOriginal)) u.GASTO_TOTAL = round2(x.montoAprobado);
+                u.ARQUEO_GASTO_REVISADO = true;
+                u.ARQUEO_GASTO_ESTADO = x.estado;
+                movUpdates.set(x.movId, u);
+            });
+
+            d.eliminadosDia.forEach(x => {
+                if (x.esGastoPuro) {
+                    batch.set(doc(db, 'papelera_movimientos', x.movId), {
+                        ...(x.raw || {}),
+                        _eliminado: {
+                            por: auditor,
+                            motivo: `Eliminado en arqueo ${idCierre}`,
+                            fecha_hora: serverTimestamp(),
+                            pinTipo: 'ARQUEO'
+                        }
+                    });
+                    batch.delete(doc(db, 'movimientos', x.movId));
+                } else {
+                    const u = movUpdates.get(x.movId) || {};
+                    u.GASTO_TOTAL = 0;
+                    u.G = x.detalle || x.motivoOriginal || '';
+                    u.ARQUEO_GASTO_REVISADO = true;
+                    u.ARQUEO_GASTO_ESTADO = 'ELIMINADO';
+                    movUpdates.set(x.movId, u);
+                }
             });
         });
+
+        movUpdates.forEach((updates, idMov) => {
+            batch.update(doc(db, 'movimientos', idMov), updates);
+        });
+
+        const detalleDias = diasData.map(d => `${d.g.fecha}: Total ${money(d.g.efectivo + d.g.transf)} | Efectivo ${money(d.g.efectivo)} | Transferencia ${money(d.g.transf)}`).join(' | ');
+        const detalleIngreso = `Cierre ${idCierre} | Chofer: ${plain(c.nombre)} | ${detalleDias} | Transferencias informativas (se registran desde Control de Transferencias): ${money(realTransfTotal)}`;
 
         batch.set(doc(db, 'confinanzas', idCierre), {
             id: idCierre,
@@ -1284,8 +1683,8 @@ $('btnCerrarCaja').onclick = async () => {
             hora,
             rubro: 'GAS',
             subrubro: 'ARQUEO DE VENTA',
-            detalle: `Arqueo consolidado (${seleccion.length} día/s) | Chofer: ${plain(c.nombre)} | Efectivo físico: ${money(realTotal)} | Transferencias sistema (revisión manual): ${money(realTransfTotal)}`,
-            monto: round2(realTotal),
+            detalle: detalleIngreso,
+            monto: round2(sisData.efectivo),
             chofer: plain(c.nombre),
             choferUsuario: c.usuario,
             auditor,
@@ -1294,19 +1693,99 @@ $('btnCerrarCaja').onclick = async () => {
             origen: 'ARQUEO',
             referencia: idCierre,
             arqueoDias: seleccion.length,
-            arqueoMovimientos: seleccion.reduce((a, g) => a + g.movs.length, 0),
+            arqueoMovimientos: movsContados.size,
             arqueoSisEfectivo: round2(sisData.efectivo),
             arqueoSisTransf: round2(sisData.transf),
-            arqueoSisGastos: round2(sisData.gastos),
-            arqueoSisTotal: round2(sisData.total),
-            arqueoRealTransf: round2(sisData.transf),
-            arqueoDiferencia: round2(difTotal),
+            arqueoSisGastos: round2(sisData.gastosAprobados),
+            arqueoSisTotal: totalEsperado,
+            arqueoRealTransf: realTransfTotal,
+            arqueoDiferencia: difTotal,
             arqueoDiferenciaTransf: 0,
+            arqueoGastosAprobados: round2(sisData.gastosAprobados),
+            arqueoGastosOriginal: round2(sisData.gastosOriginal),
+            arqueoDiasDetalle: diasData.map(d => ({
+                fecha: d.g.fecha,
+                total: round2(d.g.efectivo + d.g.transf),
+                efectivo: round2(d.g.efectivo),
+                transferencia: round2(d.g.transf),
+                gastosAprobados: d.gastosAprobadosTotal,
+                gastosOriginal: d.gastosOriginalTotal,
+                cantidadMovimientos: d.movsActivos.length
+            })),
             arqueoObservaciones: plain(obs),
             arqueoFechaDesde: seleccion[0]?.fecha || '',
             arqueoFechaHasta: seleccion[seleccion.length - 1]?.fecha || '',
             timestamp: serverTimestamp(),
-            timestampMs: Date.now()
+            timestampMs: nowMs
+        });
+
+        const aprobados = review.filter(x => x.estado === 'APROBADO' || x.estado === 'AJUSTADO');
+        aprobados.forEach((x, i) => {
+            const finId = `${idCierre}-G${i + 1}`;
+            batch.set(doc(db, 'confinanzas', finId), {
+                id: finId,
+                idCierre,
+                referencia: idCierre,
+                fecha: fechaISO,
+                hora,
+                rubro: x.rubro,
+                subrubro: x.subrubro,
+                detalle: `${x.detalle} | Chofer: ${plain(x.chofer)} | Cierre: ${idCierre} | Fecha gasto: ${x.fecha} | Mov: ${x.movId}`,
+                monto: round2(x.montoAprobado),
+                tipo: 'EGRESO',
+                origen: 'ARQUEO_GASTO',
+                movimientoId: x.movId,
+                chofer: plain(x.chofer),
+                choferUsuario: x.choferUsuario,
+                movimientoUsuario: x.movUsuario,
+                usuario: auditor,
+                montoOriginal: round2(x.montoOriginal),
+                montoAprobado: round2(x.montoAprobado),
+                estadoGasto: x.estado,
+                fechaGasto: x.fecha,
+                pagos: { efectivo: round2(x.montoAprobado), depositos: [], transferencias: [] },
+                timestamp: serverTimestamp(),
+                timestampMs: nowMs
+            });
+        });
+
+        if (round2(difTotal) !== 0) {
+            const difId = `${idCierre}-DIF`;
+            batch.set(doc(db, 'confinanzas', difId), {
+                id: difId,
+                idCierre,
+                referencia: idCierre,
+                fecha: fechaISO,
+                hora,
+                rubro: 'GAS',
+                subrubro: 'DIFERENCIA DE CAJA',
+                detalle: `${difTotal < 0 ? 'Faltante' : 'Sobrante'} de caja | Chofer: ${plain(c.nombre)} | Cierre: ${idCierre} | Efectivo real: ${money(realTotal)} | Esperado: ${money(totalEsperado)}${obs ? ` | Obs: ${plain(obs)}` : ''}`,
+                monto: Math.abs(difTotal),
+                tipo: difTotal < 0 ? 'EGRESO' : 'INGRESO',
+                origen: 'ARQUEO_DIFERENCIA',
+                chofer: plain(c.nombre),
+                choferUsuario: c.usuario,
+                usuario: auditor,
+                tipoDiferencia: difTotal < 0 ? 'FALTANTE' : 'SOBRANTE',
+                observaciones: plain(obs),
+                timestamp: serverTimestamp(),
+                timestampMs: nowMs
+            });
+        }
+
+        batch.set(doc(collection(db, 'auditoria')), {
+            tipo: 'ARQUEO_CIERRE',
+            idCierre,
+            usuario: auditor,
+            chofer: plain(c.nombre),
+            choferUsuario: c.usuario,
+            cambios: review.map(x => ({
+                movId: x.movId,
+                estado: x.estado,
+                antes: { detalle: x.motivoOriginal, monto: round2(x.montoOriginal) },
+                despues: { detalle: x.detalle, monto: round2(x.montoAprobado), rubro: x.rubro, subrubro: x.subrubro }
+            })),
+            fecha_hora: serverTimestamp()
         });
 
         if (Math.abs(difTotal) > 50) {
@@ -1320,9 +1799,10 @@ $('btnCerrarCaja').onclick = async () => {
         }
 
         await batch.commit();
+        await guardarCatalogoCategorias(nuevoCatalogo);
+        catalogoCategorias = nuevoCatalogo;
 
         toggleLoader(false);
-        const movsTotal = seleccion.reduce((a, g) => a + g.movs.length, 0);
         mostrarCierreExitoso({
             idCierre,
             chofer: c.nombre,
@@ -1330,7 +1810,9 @@ $('btnCerrarCaja').onclick = async () => {
             realTransf: realTransfTotal,
             difTotal,
             dias: seleccion.length,
-            movs: movsTotal
+            movs: movsContados.size,
+            ingreso: round2(sisData.efectivo),
+            gastos: round2(sisData.gastosAprobados)
         });
     } catch (e) {
         console.error(e);
