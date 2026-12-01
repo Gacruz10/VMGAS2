@@ -23,6 +23,10 @@
     --soft-blue: rgba(30, 111, 217, .10);
     --soft-orange: rgba(232, 130, 12, .10);
     --shadow: 0 1px 2px rgba(16,24,40,.05), 0 2px 10px rgba(16,24,40,.05);
+    --chart-cash: var(--green);
+    --chart-trans: var(--accent);
+    --chart-line: var(--line);
+    --chart-expense: var(--red);
   }
   body.dark {
     --bg: #0d1422;
@@ -84,9 +88,10 @@
   .kpi.k-gastos b { color: var(--red); }
   .kpi.k-margen b { color: var(--green); }
 
-  .grid-2 { display: grid; grid-template-columns: 1.45fr .85fr; gap: 12px; margin-bottom: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1.45fr .85fr; gap: 16px; margin-bottom: 12px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; min-width: 0; margin-bottom: 12px; }
   .grid-2 .card { margin-bottom: 0; }
+  @media (min-width: 1051px) { .grid-2 .card + .card { border-left: 3px solid var(--chart-line); } }
   .card-title { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 7px; margin-bottom: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 900; color: var(--muted); }
   .card-title b, .card-title span { font-weight: 800; }
   .card-title .hint { font-size: 10px; text-transform: none; letter-spacing: 0; font-weight: 600; }
@@ -97,8 +102,9 @@
   .bar-name { font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bar-track { height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; }
   .bar-fill { display: flex; height: 100%; min-width: 2px; border-radius: 999px; overflow: hidden; }
-  .bar-cash { background: var(--green); height: 100%; }
-  .bar-trans { background: var(--accent); height: 100%; }
+  .bar-cash { background: var(--chart-cash); height: 100%; }
+  .bar-trans { background: var(--chart-trans); height: 100%; }
+  .bar-expense { height: 100%; }
   .bar-val { font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .bars.small .bar-track { height: 9px; }
   .bars.small .bar-name { font-size: 10px; }
@@ -208,6 +214,17 @@
     tbody tr:hover td { background: transparent; }
     .summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
     .bar-fill, .donut { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .legend i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    :root {
+      --chart-cash: #c8e6c9;
+      --chart-trans: #1f2937;
+      --chart-line: #444;
+      --chart-expense: #6b7280;
+    }
+    .grid-2 .card + .card { border-left: 3px solid #444 !important; }
+    .bar-cash { background: #c8e6c9 !important; }
+    .bar-trans { background: #1f2937 !important; }
+    .bar-expense { background: #6b7280 !important; }
     .footer { color: #555 !important; }
   }
 </style>
@@ -259,24 +276,9 @@
     <div class="kpi k-margen"><span>Margen bruto</span><b id="kMargen">$ 0</b><small id="kMargenSub">Después de compra de gas</small></div>
   </section>
 
-  <section class="grid-2">
-    <div class="card">
-      <div class="card-title">Ventas por usuario <span class="hint" id="ventasInfo">0 operaciones</span></div>
-      <div id="chartUsuarios" class="bars"></div>
-    </div>
-    <div class="card">
-      <div class="card-title">Composición</div>
-      <div class="donut-wrap">
-        <div class="donut" id="donut"></div>
-        <div class="legend" id="donutLegend"></div>
-      </div>
-      <div class="mini-grid">
-        <div class="cost"><span>Compra de gas</span><b id="kCompra">$ 0</b></div>
-        <div class="cost"><span>Ley 25413 (0,6%)</span><b id="kLey">$ 0</b></div>
-      </div>
-      <div class="card-title" style="margin-top:14px; margin-bottom:7px;">Gastos por categoría</div>
-      <div id="chartGastos" class="bars small"></div>
-    </div>
+  <section class="card">
+    <div class="card-title">Resumen del período</div>
+    <div class="summary-grid" id="resumen"></div>
   </section>
 
   <section class="card">
@@ -299,9 +301,24 @@
     </div>
   </section>
 
-  <section class="card">
-    <div class="card-title">Resumen del período</div>
-    <div class="summary-grid" id="resumen"></div>
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-title">Ventas por usuario <span class="hint" id="ventasInfo">0 operaciones</span></div>
+      <div id="chartUsuarios" class="bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Composición</div>
+      <div class="donut-wrap">
+        <div class="donut" id="donut"></div>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+      <div class="mini-grid">
+        <div class="cost"><span>Compra de gas</span><b id="kCompra">$ 0</b></div>
+        <div class="cost"><span>Ley 25413 (0,6%)</span><b id="kLey">$ 0</b></div>
+      </div>
+      <div class="card-title" style="margin-top:14px; margin-bottom:7px;">Gastos por categoría</div>
+      <div id="chartGastos" class="bars small"></div>
+    </div>
   </section>
 
   <div class="footer" id="footer"></div>
@@ -719,11 +736,11 @@ function renderDonut() {
   const total = t.totalRecaudacion;
   const p = total > 0 ? Math.round(t.totalEfectivo / total * 100) : 0;
   $('donut').style.background = total > 0
-    ? `conic-gradient(var(--green) 0 ${p}%, var(--accent) ${p}% 100%)`
+    ? `conic-gradient(var(--chart-cash) 0 ${p}%, var(--chart-trans) ${p}% 100%)`
     : 'conic-gradient(var(--line) 0 100%)';
   $('donutLegend').innerHTML = `
-    <div><span><i style="background:var(--green)"></i>Efectivo</span><b>${fmtMoney(t.totalEfectivo)}</b></div>
-    <div><span><i style="background:var(--accent)"></i>Transferencia</span><b>${fmtMoney(t.totalTransferencia)}</b></div>
+    <div><span><i style="background:var(--chart-cash)"></i>Efectivo</span><b>${fmtMoney(t.totalEfectivo)}</b></div>
+    <div><span><i style="background:var(--chart-trans)"></i>Transferencia</span><b>${fmtMoney(t.totalTransferencia)}</b></div>
     <div><span>Total</span><b>${fmtMoney(t.totalRecaudacion)}</b></div>`;
 }
 
@@ -740,7 +757,7 @@ function renderChartGastos() {
   const max = Math.max(...rows.map(r => r[1]), 1);
   cont.innerHTML = rows.map(([name, amount]) => `<div class="bar-row">
     <div class="bar-name">${esc(name)}</div>
-    <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, amount / max * 100).toFixed(1)}%"><span class="bar-cash" style="width:100%; background:var(--red)"></span></div></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, amount / max * 100).toFixed(1)}%"><span class="bar-expense" style="width:100%; background:var(--chart-expense)"></span></div></div>
     <div class="bar-val neg">${fmtMoney(-amount)}</div>
   </div>`).join('');
 }
