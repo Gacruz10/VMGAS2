@@ -76,6 +76,8 @@ details[open]>summary::before{transform:rotate(90deg)}
 .sale.con-gasto:hover{background:rgba(229,72,77,.09)}
 .sale .tot.gasto{color:var(--red);font-weight:900}
 .gasto-tag{font-size:11px;font-weight:900;color:var(--red);background:rgba(229,72,77,.12);border:1px solid var(--red);border-radius:999px;padding:1px 7px;letter-spacing:.3px;white-space:nowrap}
+.gasto-pend{font-size:10px;font-weight:900;color:var(--orange);background:rgba(232,130,12,.12);border:1px solid var(--orange);border-radius:999px;padding:1px 7px;letter-spacing:.3px;white-space:nowrap}
+.gasto-ok{font-size:10px;font-weight:900;color:var(--green);background:rgba(15,157,88,.12);border:1px solid var(--green);border-radius:999px;padding:1px 7px;letter-spacing:.3px;white-space:nowrap}
 .money.gasto{color:var(--red)}
 .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);-webkit-overflow-scrolling:touch;max-height:72vh}
 table{border-collapse:separate;border-spacing:0;width:100%;min-width:max-content}
@@ -399,6 +401,9 @@ const S = {
   editMode: false,
   pend: new Map()
 };
+let autoRefreshBusy = false;
+let lastAutoRefresh = 0;
+let sesionLista = false;
 
 // ---------- Sesión ----------
 const entrada = new URLSearchParams(window.location.search);
@@ -692,6 +697,21 @@ async function cargar() {
   }
 }
 
+function refrescarSiCorresponde() {
+  if (!sesionLista || autoRefreshBusy) return;
+  if (document.visibilityState !== 'visible') return;
+  if (S.pend.size > 0 || S.editMode || S.sel.size > 0) return;
+  const ficha = $('fichaModal');
+  if (ficha && ficha.classList.contains('show')) return;
+  const ahora = Date.now();
+  if (ahora - lastAutoRefresh < 15000) return;
+  lastAutoRefresh = ahora;
+  autoRefreshBusy = true;
+  cargar()
+    .catch(e => console.error('Auto actualización:', e))
+    .finally(() => { autoRefreshBusy = false; });
+}
+
 // ---------- Filtros ----------
 function fOk(v) {
   const f = S.f;
@@ -729,11 +749,16 @@ function ventaHtml(v) {
   const llenos = SIZES.filter(k => v.L[k] || v.V[k]).map(k => `<span class="pill p-tag">${k}kg ${fq(v.L[k])}L/${fq(v.V[k])}V</span>`).join('');
   const pagos = [v.efe ? `Efe <b>${fm(v.efe)}</b>` : '', v.tra ? `Transf <b>${fm(v.tra)}</b>` : ''].filter(Boolean).join(' · ');
   const gastoTag = v.tieneGasto ? `<span class="gasto-tag">GASTO ${fm(-v.gasto)}</span>` : '';
+  const estadoGasto = String(v.raw.ARQUEO_GASTO_ESTADO || '').trim().toUpperCase();
+  const pendienteGasto = v.esGasto && !v.raw.ARQUEO_ID;
+  const badgeEstado = pendienteGasto
+    ? '<span class="gasto-pend">PENDIENTE ARQUEO</span>'
+    : (v.esGasto && estadoGasto ? `<span class="gasto-ok">${esc(estadoGasto)}</span>` : '');
   return `<div class="sale ${v.tieneGasto ? 'con-gasto' : ''}" data-venta="${esc(v.id)}">
     <span class="hora">${esc(v.hora.slice(0, 5))}</span>
     <span class="cli">${esc(v.cliente || '—')} <span class="muted">· ${esc(v.usuario)}</span></span>
     <span class="tot num ${v.tieneGasto ? 'gasto' : ''}">${fm(v.totalNeto)}</span>
-    <div class="det">${llenos}${gastoTag}${pagos ? `<span>${pagos}</span>` : ''}</div>
+    <div class="det">${llenos}${gastoTag}${badgeEstado}${pagos ? `<span>${pagos}</span>` : ''}</div>
   </div>`;
 }
 
@@ -1401,6 +1426,11 @@ document.addEventListener('click', e => {
   if (venta) abrirFicha(venta.dataset.venta);
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refrescarSiCorresponde();
+});
+window.addEventListener('focus', refrescarSiCorresponde);
+
 // ---------- Arranque ----------
 (async function init() {
   const hoy = new Date();
@@ -1428,6 +1458,8 @@ document.addEventListener('click', e => {
   }
   if (await validarSesion()) {
     await cargar();
+    sesionLista = true;
+    lastAutoRefresh = Date.now();
     const movEntrada = String(entrada.get('mov') || '').trim();
     if (movEntrada) {
       S.f.q = movEntrada;
