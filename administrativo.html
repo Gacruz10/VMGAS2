@@ -72,6 +72,7 @@
     .menu-btn:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
     
     .menu-btn.arqueo:hover { border-color: var(--accent); }
+    .menu-btn.cambios:hover { border-color: var(--error); }
     .menu-btn.remitos:hover { border-color: var(--compra); }
     .menu-btn.comisiones:hover { border-color: var(--comision); }
     .menu-btn.transferencias:hover { border-color: var(--ok); }
@@ -121,6 +122,11 @@
             <span class="menu-icon">💵</span>
             <span class="menu-title">Arqueo de Caja</span>
             <span class="menu-desc">Control y cierre de efectivo</span>
+        </a>
+        <a href="#" id="linkCambios" class="menu-btn cambios">
+            <span class="menu-icon">🔁</span>
+            <span class="menu-title">Cambios Pendientes</span>
+            <span class="menu-desc">Precios y gastos por aprobar</span>
         </a>
         <a href="#" id="linkComisiones" class="menu-btn comisiones">
             <span class="menu-icon">💸</span>
@@ -190,6 +196,7 @@ async function validarSesion() {
         const verRemitos = finanzas || confinanzas;
 
         document.getElementById('linkArqueo').style.display = finanzas ? '' : 'none';
+        document.getElementById('linkCambios').style.display = verRemitos ? '' : 'none';
         document.getElementById('linkComisiones').style.display = verRemitos ? '' : 'none';
         document.getElementById('linkRemitos').style.display = verRemitos ? '' : 'none';
         document.getElementById('linkTransferencias').style.display = verRemitos ? '' : 'none';
@@ -204,6 +211,7 @@ async function validarSesion() {
 
         document.getElementById('btnBack').href = `inicio.html?k=${encodeURIComponent(k)}`;
         document.getElementById('linkArqueo').href = `arqueo.html?k=${encodeURIComponent(k)}`;
+        document.getElementById('linkCambios').href = `cambios-pendientes.html?k=${encodeURIComponent(k)}`;
         document.getElementById('linkComisiones').href = `controlcomisiones.html?k=${encodeURIComponent(k)}`;
         document.getElementById('linkRemitos').href = `controlremitos.html?k=${encodeURIComponent(k)}`;
         document.getElementById('linkTransferencias').href = `controltransferencias.html?k=${encodeURIComponent(k)}`;

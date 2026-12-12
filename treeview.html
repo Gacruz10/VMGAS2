@@ -754,11 +754,18 @@ function ventaHtml(v) {
   const badgeEstado = pendienteGasto
     ? '<span class="gasto-pend">PENDIENTE ARQUEO</span>'
     : (v.esGasto && estadoGasto ? `<span class="gasto-ok">${esc(estadoGasto)}</span>` : '');
+
+  const pc = v.raw.PRECIO_CAMBIO || null;
+  const pcEstado = String(pc && pc.estado || '').trim().toUpperCase();
+  const badgePrecio = pcEstado === 'PENDIENTE'
+    ? '<span class="gasto-pend">PRECIO PENDIENTE</span>'
+    : (pcEstado === 'RECHAZADO' ? '<span class="gasto-pend">PRECIO RECHAZADO</span>' : '');
+
   return `<div class="sale ${v.tieneGasto ? 'con-gasto' : ''}" data-venta="${esc(v.id)}">
     <span class="hora">${esc(v.hora.slice(0, 5))}</span>
     <span class="cli">${esc(v.cliente || '—')} <span class="muted">· ${esc(v.usuario)}</span></span>
     <span class="tot num ${v.tieneGasto ? 'gasto' : ''}">${fm(v.totalNeto)}</span>
-    <div class="det">${llenos}${gastoTag}${badgeEstado}${pagos ? `<span>${pagos}</span>` : ''}</div>
+    <div class="det">${llenos}${gastoTag}${badgeEstado}${badgePrecio}${pagos ? `<span>${pagos}</span>` : ''}</div>
   </div>`;
 }
 

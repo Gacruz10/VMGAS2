@@ -189,12 +189,56 @@
     .gr-actions button.eliminar { color: var(--error); border-color: var(--error); }
     .gr-actions button.restaurar { color: var(--ok); border-color: var(--ok); }
 
+    /* CAMBIOS DE PRECIO PENDIENTES */
+    .pc-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+    .pc-item { border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; background: rgba(128,128,128,0.06); min-width: 0; }
+    .pc-item.pendiente { border-color: var(--accent); }
+    .pc-item.rechazado { border-color: var(--error); background: rgba(255,68,68,0.05); opacity: .9; }
+    .pc-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .pc-head b { font-size: 0.82rem; }
+    .pc-meta { font-size: 0.62rem; color: var(--text-muted); }
+    .pc-status { font-size: 0.58rem; font-weight: 800; border-radius: 999px; padding: 2px 7px; border: 1px solid; white-space: nowrap; }
+    .pc-pendiente { color: var(--accent); border-color: var(--accent); background: rgba(255,215,0,0.08); }
+    .pc-rechazado { color: var(--error); border-color: var(--error); background: rgba(255,68,68,0.08); }
+    .pc-table { width: 100%; border-collapse: collapse; font-size: 0.66rem; margin: 4px 0 6px; }
+    .pc-table th { text-align: right; color: var(--text-muted); font-weight: 800; padding: 2px 4px; border-bottom: 1px solid rgba(128,128,128,0.25); white-space: nowrap; }
+    .pc-table th:first-child, .pc-table td:first-child { text-align: left; }
+    .pc-table td { padding: 3px 4px; text-align: right; border-bottom: 1px dashed rgba(128,128,128,0.15); }
+    .pc-nuevo { color: var(--ok); font-weight: 800; }
+    .pc-viejo { color: var(--text-muted); }
+    .pc-totales { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pc-dif { font-weight: 800; }
+    .pc-dif.falta { color: var(--error); }
+    .pc-dif.sobra { color: var(--ok); }
+    .pc-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+    .pc-actions button { padding: 6px 9px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; border: 1px solid var(--glass-border); background: rgba(128,128,128,0.12); color: var(--text-primary); cursor: pointer; }
+    .pc-actions button.aprobar { color: #000; background: var(--accent); border-color: var(--accent); }
+    body.light-mode .pc-actions button.aprobar { color: #fff; background: #b45309; border-color: #b45309; }
+    .pc-actions button.unica { color: var(--ok); border-color: var(--ok); }
+    .pc-actions button.rechazar { color: var(--error); border-color: var(--error); }
+    .pc-modal { width: min(540px, 100%); max-height: 92vh; overflow: auto; background: var(--glass); border: 1px solid var(--glass-border); border-top: 3px solid var(--accent); border-radius: 14px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.55); }
+    .pc-modal h2 { margin: 0 0 4px; font-size: 1rem; letter-spacing: 0.04em; color: var(--accent); }
+    .pc-modal .pc-sub { margin: 0 0 12px; color: var(--text-muted); font-size: 0.68rem; line-height: 1.4; }
+    .pc-modal label { display: block; font-size: 0.62rem; font-weight: 700; color: var(--text-muted); margin: 9px 0 3px; text-transform: uppercase; letter-spacing: .04em; }
+    .pc-modal input { width: 100%; background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 6px; padding: 8px; color: var(--text-primary); font-size: 0.9rem; font-weight: 700; outline: none; }
+    .pc-modal input:focus { border-color: var(--accent); background: rgba(128,128,128,0.2); }
+    .pc-modal .pc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pc-modal .pc-summary { background: rgba(128,128,128,0.1); border: 1px solid var(--glass-border); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 0.7rem; }
+    .pc-modal .pc-summary div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+    .pc-modal .pc-error { display: none; margin-top: 8px; padding: 7px 9px; border-radius: 7px; background: rgba(255,68,68,0.1); border: 1px solid var(--error); color: var(--error); font-size: 0.68rem; font-weight: 700; }
+    .pc-modal .pc-error.show { display: block; }
+    .pc-modal .pc-buttons { display: flex; gap: 8px; margin-top: 13px; flex-wrap: wrap; }
+    .pc-modal .pc-buttons button { flex: 1; min-width: 120px; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 0.75rem; cursor: pointer; border: 1px solid var(--glass-border); background: rgba(128,128,128,0.12); color: var(--text-primary); }
+    .pc-modal .pc-buttons button.confirmar { background: var(--ok); border-color: var(--ok); color: #04120f; }
+    .pc-modal .pc-buttons button.confirmar:disabled { opacity: .45; cursor: not-allowed; }
+
     @media (min-width: 641px) {
       #cardSistema { order: 1; }
-      #manualCard { order: 2; }
-      #gastosReviewCard { order: 3; }
-      #ventasCard { order: 4; }
-      #cierreBtnWrap { order: 5; }
+      #cambiosReviewCard { order: 2; }
+      #manualCard { order: 3; }
+      #gastosReviewCard { order: 4; }
+      #ventasCard { order: 5; }
+      #cierreBtnWrap { order: 6; }
     }
 
     @media (max-width: 640px) {
@@ -220,10 +264,11 @@
       .gr-grid { grid-template-columns: 1fr; }
       .gr-full { grid-column: auto; }
       #cardSistema { order: 3; }
-      #gastosReviewCard { order: 4; }
-      #manualCard { order: 5; }
-      #ventasCard { order: 6; }
-      #cierreBtnWrap { order: 7; }
+      #cambiosReviewCard { order: 4; }
+      #gastosReviewCard { order: 5; }
+      #manualCard { order: 6; }
+      #ventasCard { order: 7; }
+      #cierreBtnWrap { order: 8; }
     }
 
     /* MODAL DE ÉXITO */
@@ -244,6 +289,7 @@
     .success-copy { font-size: 0.6rem; color: var(--text-muted); background: none; border: none; cursor: pointer; text-decoration: underline; }
   </style>
   <script src="vm-core.js?v=20261104"></script>
+  <script src="cambios-core.js?v=20261211"></script>
 </head>
 <body>
   <script>
@@ -347,6 +393,13 @@
       </div>
     </div>
 
+    <div class="card full-width" id="cambiosReviewCard">
+      <div class="card-title">Cambios de Precio <span id="cambiosReviewInfo">0</span></div>
+      <div id="cambiosReviewBody" class="pc-list">
+        <div class="ventas-empty">Sin cambios de precio pendientes.</div>
+      </div>
+    </div>
+
     <div class="card full-width" id="gastosReviewCard">
       <div class="card-title">Revisión de Gastos <span id="gastosReviewInfo">0 gastos</span></div>
       <div id="gastosReviewBody" class="gastos-review-list">
@@ -413,6 +466,44 @@
   </div>
 </div>
 
+<div id="pcModal" class="modal-overlay">
+  <div class="pc-modal">
+    <h2 id="pcModalTitle">Aprobar cambio de precio</h2>
+    <p class="pc-sub" id="pcModalSub"></p>
+    <div id="pcModalResumen" class="pc-summary"></div>
+
+    <div id="pcVencBloque">
+      <label for="pcVencimiento">Vencimiento del acuerdo (dd/mm/aaaa)</label>
+      <input type="text" id="pcVencimiento" placeholder="dd/mm/aaaa" autocomplete="off" inputmode="numeric" maxlength="10">
+    </div>
+
+    <div class="pc-row">
+      <div>
+        <label for="pcEfectivo">Efectivo</label>
+        <input type="number" id="pcEfectivo" step="0.01" min="0" inputmode="decimal">
+      </div>
+      <div>
+        <label for="pcTransferencia">Transferencia</label>
+        <input type="number" id="pcTransferencia" step="0.01" min="0" inputmode="decimal">
+      </div>
+    </div>
+
+    <div class="pc-summary" style="margin-top:8px">
+      <div><span>Total a cobrar</span><b id="pcTotalObjetivo">$ 0</b></div>
+      <div><span>Suma actual</span><b id="pcSumaActual">$ 0</b></div>
+      <div><span>Diferencia</span><b id="pcDifPago">$ 0</b></div>
+    </div>
+
+    <div class="pc-error" id="pcModalError"></div>
+
+    <div class="pc-buttons">
+      <button type="button" id="pcAuto">Repartir automático</button>
+      <button type="button" id="pcCancelar">Cancelar</button>
+      <button type="button" class="confirmar" id="pcConfirmar">Aprobar</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 // ============================================================
 // ARQUEO DE CAJA - VMGAS2 (Firestore directo)
@@ -422,7 +513,7 @@
 //   update   : movimientos.{ARQUEO_ID, ARQUEO_FECHA, ARQUEO_TS}
 // ============================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc, getDocs, collection, query, where, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, collection, query, where, writeBatch, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -637,6 +728,8 @@ function resetUI() {
     $('ventasBody').innerHTML = '<div class="ventas-empty">Seleccione un chofer y al menos un día.</div>';
     $('gastosReviewInfo').textContent = '0 gastos';
     $('gastosReviewBody').innerHTML = '<div class="ventas-empty">Sin gastos para revisar.</div>';
+    $('cambiosReviewInfo').textContent = '0 cambios';
+    $('cambiosReviewBody').innerHTML = '<div class="ventas-empty">Sin cambios de precio pendientes.</div>';
     $('divDetalleGastos').style.display = 'none';
     $('divDetalleGastos').innerHTML = '';
     $('alertTransf').classList.remove('active');
@@ -780,6 +873,7 @@ async function cargarDatos() {
         });
 
         renderChoferes();
+        restaurarArqueoSiCorresponde();
         $('mainUI').classList.remove('hidden');
         toggleLoader(false);
     } catch (e) {
@@ -892,6 +986,8 @@ function normalizarVentaArqueo(m, id, fecha, cant) {
         total: totalNeto,
         efe: efeNeto,
         tra,
+        precioCambio: m.PRECIO_CAMBIO || null,
+        gastoRevision: m.GASTO_REVISION || null,
         raw: m
     };
 }
@@ -920,6 +1016,26 @@ function renderChoferes() {
         sel.appendChild(o);
     });
     sel.disabled = false;
+}
+
+function restaurarArqueoSiCorresponde() {
+    let raw = null;
+    try { raw = sessionStorage.getItem('arqueo_restore'); } catch (e) { raw = null; }
+    if (!raw) return;
+
+    try { sessionStorage.removeItem('arqueo_restore'); } catch (e) { /* nada */ }
+
+    try {
+        const r = JSON.parse(raw);
+        if (!r || !r.chofer || !gruposPorChofer.has(r.chofer)) return;
+        $('selChofer').value = r.chofer;
+        seleccionarChofer(r.chofer);
+        if (r.real) $('realEfectivo').value = r.real;
+        if (r.obs) $('obsArqueo').value = r.obs;
+        actualizarDiferencia();
+    } catch (e) {
+        console.warn('No se pudo restaurar el arqueo:', e);
+    }
 }
 
 $('selChofer').onchange = (e) => seleccionarChofer(e.target.value);
@@ -1002,6 +1118,8 @@ function recalcular() {
                 sisData.ventas.push(...g.detalle);
                 g.detalle.forEach(v => {
                     if (!(v.gasto > 0)) return;
+                    const gr = v.gastoRevision || null;
+                    const preclasificado = !!(gr && String(gr.estado || '').toUpperCase() === 'CLASIFICADO');
                     const base = {
                         movId: v.id,
                         ms: v.ms || parseFecha(v.fecha),
@@ -1012,11 +1130,13 @@ function recalcular() {
                         movUsuario: v.movUsuario || '',
                         motivoOriginal: v.motivoOriginal || v.cliente || '',
                         montoOriginal: round2(v.gasto),
-                        detalle: v.motivoOriginal || v.cliente || '',
-                        montoAprobado: round2(v.gasto),
-                        rubro: '',
-                        subrubro: '',
-                        estado: 'PENDIENTE',
+                        detalle: (gr && gr.detalle) || v.motivoOriginal || v.cliente || '',
+                        montoAprobado: round2(gr && num(gr.monto) > 0 ? gr.monto : v.gasto),
+                        rubro: (gr && gr.rubro) || '',
+                        subrubro: (gr && gr.subrubro) || '',
+                        estado: preclasificado ? 'APROBADO' : 'PENDIENTE',
+                        preclasificado,
+                        revisionGuardada: gr,
                         esGastoPuro: !!v.esGasto,
                         raw: v.raw || null
                     };
@@ -1031,6 +1151,30 @@ function recalcular() {
     revision.sort((a, b) => (a.ms || 0) - (b.ms || 0));
     sisData.gastosRevision = revision;
     sisData.ventas.sort((a, b) => (a.ms || 0) - (b.ms || 0));
+
+    sisData.cambios = (sisData.ventas || [])
+        .filter(v => {
+            const pc = v.precioCambio;
+            if (!pc) return false;
+            const estado = String(pc.estado || '').toUpperCase();
+            if (estado !== 'PENDIENTE' && estado !== 'RECHAZADO') return false;
+            return !(v.raw && v.raw.ARQUEO_ID);
+        })
+        .map(v => ({
+            movId: v.id,
+            ms: v.ms || parseFecha(v.fecha),
+            fecha: v.fecha,
+            hora: v.hora,
+            cliente: v.cliente,
+            movUsuario: v.movUsuario,
+            total: v.total,
+            efe: v.efe,
+            tra: v.tra,
+            pc: v.precioCambio,
+            raw: v.raw,
+            totalObjetivo: window.VMCambios ? window.VMCambios.totalObjetivoMovimiento(v.raw) : num(v.raw && v.raw.TOTAL)
+        }))
+        .sort((a, b) => (a.ms || 0) - (b.ms || 0));
 
     $('sisEfectivo').textContent = money(sisData.efectivo);
     $('sisTransf').textContent = money(sisData.transf);
@@ -1048,6 +1192,7 @@ function recalcular() {
         alertTag.style.display = 'none';
     }
 
+    renderCambiosPrecio();
     renderRevisionGastos();
     actualizarTotalesDesdeRevision();
     renderVentas();
@@ -1109,6 +1254,271 @@ function actualizarTotalesDesdeRevision() {
     actualizarDiferencia();
 }
 
+function renderCambiosPrecio() {
+    const body = $('cambiosReviewBody');
+    const info = $('cambiosReviewInfo');
+    if (!body) return;
+
+    const items = sisData.cambios || [];
+    const pendientes = items.filter(x => String(x.pc?.estado || '').toUpperCase() === 'PENDIENTE').length;
+    if (info) {
+        info.textContent = items.length
+            ? `${items.length} cambio(s)${pendientes ? ` · ${pendientes} pendiente(s)` : ' · resueltos'}`
+            : 'Sin cambios';
+    }
+
+    if (!items.length) {
+        body.innerHTML = '<div class="ventas-empty">Sin cambios de precio pendientes.</div>';
+        return;
+    }
+
+    body.innerHTML = items.map(x => {
+        const pc = x.pc || {};
+        const estado = String(pc.estado || 'PENDIENTE').toUpperCase();
+        const filas = (pc.items || []).map(it => `<tr>
+            <td>${esc(it.tipo)} kg</td>
+            <td>${fq(it.cantidad)}</td>
+            <td class="pc-viejo">${money(it.antes)}</td>
+            <td class="pc-viejo">${money(it.subtotalAntes)}</td>
+            <td class="pc-nuevo">${money(it.nuevo)}</td>
+            <td class="pc-nuevo">${money(it.subtotalNuevo)}</td>
+        </tr>`).join('');
+
+        const dif = num(pc.diferencia);
+        const difTxt = dif >= 0
+            ? `<span class="pc-dif falta">Faltante ${money(dif)}</span>`
+            : `<span class="pc-dif sobra">Sobrante ${money(-dif)}</span>`;
+
+        const pagos = pc.pagosAprobados || pc.pagos || {};
+        const acciones = estado === 'PENDIENTE'
+            ? `<button type="button" class="aprobar" data-pc-action="cliente" data-mov="${esc(x.movId)}">✓ Aprobar y actualizar cliente</button>
+               <button type="button" class="unica" data-pc-action="unica" data-mov="${esc(x.movId)}">Solo esta venta</button>
+               <button type="button" class="rechazar" data-pc-action="rechazar" data-mov="${esc(x.movId)}">✗ Rechazar</button>`
+            : `<span class="pc-meta">Rechazado: la venta sigue al precio actual y la diferencia queda a cargo del chofer.</span>`;
+
+        return `<div class="pc-item ${estado.toLowerCase()}">
+            <div class="pc-head">
+                <div>
+                    <b>${esc(x.cliente || '—')}</b>
+                    <div class="pc-meta">${esc(x.fecha)} ${esc((x.hora || '').slice(0, 5))} · ${esc(x.movUsuario || '—')} · mov ${esc(x.movId)}</div>
+                </div>
+                <span class="pc-status pc-${estado.toLowerCase()}">${estado}</span>
+            </div>
+            <table class="pc-table">
+                <thead><tr><th>Pres.</th><th>Un.</th><th>Precio actual</th><th>Total actual</th><th>Precio nuevo</th><th>Total nuevo</th></tr></thead>
+                <tbody>${filas}</tbody>
+            </table>
+            <div class="pc-totales">
+                <span class="qty-chip">Actual <b>${money(pc.totalAntes)}</b></span>
+                <span class="qty-chip">Nuevo <b>${money(pc.totalNuevo)}</b></span>
+                ${difTxt}
+                <span class="money-chip">Efe <b>${money(pagos.efectivo)}</b></span>
+                <span class="money-chip">Transf <b>${money(pagos.transferencia)}</b></span>
+            </div>
+            <div class="pc-actions">${acciones}</div>
+        </div>`;
+    }).join('');
+}
+
+$('cambiosReviewBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-pc-action]');
+    if (!btn) return;
+    const movId = btn.dataset.mov;
+    const accion = btn.dataset.pcAction;
+    const item = (sisData.cambios || []).find(x => x.movId === movId);
+    if (!item) return;
+    if (accion === 'rechazar') return rechazarCambioUI(item);
+    abrirModalCambio(item, accion === 'unica' ? 'UNICA_VEZ' : 'CLIENTE');
+});
+
+async function cargarComisionesAprobacion() {
+    try {
+        const snap = await getDoc(doc(db, 'configuracion', 'parametros'));
+        return VMCambios.normalizarComisiones(snap.exists() ? snap.data() : null);
+    } catch (e) {
+        console.warn('No se pudieron leer las comisiones:', e);
+        return VMCambios.normalizarComisiones(null);
+    }
+}
+
+function recargarArqueoPreservando() {
+    try {
+        sessionStorage.setItem('arqueo_restore', JSON.stringify({
+            chofer: choferActual,
+            real: $('realEfectivo').value,
+            obs: $('obsArqueo').value
+        }));
+    } catch (e) { /* sin sessionStorage */ }
+    window.location.reload();
+}
+
+async function rechazarCambioUI(item) {
+    const motivo = prompt('Motivo del rechazo (opcional):', '');
+    if (motivo === null) return;
+    if (!confirm(`¿Rechazar el cambio de precio de ${item.cliente}?\n\nLa venta sigue al precio actual y la diferencia queda a cargo del chofer.`)) return;
+
+    try {
+        toggleLoader(true, 'RECHAZANDO CAMBIO...');
+        await VMCambios.rechazarCambio({ db, doc, runTransaction, collection, serverTimestamp }, {
+            movId: item.movId,
+            usuario: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
+            motivo
+        });
+        toggleLoader(false);
+        showToast('Cambio de precio rechazado.', 'success');
+        recargarArqueoPreservando();
+    } catch (e) {
+        toggleLoader(false);
+        showToast('No se pudo rechazar: ' + (e.message || e), 'error');
+    }
+}
+
+// ---------------- Modal de aprobación de precio ----------------
+let pcEstado = null;
+
+async function abrirModalCambio(item, modo) {
+    const pc = item.pc || {};
+    pcEstado = { item, modo, target: num(item.totalObjetivo) };
+
+    $('pcModalTitle').textContent = modo === 'UNICA_VEZ' ? 'Aprobar solo esta venta' : 'Aprobar y actualizar cliente';
+    $('pcModalSub').textContent = modo === 'UNICA_VEZ'
+        ? 'La venta se corrige al precio nuevo, pero el cliente conserva su precio actual.'
+        : 'La venta se corrige y el cliente queda con el precio nuevo hasta el vencimiento indicado.';
+    $('pcVencBloque').style.display = modo === 'CLIENTE' ? 'block' : 'none';
+    $('pcVencimiento').value = '';
+
+    if (modo === 'CLIENTE' && pc.clienteId) {
+        try {
+            const snap = await getDoc(doc(db, 'clientes', pc.clienteId));
+            if (snap.exists()) {
+                const v = String(snap.data().vencimiento || '').trim();
+                if (v) $('pcVencimiento').value = v;
+            }
+        } catch (e) { /* se completa a mano */ }
+    }
+
+    const pagos = pc.pagos || {};
+    $('pcEfectivo').value = num(pagos.efectivo) || '';
+    $('pcTransferencia').value = num(pagos.transferencia) || '';
+
+    $('pcModalResumen').innerHTML = `
+        <div><span>Cliente</span><b>${esc(item.cliente || '')}</b></div>
+        <div><span>Precio actual</span><b>${money(pc.totalAntes)}</b></div>
+        <div><span>Precio nuevo</span><b>${money(pc.totalNuevo)}</b></div>
+        <div><span>Diferencia</span><b>${money(num(pc.diferencia))}</b></div>`;
+
+    $('pcModalError').classList.remove('show');
+    $('pcConfirmar').disabled = false;
+    actualizarModalCambio();
+    $('pcModal').classList.add('active');
+}
+
+function cerrarModalCambio() {
+    $('pcModal').classList.remove('active');
+    pcEstado = null;
+}
+
+function actualizarModalCambio() {
+    if (!pcEstado) return;
+    const ef = num($('pcEfectivo').value);
+    const tr = num($('pcTransferencia').value);
+    const suma = round2(ef + tr);
+    const target = num(pcEstado.target);
+    const dif = round2(suma - target);
+
+    $('pcTotalObjetivo').textContent = money(target);
+    $('pcSumaActual').textContent = money(suma);
+    $('pcDifPago').textContent = money(dif);
+    $('pcDifPago').style.color = Math.abs(dif) <= 0.5 ? 'var(--ok)' : 'var(--error)';
+    $('pcConfirmar').disabled = Math.abs(dif) > 0.5;
+}
+
+$('pcEfectivo').addEventListener('input', actualizarModalCambio);
+$('pcTransferencia').addEventListener('input', actualizarModalCambio);
+$('pcCancelar').addEventListener('click', cerrarModalCambio);
+
+$('pcVencimiento').addEventListener('input', (e) => {
+    let v = e.target.value.replace(/\D/g, '').slice(0, 8);
+    if (v.length > 4) v = `${v.slice(0, 2)}/${v.slice(2, 4)}/${v.slice(4)}`;
+    else if (v.length > 2) v = `${v.slice(0, 2)}/${v.slice(2)}`;
+    e.target.value = v;
+});
+
+$('pcAuto').addEventListener('click', () => {
+    if (!pcEstado) return;
+    const target = num(pcEstado.target);
+    const ef0 = num($('pcEfectivo').value);
+    const tr0 = num($('pcTransferencia').value);
+    const base = ef0 + tr0;
+    let ef = target;
+    let tr = 0;
+    if (base > 0) {
+        ef = round2(target * ef0 / base);
+        tr = round2(target - ef);
+    }
+    $('pcEfectivo').value = ef || '';
+    $('pcTransferencia').value = tr || '';
+    actualizarModalCambio();
+});
+
+$('pcConfirmar').addEventListener('click', async () => {
+    if (!pcEstado) return;
+    const { item, modo, target } = pcEstado;
+    const ef = round2(num($('pcEfectivo').value));
+    const tr = round2(num($('pcTransferencia').value));
+    const venc = $('pcVencimiento').value.trim();
+
+    if (Math.abs(round2(ef + tr) - target) > 0.5) {
+        $('pcModalError').textContent = 'Efectivo + transferencia debe coincidir con el total nuevo.';
+        $('pcModalError').classList.add('show');
+        return;
+    }
+    if (modo === 'CLIENTE' && !VMCambios.vencimientoValido(venc)) {
+        $('pcModalError').textContent = 'Ingresá un vencimiento válido (dd/mm/aaaa), de hoy en adelante.';
+        $('pcModalError').classList.add('show');
+        return;
+    }
+
+    $('pcConfirmar').disabled = true;
+    toggleLoader(true, 'APROBANDO CAMBIO...');
+
+    try {
+        const comisiones = await cargarComisionesAprobacion();
+        const r = await VMCambios.aprobarCambio(
+            { db, doc, runTransaction, collection, serverTimestamp },
+            {
+                movId: item.movId,
+                modo,
+                vencimiento: venc,
+                efectivo: ef,
+                transferencia: tr,
+                usuario: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
+                comisiones
+            }
+        );
+        toggleLoader(false);
+        $('pcModal').classList.remove('active');
+        showToast(
+            r.comisionPagada
+                ? 'Precio aprobado. La comisión ya estaba pagada: revisala manualmente.'
+                : (modo === 'UNICA_VEZ'
+                    ? 'Precio aprobado solo para esta venta. El cliente conserva su precio.'
+                    : 'Precio aprobado, cliente actualizado y comisión recalculada.'),
+            r.comisionPagada ? 'warning' : 'success'
+        );
+        recargarArqueoPreservando();
+    } catch (e) {
+        toggleLoader(false);
+        $('pcConfirmar').disabled = false;
+        $('pcModalError').textContent = e.message || String(e);
+        $('pcModalError').classList.add('show');
+    }
+});
+
+$('pcModal').addEventListener('click', (e) => {
+    if (e.target.id === 'pcModal') cerrarModalCambio();
+});
+
 function renderRevisionGastos() {
     const body = $('gastosReviewBody');
     const info = $('gastosReviewInfo');
@@ -1146,7 +1556,7 @@ function renderRevisionGastos() {
             <div class="gr-head">
                 <div>
                     <b>${esc(x.fecha)} ${esc((x.hora || '').slice(0, 5))}</b>
-                    <div class="gr-meta">${esc(x.chofer || '—')} · cargó: ${esc(x.movUsuario || '—')} · mov: ${esc(x.movId || '—')}</div>
+                    <div class="gr-meta">${esc(x.chofer || '—')} · cargó: ${esc(x.movUsuario || '—')} · mov: ${esc(x.movId || '—')}${x.preclasificado ? ' · pre-clasificado' : ''}</div>
                 </div>
                 <span class="gr-status gr-${clsEstado}">${estado}</span>
             </div>
@@ -1364,6 +1774,13 @@ function validarCierre() {
         return;
     }
 
+    const cambiosPendientes = (sisData.cambios || []).filter(x => String(x.pc?.estado || '').toUpperCase() === 'PENDIENTE').length;
+    if (cambiosPendientes > 0) {
+        btn.disabled = true;
+        btn.textContent = `RESUELVA ${cambiosPendientes} CAMBIO${cambiosPendientes > 1 ? 'S' : ''} DE PRECIO`;
+        return;
+    }
+
     if ($('realEfectivo').value === '') {
         btn.disabled = true;
         btn.textContent = 'INGRESE EL EFECTIVO REAL';
@@ -1509,6 +1926,9 @@ $('btnCerrarCaja').onclick = async () => {
 
     const pendientes = (sisData.gastosRevision || []).filter(x => x.estado === 'PENDIENTE').length;
     if (pendientes > 0) return showToast(`Revise ${pendientes} gasto(s) pendiente(s) antes de cerrar.`, 'error');
+
+    const cambiosPendientes = (sisData.cambios || []).filter(x => String(x.pc?.estado || '').toUpperCase() === 'PENDIENTE').length;
+    if (cambiosPendientes > 0) return showToast(`Resuelva ${cambiosPendientes} cambio(s) de precio antes de cerrar: después del arqueo ya no se pueden modificar.`, 'error');
 
     const realRaw = $('realEfectivo').value;
     if (realRaw === '') return showToast('Ingrese el efectivo real.', 'error');

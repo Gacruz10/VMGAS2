@@ -48,6 +48,11 @@ const AUDIO_HABILITADO = false;
 // El circuito del PIN se conserva; para volver a pedirlo, cambiar a true.
 const PIN_GASTOS_HABILITADO = false;
 
+// Autorización por PIN para precios manuales de GAS desactivada por ahora.
+// El cambio de precio queda pendiente de aprobación (no se aplica solo).
+// El circuito del PIN se conserva; para volver a pedirlo, cambiar a true.
+const PIN_PRECIOS_MANUALES_HABILITADO = false;
+
 // Evita que un pago supere lo que falta cobrar (venta normal / consignación)
 function limitarPagoAlTotal(inputId) {
     if (document.getElementById('pagoDeuda').checked) return;
@@ -816,7 +821,15 @@ function togglePreciosEnvasesManuales(checkbox) {
 }
 
 function verificarSiNecesitaPin() {
-    const necesita = document.getElementById('manualPriceCheck1').checked || document.getElementById('manualPriceCheck2').checked || document.getElementById('manualPriceCheck3').checked || document.getElementById('precioAutorizadoCheck').checked || document.getElementById('ventaEnvases').checked || (PIN_GASTOS_HABILITADO && document.getElementById('declaracionGastos').checked);
+    // Los precios manuales de gas ya no piden PIN: quedan pendientes de aprobación.
+    // El flag permite volver a exigirlo sin tocar el resto del circuito.
+    const manualGas = PIN_PRECIOS_MANUALES_HABILITADO && (
+        document.getElementById('manualPriceCheck1').checked ||
+        document.getElementById('manualPriceCheck2').checked ||
+        document.getElementById('manualPriceCheck3').checked
+    );
+
+    const necesita = manualGas || document.getElementById('precioAutorizadoCheck').checked || document.getElementById('ventaEnvases').checked || (PIN_GASTOS_HABILITADO && document.getElementById('declaracionGastos').checked);
     const container = document.getElementById('globalPinContainer'); const pinInput = document.getElementById('globalPinInput');
     if (necesita) { container.style.display = 'block'; pinInput.setAttribute('required', 'true'); }
     else { container.style.display = 'none'; pinInput.value = ''; pinInput.removeAttribute('required'); }
@@ -932,9 +945,11 @@ function normalizarCategoriaUI(c) {
 function obtenerCat() { return normalizarCategoriaUI(document.getElementById('nuevoCliente').checked ? document.getElementById('categoria').value : (clienteSeleccionado ? clienteSeleccionado.categoria : '')); }
 function obtenerPrecioEnvase(cat, tipo) { const p = preciosData.find(x => normalizarCategoriaUI(x.categoria) === cat && x.tipo === tipo); return p ? p.precio : 0; }
 
-function actualizarPreciosAutomaticos() {
+// Contexto de precios "actuales" del cliente (sin mirar los precios manuales).
+// Es el precio con el que queda valuada la venta hasta que se apruebe un cambio.
+function contextoPreciosActuales() {
     const cat = obtenerCat();
-    const tieneAcuerdo = clienteSeleccionado && esAcuerdoVigente(clienteSeleccionado.vencimiento);
+    const tieneAcuerdo = !!(clienteSeleccionado && esAcuerdoVigente(clienteSeleccionado.vencimiento));
     const isRetiroPlanta = document.getElementById('esRetiroEnPlanta') ? document.getElementById('esRetiroEnPlanta').checked : false;
 
     let recargoFlotante = 0;
@@ -943,23 +958,35 @@ function actualizarPreciosAutomaticos() {
         recargoFlotante = pRecargo ? pRecargo.precio : 0;
     }
 
+    return { cat, tieneAcuerdo, isRetiroPlanta, recargoFlotante };
+}
+
+function precioActualGas(tipo, ctx) {
+    const t = String(tipo);
+    let precioFinal = 0;
+
+    if (ctx.tieneAcuerdo && clienteSeleccionado && clienteSeleccionado[`p_esp_${t}`]) {
+        precioFinal = parseM(clienteSeleccionado[`p_esp_${t}`].toString());
+    }
+
+    if (precioFinal === 0) {
+        const p = preciosData.find(x => normalizarCategoriaUI(x.categoria) === ctx.cat && x.tipo === t);
+        precioFinal = p ? p.precio : 0;
+    }
+
+    if (precioFinal > 0 && ctx.isRetiroPlanta) {
+        precioFinal = Math.max(0, precioFinal - ctx.recargoFlotante);
+    }
+
+    return Number(precioFinal) || 0;
+}
+
+function actualizarPreciosAutomaticos() {
+    const ctx = contextoPreciosActuales();
+
     [10, 15, 45].forEach((t, i) => {
         if (!document.getElementById(`manualPriceCheck${i + 1}`).checked) {
-            let precioFinal = 0;
-
-            if (tieneAcuerdo && clienteSeleccionado[`p_esp_${t}`]) {
-                precioFinal = parseM(clienteSeleccionado[`p_esp_${t}`].toString());
-            }
-
-            if (precioFinal === 0) {
-                const p = preciosData.find(x => normalizarCategoriaUI(x.categoria) === cat && x.tipo === t.toString());
-                precioFinal = p ? p.precio : 0;
-            }
-
-            if (precioFinal > 0 && isRetiroPlanta) {
-                precioFinal = Math.max(0, precioFinal - recargoFlotante);
-            }
-
+            const precioFinal = precioActualGas(t, ctx);
             document.getElementById(`precioGarrafa${i + 1}`).value = precioFinal.toLocaleString('es-AR');
         }
     });
@@ -968,12 +995,12 @@ function actualizarPreciosAutomaticos() {
         [10, 15, 45].forEach(t => {
             let precioEnv = 0;
 
-            if (tieneAcuerdo && clienteSeleccionado[`p_esp_env_${t}`]) {
+            if (ctx.tieneAcuerdo && clienteSeleccionado && clienteSeleccionado[`p_esp_env_${t}`]) {
                 precioEnv = parseM(clienteSeleccionado[`p_esp_env_${t}`].toString());
             }
 
             if (precioEnv === 0) {
-                precioEnv = obtenerPrecioEnvase(cat, `ENV${t}`);
+                precioEnv = obtenerPrecioEnvase(ctx.cat, `ENV${t}`);
             }
 
             document.getElementById(`precioVentaEnv${t}`).value = precioEnv.toLocaleString('es-AR');
@@ -1033,6 +1060,58 @@ document.querySelectorAll('input, select').forEach(el => {
         el.oninput = () => actualizarTotales();
     }
 });
+
+function formatoMoneda(n) {
+    return '$ ' + (Number(n) || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+}
+
+function actualizarAvisoPrecioPendiente() {
+    const box = document.getElementById('avisoPrecioPendiente');
+    if (!box) return;
+
+    const modoEnvase = document.getElementById('modoEnvase');
+    if (document.getElementById('declaracionGastos').checked ||
+        document.getElementById('ventaPlanta').checked ||
+        (document.getElementById('ventaEnvases').checked && modoEnvase && modoEnvase.value === 'consignacion')) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+    }
+
+    const ctx = contextoPreciosActuales();
+    const filas = [];
+
+    [10, 15, 45].forEach((t, i) => {
+        if (!document.getElementById(`manualPriceCheck${i + 1}`).checked) return;
+        const cant = Math.max(0, parseInt(document.getElementById(`cantidadGarrafa${i + 1}`).value) || 0);
+        if (cant <= 0) return;
+        const manual = parseM(`precioGarrafa${i + 1}`);
+        const actual = precioActualGas(t, ctx);
+        if (!(manual > 0) || !(actual > 0) || Math.abs(manual - actual) < 0.01) return;
+        filas.push({ t, cant, manual, actual, dif: (actual - manual) * cant });
+    });
+
+    if (!filas.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+    }
+
+    const totalDif = filas.reduce((a, f) => a + f.dif, 0);
+    const detalle = filas.map(f =>
+        `<div>${f.t} kg · ${f.cant} u. · se registra a ${formatoMoneda(f.actual)} (manual ${formatoMoneda(f.manual)})</div>`
+    ).join('');
+    const cierre = totalDif >= 0
+        ? `<div style="margin-top:6px">Diferencia a cargo del chofer: <b>${formatoMoneda(totalDif)}</b></div>`
+        : `<div style="margin-top:6px">Sobrante para la empresa: <b>${formatoMoneda(-totalDif)}</b></div>`;
+
+    box.innerHTML = `
+        <div style="font-weight:800; letter-spacing:.04em; margin-bottom:4px;">PRECIO MANUAL PENDIENTE DE APROBACIÓN</div>
+        ${detalle}
+        ${cierre}
+        <div style="margin-top:4px; opacity:.85;">La venta queda al precio actual hasta que se apruebe en Arqueo o Cambios Pendientes.</div>`;
+    box.style.display = 'block';
+}
 
 function actualizarTotales() {
     let c10 = 0, c15 = 0, c45 = 0;
@@ -1101,6 +1180,7 @@ function actualizarTotales() {
 
     window.__objetivoCaja = objetivoCaja;
     validarPagos(objetivoCaja, (!isModoFlotante && operandoEnvase && modo === 'consignacion'));
+    actualizarAvisoPrecioPendiente();
 }
 
 function validarPagos(objetivo, esConsignacion) {
@@ -1924,10 +2004,43 @@ async function guardar() {
     if (isModoFlotante) tipoOp = 'FLOTANTE';
     if (esGasto) tipoOp = 'GASTO';
 
-    const garrafasArray = [];
-    if (q10 > 0) garrafasArray.push({ tipo: '10', cantidad: q10, precio: parseM('precioGarrafa1') });
-    if (q15 > 0) garrafasArray.push({ tipo: '15', cantidad: q15, precio: parseM('precioGarrafa2') });
-    if (q45 > 0) garrafasArray.push({ tipo: '45', cantidad: q45, precio: parseM('precioGarrafa3') });
+    // Precio "actual" del cliente para cada presentación (sin el precio manual).
+    // La venta queda valuada a este precio hasta que el cambio se apruebe.
+    const ctxPrecios = contextoPreciosActuales();
+    const preciosActuales = {
+        10: precioActualGas(10, ctxPrecios),
+        15: precioActualGas(15, ctxPrecios),
+        45: precioActualGas(45, ctxPrecios)
+    };
+
+    const itemsCambioPrecio = [];
+    let totalActualGas = 0;
+    let totalManualGas = 0;
+
+    if (!esGasto) {
+        [
+            { tipo: 10, cant: q10, input: 'precioGarrafa1' },
+            { tipo: 15, cant: q15, input: 'precioGarrafa2' },
+            { tipo: 45, cant: q45, input: 'precioGarrafa3' }
+        ].forEach(x => {
+            const manual = parseM(x.input);
+            const actual = Number(preciosActuales[x.tipo]) || 0;
+            if (x.cant > 0) {
+                totalManualGas += manual * x.cant;
+                totalActualGas += actual * x.cant;
+            }
+            if (x.cant > 0 && manual > 0 && actual > 0 && Math.abs(manual - actual) > 0.009) {
+                itemsCambioPrecio.push({
+                    tipo: String(x.tipo),
+                    cantidad: x.cant,
+                    antes: round2(actual),
+                    nuevo: round2(manual),
+                    subtotalAntes: round2(actual * x.cant),
+                    subtotalNuevo: round2(manual * x.cant)
+                });
+            }
+        });
+    }
 
     const now = new Date();
     const hora24 = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
@@ -1961,6 +2074,46 @@ async function guardar() {
     let objetivoGas = (q10 * parseM('precioGarrafa1')) + (q15 * parseM('precioGarrafa2')) + (q45 * parseM('precioGarrafa3'));
     let totalOperacion = objetivoGas + ce10$ + ce15$+ ce45$;
 
+    // Venta de contado: la diferencia del precio manual se controla en el arqueo
+    // (el chofer entrega el precio actual). En ventas a cuenta / planta el precio
+    // manual se aplica directo porque no hay efectivo que conciliar.
+    const cobroDeudaMonto = (!isModoFlotante && document.getElementById('pagoDeuda').checked)
+        ? parseM('pagoDeudaDinero') : 0;
+    const ventaContado = !isModoFlotante
+        && modoEnv !== 'consignacion'
+        && Math.abs(pagado - (totalOperacion + cobroDeudaMonto)) < 1;
+    const permitePendiente = !esGasto && itemsCambioPrecio.length > 0 && ventaContado
+        && Math.abs(totalActualGas - totalManualGas) > 0.009;
+
+    const precioValuacion = (tipo, input) => {
+        if (!permitePendiente) return parseM(input);
+        const p = Number(preciosActuales[tipo]) || 0;
+        return p > 0 ? p : parseM(input);
+    };
+
+    const garrafasArray = [];
+    if (q10 > 0) garrafasArray.push({ tipo: '10', cantidad: q10, precio: precioValuacion(10, 'precioGarrafa1') });
+    if (q15 > 0) garrafasArray.push({ tipo: '15', cantidad: q15, precio: precioValuacion(15, 'precioGarrafa2') });
+    if (q45 > 0) garrafasArray.push({ tipo: '45', cantidad: q45, precio: precioValuacion(45, 'precioGarrafa3') });
+
+    // Mientras el cambio está pendiente, la venta y el efectivo esperado quedan
+    // al precio actual. La diferencia se le exige al chofer en efectivo.
+    let efectivoPayload = efectivoOK;
+    let transfPayload = transfOK;
+    let totalPayload = pagado;
+    let diferenciaPrecio = 0;
+
+    if (permitePendiente) {
+        diferenciaPrecio = round2(totalActualGas - totalManualGas);
+        totalPayload = round2(pagado + diferenciaPrecio);
+        if (diferenciaPrecio >= 0) {
+            efectivoPayload = round2(efectivoOK + diferenciaPrecio);
+        } else {
+            efectivoPayload = round2(Math.max(0, efectivoOK + diferenciaPrecio));
+        }
+        transfPayload = round2(totalPayload - efectivoPayload);
+    }
+
     let deudaGeneradaPlanta = (isModoFlotante && objetivoGas > pagado) ? (objetivoGas - pagado) : 0;
 
     const comision = calcularComision(garrafasArray, isRetiroPlanta);
@@ -1993,7 +2146,7 @@ async function guardar() {
     const payload = {
         USUARIO: document.getElementById('welcomeMessage').textContent.replace('Usuario: ', '').toLowerCase().trim(),
         TIPO: tipoOp, FECHA: now.toLocaleDateString('es-AR'), HORA: hora24, C: nombreC, N: `V-${generarID()}`,
-        'E$': efectivoOK, 'T$': transfOK, TOTAL: pagado,
+        'E$': efectivoPayload, 'T$': transfPayload, TOTAL: totalPayload,
         FECHA_ISO: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
         TIMESTAMP_MS: now.getTime(),
         USUARIO_ID: window.idUsuarioFirebase || '',
@@ -2006,9 +2159,9 @@ async function guardar() {
         deudaGeneradaPlanta: deudaGeneradaPlanta,
         ALL10: q10 + (modoEnv === 'venta' ? ce10 : 0), ALL15: q15 + (modoEnv === 'venta' ? ce15 : 0), ALL45: q45 + (modoEnv === 'venta' ? ce45 : 0),
         AV10: ret10, AV15: ret15, AV45: ret45,
-        [`${pfx}10`]: q10, [`${pfx}10$`]: parseM('precioGarrafa1') * q10,
-        [`${pfx}15`]: q15, [`${pfx}15$`]: parseM('precioGarrafa2') * q15,
-        [`${pfx}45`]: q45, [`${pfx}45$`]: parseM('precioGarrafa3') * q45,
+        [`${pfx}10`]: q10, [`${pfx}10$`]: precioValuacion(10, 'precioGarrafa1') * q10,
+        [`${pfx}15`]: q15, [`${pfx}15$`]: precioValuacion(15, 'precioGarrafa2') * q15,
+        [`${pfx}45`]: q45, [`${pfx}45$`]: precioValuacion(45, 'precioGarrafa3') * q45,
         CE10: ce10, 'CE10$': ce10$, CE15: ce15, 'CE15$': ce15$, CE45: ce45, 'CE45$': ce45$,
         precioEnvaseAutorizado: document.getElementById('precioAutorizadoCheck') ? document.getElementById('precioAutorizadoCheck').checked : false,
         ID_CLIENTE: idClienteSeleccionado,
@@ -2027,6 +2180,24 @@ async function guardar() {
     };
 
     if (payload.esClienteNuevo) payload.ID_CLIENTE = doc(collection(db, "clientes")).id; // id fijo: sirve igual si se guarda sin conexión
+
+    if (permitePendiente && payload.ID_CLIENTE) {
+        payload.PRECIO_CAMBIO = {
+            estado: 'PENDIENTE',
+            clienteId: payload.ID_CLIENTE,
+            clienteNombre: payload.C,
+            items: itemsCambioPrecio,
+            totalAntes: round2(totalActualGas),
+            totalNuevo: round2(totalManualGas),
+            diferencia: round2(totalActualGas - totalManualGas),
+            pagos: { efectivo: round2(efectivoOK), transferencia: round2(transfOK) },
+            solicitadoPor: payload.USUARIO,
+            solicitadoPorId: payload.USUARIO_ID || '',
+            solicitadoTs: now.getTime(),
+            solicitadoFecha: payload.FECHA,
+            solicitadoHora: hora24
+        };
+    }
 
     if (!isModoFlotante && document.getElementById('pagoDeuda').checked) {
         payload.esPagoDeuda = true;
