@@ -226,6 +226,18 @@
       if (pc.estado !== 'PENDIENTE') throw new Error('Este cambio ya fue resuelto.');
       if (mov.ARQUEO_ID) throw new Error('El movimiento ya está arqueado; no se puede modificar.');
 
+      // Si la transferencia ya fue acreditada, no se puede cambiar el monto
+      // sin revertirla antes en Control de Transferencias (dejaría finanzas
+      // descuadradas).
+      const trfEstadoMov = String(mov.TRF_ESTADO || '').toUpperCase();
+      const trfRevisadaMov = trfEstadoMov === 'ACREDITADA' ||
+        /^OK\b/i.test(String(mov.VERIFICADO_BANCO || '').trim());
+      const trfRevertidaMov = mov.TRF_REVERTIDA === true || mov.TRF_REVERTIDA === 'true';
+      const transferenciaAnterior = round2(num(mov['T$']));
+      if (Math.abs(transferencia - transferenciaAnterior) > 0.009 && trfRevisadaMov && !trfRevertidaMov) {
+        throw new Error('La transferencia ya fue revisada. Para cambiar el monto, primero revertila en Control de Transferencias.');
+      }
+
       const target = totalObjetivoMovimiento(mov);
       if (Math.abs(round2(efectivo + transferencia) - target) > 0.5) {
         throw new Error(`Efectivo + transferencia debe sumar el total nuevo ($${target.toLocaleString('es-AR')}).`);
