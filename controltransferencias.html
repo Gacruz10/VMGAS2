@@ -124,11 +124,21 @@
   .btn.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .search-row { display: flex; gap: 7px; margin-bottom: 12px; }
+  .search-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
   .search-row input {
-    flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text);
-    border-radius: 9px; padding: 9px 11px; font-family: inherit; font-size: 12px;
+    flex: 1; width: 100%; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; padding: 9px 11px; padding-right: 38px; font-family: inherit; font-size: 12px;
   }
   .search-row input::placeholder { color: var(--muted); }
+  .search-clear {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 26px; height: 26px; border: none; border-radius: 50%;
+    background: transparent; color: var(--muted);
+    font-size: 19px; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .search-clear:hover { color: var(--text); background: var(--panel-strong); }
+  .search-clear[hidden] { display: none; }
   .date-group {
     background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
     margin-bottom: 10px; overflow: hidden;
@@ -364,7 +374,10 @@
   </section>
 
   <div class="search-row">
-    <input id="search" type="text" placeholder="Buscar cliente, CUIL/CUIT, chofer, viaje, monto o nota...">
+    <div class="search-input-wrap">
+      <input id="search" type="text" placeholder="Buscar cliente, CUIL/CUIT, chofer, viaje, monto o nota...">
+      <button type="button" id="searchClear" class="search-clear" title="Borrar búsqueda (Esc)" aria-label="Borrar búsqueda" hidden>×</button>
+    </div>
   </div>
 
   <div id="list"></div>
@@ -856,9 +869,11 @@ function render() {
       ].join(" ")).includes(q))
     : base;
 
-  // La selección solo puede incluir transferencias pendientes visibles.
+  // La selección solo se depura si la transferencia dejó de estar pendiente
+  // o ya no existe en los datos. El filtro del buscador no borra lo seleccionado:
+  // al buscar, limpiar o cambiar la búsqueda se conservan los checkboxes.
   const seleccionables = new Set(
-    filtered.filter(esPendiente).map((r) => r.id)
+    rows.filter(esPendiente).map((r) => r.id)
   );
   for (const id of [...selected]) {
     if (!seleccionables.has(id)) selected.delete(id);
@@ -867,6 +882,23 @@ function render() {
   updateKPIs();
   renderList(filtered);
   updateBatchBar();
+}
+
+function syncSearchClear() {
+  const input = $("search");
+  const btn = $("searchClear");
+  if (input && btn) btn.hidden = !input.value;
+}
+
+function clearSearch(keepFocus = false) {
+  const input = $("search");
+  if (!input) return;
+  if (input.value) {
+    input.value = "";
+    render();
+  }
+  syncSearchClear();
+  if (keepFocus) input.focus({ preventScroll: true });
 }
 
 function renderList(list) {
@@ -1600,7 +1632,12 @@ function wireUI() {
   });
 
   $("btnLoad").onclick = () => cargar();
-  $("search").addEventListener("input", () => render());
+  $("search").addEventListener("input", () => {
+    syncSearchClear();
+    render();
+  });
+  $("searchClear").onclick = () => clearSearch(true);
+  syncSearchClear();
   $("fStart").addEventListener("change", () => cargar());
   $("fEnd").addEventListener("change", () => cargar());
 
@@ -1703,7 +1740,15 @@ function wireUI() {
   };
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && $("modal").style.display === "flex") closeModal();
+    if (e.key !== "Escape") return;
+    if ($("modal").style.display === "flex") {
+      closeModal();
+      return;
+    }
+    if ($("search").value) {
+      e.preventDefault();
+      clearSearch(false);
+    }
   });
 
   $("btnTheme").textContent = document.body.classList.contains("light-mode") ? "☀️" : "🌙";
