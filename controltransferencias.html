@@ -191,6 +191,43 @@
   .badge.danger { background: var(--danger-soft); color: var(--danger); }
   .t-body { display: none; padding: 0 11px 10px; }
   .t-card.open .t-body { display: block; }
+
+  /* Fila rápida de la tarjeta: CUIT/CUIL y pago en efectivo */
+  .t-quick {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px;
+    padding: 0 10px 9px;
+  }
+  .t-quick .cuit-input {
+    flex: 1 1 220px; min-width: 0; max-width: 330px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 7px 9px; font-family: inherit; font-size: 11px; outline: none;
+  }
+  .t-quick .cuit-input:focus { border-color: var(--accent); }
+  .t-quick .cuit-input:disabled { opacity: .55; cursor: not-allowed; }
+  .t-quick .cuit-input::placeholder { color: var(--muted); }
+  .cash-check {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--text); font-size: 11px; font-weight: 700; line-height: 1.3;
+    text-transform: none; letter-spacing: 0; cursor: pointer; user-select: none;
+  }
+  .cash-check input[type="checkbox"] {
+    width: 16px; height: 16px; margin: 0; flex: 0 0 auto;
+    accent-color: var(--accent); cursor: pointer;
+  }
+  .cash-check.big { font-size: 12px; margin: 2px 0 2px; }
+  .quick-hint { color: var(--muted); font-size: 10px; }
+  .hint-mini { margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+  .bn-extra {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px;
+  }
+  .bn-extra .cuit-input {
+    flex: 1 1 220px; max-width: 330px; min-width: 0;
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 7px 9px; font-family: inherit; font-size: 11px; outline: none;
+  }
+  .bn-extra .cuit-input:focus { border-color: var(--accent); }
+  .bn-extra .cuit-input::placeholder { color: var(--muted); }
+  .cash-audit { margin-top: 4px; color: var(--ok); font-weight: 700; }
   .batch-note-row {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
     gap: 8px; align-items: center; padding: 7px 0;
@@ -412,7 +449,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
   getFirestore, doc, getDoc, getDocs, collection, query, where,
-  documentId, runTransaction, serverTimestamp
+  documentId, runTransaction, serverTimestamp, increment
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -517,6 +554,82 @@ function resumenCuils(valor) {
 function detalleCuils(valor) {
   const arr = listaCuils(valor);
   return arr.length ? arr.join(" · ") : "—";
+}
+
+function soloDigitos(valor) {
+  return String(valor ?? "").replace(/\D/g, "");
+}
+
+// Acepta 11 dígitos con o sin guiones/espacios; guarda solo números.
+// Si viene vacío devuelve "" (no se actualiza el cliente).
+function normalizarCuitInput(valor) {
+  const raw = String(valor ?? "").trim();
+  if (!raw) return "";
+  const digits = raw.replace(/\D/g, "");
+  if (!/^[\d\s.\-]+$/.test(raw) || digits.length !== 11) {
+    throw new Error("El CUIT/CUIL debe tener 11 dígitos (solo números, con o sin guiones).");
+  }
+  return digits;
+}
+
+function datosClienteCuit(idCliente) {
+  const c = clientesMap.get(String(idCliente || "").trim());
+  return {
+    cuil: String(c?.cuil || "").trim(),
+    cuitDni: String(c?.cuitDni || "").trim(),
+    cuilPago: String(c?.cuilPago || "").trim()
+  };
+}
+
+function clienteTieneTitular(idCliente) {
+  const d = datosClienteCuit(idCliente);
+  return soloDigitos(d.cuitDni).length > 0 || soloDigitos(d.cuil).length > 0;
+}
+
+function placeholderCuit(idCliente) {
+  if (!String(idCliente || "").trim()) return "Sin ID de cliente";
+  return clienteTieneTitular(idCliente)
+    ? "Agregar CUIT/CUIL de terceros (11 dígitos)"
+    : "CUIT/CUIL titular (11 dígitos)";
+}
+
+function ayudaCuitCliente(r) {
+  if (!r.idCliente) return "Este movimiento no tiene ID_CLIENTE: no se puede actualizar la ficha del cliente.";
+  const d = datosClienteCuit(r.idCliente);
+  const tieneTitular = soloDigitos(d.cuitDni).length > 0 || soloDigitos(d.cuil).length > 0;
+  if (!tieneTitular) {
+    return "El cliente no tiene CUIT/CUIL titular. Si cargás un número, se guarda como CUIT/DNI del titular.";
+  }
+  const partes = [];
+  if (d.cuitDni) partes.push(`CUIT/DNI ${d.cuitDni}`);
+  if (d.cuil) partes.push(`CUIL ${d.cuil}`);
+  return `El cliente ya tiene titular (${partes.join(" · ")}). Si cargás un número, se agrega a CUIL pago (terceros)${d.cuilPago ? `; actual: ${d.cuilPago}` : ""}, separado con punto y coma.`;
+}
+
+// Regla pedida:
+// - Si el cliente no tiene CUIT/CUIL titular, el número se guarda en cuit_dni (titular).
+// - Si ya tiene titular, se agrega a cuil_pago (terceros) separado con ";".
+// - Si ya estaba cargado (titular o terceros), no se duplica.
+function calcularActualizacionCuit(cliData, cuit) {
+  const n = soloDigitos(cuit);
+  if (!n) return { updates: null, destino: "" };
+  const d = cliData || {};
+  const cuitDni = String(d.cuit_dni ?? d.CUIT_DNI ?? d.cuit ?? d.CUIT ?? "").trim();
+  const cuil = String(d.cuil ?? d.CUIL ?? "").trim();
+  const cuilPago = String(d.cuil_pago ?? d.CUIL_PAGO ?? "").trim();
+
+  const titularDni = soloDigitos(cuitDni);
+  const titularCuil = soloDigitos(cuil);
+  if (!titularDni.length && !titularCuil.length) {
+    return { updates: { cuit_dni: n }, destino: "titular" };
+  }
+
+  const existentes = cuilPago.split(/[;,|\/\n]+/).map(soloDigitos).filter(Boolean);
+  if (n === titularDni || n === titularCuil || existentes.includes(n)) {
+    return { updates: null, destino: "duplicado" };
+  }
+  const base = cuilPago.replace(/[;\s]+$/, "");
+  return { updates: { cuil_pago: base ? `${base}; ${n}` : n }, destino: "tercero" };
 }
 
 function toMs(v) {
@@ -694,9 +807,13 @@ function esPendiente(r) {
   return !esAcreditada(r);
 }
 
-function estadoBadge(estado) {
+function estadoBadge(estado, pagoEfectivo = false) {
   const e = String(estado || "PENDIENTE").toUpperCase();
-  if (e === "ACREDITADA") return `<span class="badge done">ACREDITADA</span>`;
+  if (e === "ACREDITADA") {
+    return pagoEfectivo
+      ? `<span class="badge done">TRANSF/EFECTIVO</span>`
+      : `<span class="badge done">ACREDITADA</span>`;
+  }
   if (e === "REVERTIDA") return `<span class="badge reverted">REVERTIDA</span>`;
   if (e === "RECHAZADA") return `<span class="badge danger">RECHAZADA</span>`;
   return `<span class="badge pending">PENDIENTE</span>`;
@@ -706,8 +823,16 @@ function normalizarMovimiento(id, m, audit) {
   const fechaISO = normFecha(m.FECHA ?? m.fecha);
   const fechaCorta = fechaVisual(fechaISO) || String(m.FECHA ?? "").trim() || "—";
   const montoE = round2(num(m["E$"] ?? m.E));
-  const montoT = round2(num(m["T$"] ?? m.T));
-  const montoTotal = round2(num(m.TOTAL) || (montoE + montoT));
+  const montoTActual = round2(num(m["T$"] ?? m.T));
+  const pagoEfectivo = m.TRF_PAGO_EFECTIVO === true || m.TRF_PAGO_EFECTIVO === "true";
+  const pagoEfectivoAplicado = m.TRF_EFECTIVO_APLICADO === true || m.TRF_EFECTIVO_APLICADO === "true";
+  const montoTOriginal = pagoEfectivo
+    ? round2(num(m.TRF_EFECTIVO_MONTO) || num(audit?.montoTOriginal) || montoTActual)
+    : 0;
+  // Para las filas pagadas en efectivo mostramos el monto original de la transferencia
+  // (aunque T$ ya se haya pasado a E$ en el movimiento).
+  const montoT = pagoEfectivo && montoTOriginal > 0 ? montoTOriginal : montoTActual;
+  const montoTotal = round2(num(m.TOTAL) || (montoE + montoTActual));
   const legacyVerificado = String(m.VERIFICADO_BANCO ?? "").trim();
   const legacyDetalle = String(m.DETALLE_BANCO ?? "").trim();
 
@@ -741,6 +866,10 @@ function normalizarMovimiento(id, m, audit) {
     tipo: String(m.TIPO ?? "").trim(),
     montoE,
     montoT,
+    montoTActual,
+    montoTOriginal,
+    pagoEfectivo,
+    pagoEfectivoAplicado,
     montoTotal,
     arqueoId: String(m.ARQUEO_ID ?? "").trim(),
     estado,
@@ -799,7 +928,9 @@ async function fetchMovimientos(dates) {
     const snap = await getDocs(query(collection(db, "movimientos"), where("FECHA", "in", chunk)));
     snap.forEach((d) => {
       const m = d.data();
-      if (round2(num(m["T$"] ?? m.T)) > 0) out.push({ id: d.id, m });
+      const tieneTransferencia = round2(num(m["T$"] ?? m.T)) > 0;
+      const pagadaEnEfectivo = m.TRF_PAGO_EFECTIVO === true || m.TRF_PAGO_EFECTIVO === "true" || num(m.TRF_EFECTIVO_MONTO) > 0;
+      if (tieneTransferencia || pagadaEnEfectivo) out.push({ id: d.id, m });
     });
   }
   return out;
@@ -856,7 +987,8 @@ function updateKPIs() {
   $("kpiPendCount").textContent = String(pend.length);
   $("kpiPendMonto").textContent = "$ " + fmtMoney(pend.reduce((a, r) => a + r.montoT, 0));
   $("kpiHistCount").textContent = String(hist.length);
-  $("kpiTax").textContent = "$ " + fmtMoney(hist.reduce((a, r) => a + round2(r.montoT * TAX_TRANSFERENCIA), 0));
+  // Las pagadas en efectivo no generan impuesto del 0,6 %.
+  $("kpiTax").textContent = "$ " + fmtMoney(hist.reduce((a, r) => a + (r.pagoEfectivo ? 0 : round2(r.montoT * TAX_TRANSFERENCIA)), 0));
 }
 
 function render() {
@@ -865,7 +997,8 @@ function render() {
   const filtered = q
     ? base.filter((r) => normText([
         r.chofer, r.cliente, r.idCliente, r.cuil, r.cuitDni, r.cuilPago,
-        r.viaje, r.nota, r.estado, r.montoT, r.montoE, r.montoTotal, r.fechaCorta
+        r.viaje, r.nota, r.estado, r.montoT, r.montoE, r.montoTotal, r.fechaCorta,
+        r.pagoEfectivo ? "TRANSF/EFECTIVO EFECTIVO" : ""
       ].join(" ")).includes(q))
     : base;
 
@@ -969,10 +1102,25 @@ function renderList(list) {
               ? `Acreditada por <b>${esc(r.aprobadoPor)}</b> · ${esc(fmtTs(r.aprobadoTs))}<br>`
               : (r.legacyVerificado ? `Verificada: <b>${esc(r.legacyVerificado)}</b><br>` : "")}
             ${r.finIngresoId ? `Finanzas: <b>${esc(r.finIngresoId)}</b>${r.finImpuestoId ? ` · ${esc(r.finImpuestoId)}` : ""}<br>` : ""}
+            ${r.pagoEfectivo ? `<div class="cash-audit">Pagado en efectivo · TRANSF/EFECTIVO${r.pagoEfectivoAplicado ? " · pasado a efectivo en el movimiento" : " · solo Finanzas (arqueo sin cambios)"}</div>` : ""}
             ${r.estado === "ACREDITADA"
               ? `<button class="btn danger" style="margin-top:6px" data-action="reverse" data-id="${esc(r.id)}">REVERTIR</button>`
               : ""}
            </div>`;
+
+      const quick = pending ? (() => {
+        const arq = estaArqueado(r);
+        const ayuda = ayudaCuitCliente(r);
+        const placeholder = placeholderCuit(r.idCliente);
+        return `<div class="t-quick">
+            <input type="text" class="cuit-input" data-cuit-inline="${esc(r.id)}" value="${esc(r._cuitNuevo || "")}" placeholder="${esc(placeholder)}" title="${esc(ayuda)}" inputmode="numeric" autocomplete="off" maxlength="11" ${r.idCliente ? "" : "disabled"}>
+            <label class="cash-check" title="${esc(arq ? "Movimiento arqueado: el efectivo solo se registra en Finanzas, sin modificar el arqueo." : "Si el cliente paga en efectivo se registra como TRANSF/EFECTIVO, sin impuesto del 0,6 %, y se pasa a efectivo en el movimiento.")}">
+              <input type="checkbox" class="cash-cbx" data-cash-inline="${esc(r.id)}" ${r._pagoEfectivo ? "checked" : ""}>
+              <span>Pagado en efectivo</span>
+            </label>
+            ${arq ? '<span class="quick-hint">Arqueado: solo Finanzas</span>' : ""}
+          </div>`;
+      })() : "";
 
       html += `<div class="t-card ${cardClass}${abierta ? " open" : ""}${selected.has(r.id) ? " selected" : ""}" data-card-id="${esc(r.id)}">
         <div class="t-head" data-toggle-row="${esc(r.id)}" role="button" tabindex="0" aria-expanded="${abierta ? "true" : "false"}" title="Tocar para ver el detalle">
@@ -982,10 +1130,11 @@ function renderList(list) {
             <span class="t-date">${esc(r.fechaCorta)}</span>
             <span class="t-ids">${ids}</span>
           </div>
-          ${estadoBadge(r.estado)}
+          ${estadoBadge(r.estado, r.pagoEfectivo)}
           <span class="t-amount">$ ${fmtMoney(r.montoT)}</span>
           <span class="t-chev">▾</span>
         </div>
+        ${quick}
         <div class="t-body">
           <div class="grid">
             <div><span>Chofer</span><b>${esc(r.chofer || "—")}</b></div>
@@ -998,8 +1147,9 @@ function renderList(list) {
             <div><span>CUIT / DNI</span><b>${esc(r.cuitDni || "—")}</b></div>
             <div class="wide"><span>CUIL pago</span><b class="wrap" title="${esc(r.cuilPago || "")}">${esc(detalleCuils(r.cuilPago))}</b></div>
             <div><span>Efectivo</span><b>$ ${fmtMoney(r.montoE)}</b></div>
-            <div><span>Transferencia</span><b>$ ${fmtMoney(r.montoT)}</b></div>
+            <div><span>Transferencia</span><b>$ ${fmtMoney(r.montoTActual)}</b></div>
             <div><span>Total</span><b>$ ${fmtMoney(r.montoTotal)}</b></div>
+            ${r.pagoEfectivo ? `<div class="wide"><span>Pago</span><b class="wrap">TRANSF/EFECTIVO · transferencia original $ ${fmtMoney(r.montoTOriginal)}</b></div>` : ""}
             <div><span>Estado</span><b>${esc(r.estado)}</b></div>
             <div><span>Movimiento</span><b>${esc(r.id)}</b></div>
             <div><span>Verificación</span><b title="${esc(r.legacyVerificado || "")}">${esc(r.legacyVerificado || "—")}</b></div>
@@ -1069,7 +1219,7 @@ function componerDetalleBanco(nota, detalles, cliente) {
   return partes.join(" | ");
 }
 
-async function leerAprobacion(tx, id) {
+async function leerAprobacion(tx, id, opciones = {}) {
   const movRef = doc(db, "movimientos", id);
   const auditRef = doc(db, "transferencias_auditoria", id);
 
@@ -1094,25 +1244,59 @@ async function leerAprobacion(tx, id) {
   const montoTotal = round2(num(m.TOTAL) || (montoE + montoT));
   const chofer = String(m.USUARIO ?? "").trim();
   const cliente = String(m.C ?? m.NOMBRE_CLIENTE ?? "").trim();
+  const arqueoId = String(m.ARQUEO_ID ?? "").trim();
+  const arqueado = !!arqueoId && arqueoId.toUpperCase() !== "S/D";
+  const cuit = soloDigitos(opciones.cuit || "");
+  const idCliente = String(m.ID_CLIENTE ?? "").trim();
+
+  // Si se cargó un CUIT/CUIL, se lee la ficha del cliente dentro de la transacción
+  // (todas las lecturas van antes de cualquier escritura).
+  let clienteId = "";
+  let cliRef = null;
+  let cliBase = null;
+  let cliUpdates = null;
+  let cuitDestino = "";
+  if (cuit) {
+    if (!idCliente) {
+      throw new Error(`El movimiento ${id} no tiene ID_CLIENTE; no se puede actualizar el CUIT/CUIL del cliente.`);
+    }
+    clienteId = idCliente;
+    cliRef = doc(db, "clientes", clienteId);
+    const cliSnap = await tx.get(cliRef);
+    if (!cliSnap.exists()) {
+      throw new Error(`No se encontró el cliente ${clienteId} para actualizar el CUIT/CUIL.`);
+    }
+    cliBase = cliSnap.data();
+    const upd = calcularActualizacionCuit(cliBase, cuit);
+    cliUpdates = upd.updates;
+    cuitDestino = upd.destino;
+  }
 
   return {
     id, movRef, auditRef, m, prev,
     montoE, montoT, montoTotal, chofer, cliente,
     fechaCorta, fechaISO,
     hora: String(m.HORA ?? "").trim(),
-    viaje: String(m.ID_VIAJE ?? m.viaje ?? "").trim()
+    viaje: String(m.ID_VIAJE ?? m.viaje ?? "").trim(),
+    arqueoId, arqueado,
+    cuit, clienteId, idCliente: clienteId, cliRef, cliBase, cliUpdates, cuitDestino
   };
 }
 
-function escribirAprobacion(tx, data, detalles, nota, now) {
+function escribirAprobacion(tx, data, detalles, nota, now, opciones = {}) {
   const ts = now || Date.now();
+  const pagoEfectivo = !!opciones.pagoEfectivo;
+  // Si el movimiento ya está arqueado, el efectivo solo se registra en Finanzas
+  // (el cierre de caja no se modifica).
+  const aplicaEfectivoMovimiento = pagoEfectivo && !data.arqueado;
   const finId = `TRF-${data.id}`;
   const taxId = `TRF-${data.id}-IMP`;
   const tax = round2(data.montoT * TAX_TRANSFERENCIA);
   const detalleBanco = componerDetalleBanco(nota, detalles, data.cliente);
   const fechaVerif = new Date(ts);
   const firmaBanco = `OK: ${usuarioActivo} - [${finId}] ${pad2(fechaVerif.getDate())}/${pad2(fechaVerif.getMonth() + 1)}/${fechaVerif.getFullYear()} ${pad2(fechaVerif.getHours())}:${pad2(fechaVerif.getMinutes())}`;
-  const detalle = `Transferencia ${data.fechaCorta} | ${data.chofer || "S/D"} | ${data.cliente || "S/D"} | Tot $${fmtMoney(data.montoTotal)} | Ef $${fmtMoney(data.montoE)} | Tr $${fmtMoney(data.montoT)}${detalleBanco ? ` | ${detalleBanco}` : ""}`;
+  const detalleBase = `Transferencia ${data.fechaCorta} | ${data.chofer || "S/D"} | ${data.cliente || "S/D"} | Tot $${fmtMoney(data.montoTotal)} | Ef $${fmtMoney(data.montoE)} | Tr $${fmtMoney(data.montoT)}${detalleBanco ? ` | ${detalleBanco}` : ""}`;
+  const detalle = `${detalleBase}${pagoEfectivo ? " | TRANSF/EFECTIVO" : ""}`;
 
   tx.set(doc(db, "confinanzas", finId), {
     id: finId,
@@ -1130,18 +1314,20 @@ function escribirAprobacion(tx, data, detalles, nota, now) {
     chofer: data.chofer,
     cliente: data.cliente,
     pagos: { transferencias: detalles },
+    pagoEfectivo: pagoEfectivo,
     timestamp: serverTimestamp(),
     timestampMs: ts
   });
 
-  if (tax > 0) {
+  // Pagado en efectivo: no se graba el impuesto del 0,6 % (Ley 25413).
+  if (tax > 0 && !pagoEfectivo) {
     tx.set(doc(db, "confinanzas", taxId), {
       id: taxId,
       fecha: data.fechaISO,
       hora: data.hora,
       rubro: "CUENTA BANCARIA",
       subrubro: "IMPUESTO LEY 25413",
-      detalle,
+      detalle: detalleBase,
       monto: tax,
       usuario: usuarioActivo,
       tipo: "EGRESO",
@@ -1162,7 +1348,9 @@ function escribirAprobacion(tx, data, detalles, nota, now) {
     ts,
     nota: detalleBanco,
     notaUsuario: String(nota || "").trim(),
-    detalles
+    detalles,
+    pagoEfectivo,
+    pagoEfectivoAplicado: aplicaEfectivoMovimiento
   });
 
   tx.set(data.auditRef, {
@@ -1184,7 +1372,15 @@ function escribirAprobacion(tx, data, detalles, nota, now) {
     aprobadoPor: usuarioActivo,
     aprobadoTs: ts,
     finIngresoId: finId,
-    finImpuestoId: tax > 0 ? taxId : "",
+    finImpuestoId: (tax > 0 && !pagoEfectivo) ? taxId : "",
+    pagoEfectivo,
+    pagoEfectivoAplicado: aplicaEfectivoMovimiento,
+    montoTOriginal: pagoEfectivo ? data.montoT : 0,
+    cuitCliente: data.cuit ? {
+      numero: data.cuit,
+      destino: data.cuitDestino,
+      clienteId: data.clienteId
+    } : null,
     revertidoPor: "",
     revertidoTs: 0,
     motivoReversion: "",
@@ -1193,43 +1389,152 @@ function escribirAprobacion(tx, data, detalles, nota, now) {
     timestampMs: ts
   }, { merge: true });
 
-  tx.update(data.movRef, {
+  // Actualización de la ficha del cliente (titular o terceros), solo si hubo cambios.
+  if (opciones.escribirCliente !== false && data.cliUpdates && data.cliRef) {
+    tx.update(data.cliRef, {
+      ...data.cliUpdates,
+      updatedAt: serverTimestamp(),
+      actualizadoPor: usuarioActivo,
+      actualizadoTs: ts
+    });
+    // Avisa a las demás pantallas que la base de clientes cambió.
+    tx.set(doc(db, "seguridad", "pin"), {
+      version_datos: increment(1),
+      actualizadoPor: usuarioActivo,
+      actualizadoTs: ts
+    }, { merge: true });
+  }
+
+  const movUpdate = {
     TRF_ESTADO: "ACREDITADA",
     TRF_FECHA: data.fechaISO,
     TRF_USUARIO: usuarioActivo,
     TRF_TS: ts,
     VERIFICADO_BANCO: firmaBanco,
-    DETALLE_BANCO: detalleBanco
-  });
+    DETALLE_BANCO: detalleBanco,
+    TRF_PAGO_EFECTIVO: pagoEfectivo,
+    TRF_EFECTIVO_MONTO: pagoEfectivo ? data.montoT : 0,
+    TRF_EFECTIVO_APLICADO: aplicaEfectivoMovimiento
+  };
+
+  if (aplicaEfectivoMovimiento) {
+    // La transferencia se cobró en efectivo: el movimiento pasa a efectivo
+    // para que el arqueo y Mi Caja lo tomen como efectivo.
+    movUpdate["E$"] = round2(data.montoE + data.montoT);
+    movUpdate["T$"] = 0;
+    movUpdate.TOTAL = data.montoTotal;
+  }
+
+  tx.update(data.movRef, movUpdate);
+  return {
+    clienteId: data.clienteId,
+    cliUpdates: data.cliUpdates,
+    cuitDestino: data.cuitDestino
+  };
 }
 
-async function aprobarUna(id, detalles, nota) {
+async function aprobarUna(id, detalles, nota, opciones = {}) {
+  const cuit = normalizarCuitInput(opciones.cuit || "");
+  const pagoEfectivo = !!opciones.pagoEfectivo;
+  let resultado = null;
   await runTransaction(db, async (tx) => {
-    const data = await leerAprobacion(tx, id);
+    const data = await leerAprobacion(tx, id, { cuit });
     // La suma se valida contra el monto leído dentro de la transacción.
     const lines = normalizarDetalles(detalles, data.montoT, data.cliente);
-    escribirAprobacion(tx, data, lines, nota, Date.now());
+    resultado = escribirAprobacion(tx, data, lines, nota, Date.now(), { pagoEfectivo, cuit });
   });
+  return resultado;
 }
 
-async function aprobarLote(ids, notas = null) {
+async function aprobarLote(ids, notas = null, opciones = {}) {
   const unique = [...new Set(ids)];
-  if (!unique.length) return;
+  if (!unique.length) return [];
   if (unique.length > MAX_LOTE) {
     throw new Error(`El lote máximo es de ${MAX_LOTE} transferencias.`);
   }
 
+  const cuits = opciones.cuits || {};
+  const cash = opciones.cash || {};
+  const getOpcion = (col, id) => (col instanceof Map ? col.get(id) : col?.[id]);
+  const cuitPorId = new Map();
+  for (const id of unique) {
+    cuitPorId.set(id, normalizarCuitInput(getOpcion(cuits, id) || ""));
+  }
+
+  let resultados = [];
   await runTransaction(db, async (tx) => {
     const items = [];
     for (const id of unique) {
-      items.push(await leerAprobacion(tx, id));
+      items.push(await leerAprobacion(tx, id, { cuit: cuitPorId.get(id) }));
     }
     const now = Date.now();
+
+    // Puede haber varias transferencias del mismo cliente en el mismo lote:
+    // se encadenan los CUIT/CUIL y se escribe una sola vez la ficha del cliente.
+    const clientesFinal = new Map();
+    for (const data of items) {
+      if (!data.cuit || !data.clienteId) continue;
+      const key = data.clienteId;
+      if (!clientesFinal.has(key)) {
+        clientesFinal.set(key, {
+          ref: data.cliRef,
+          data: { ...(data.cliBase || {}) },
+          updates: {}
+        });
+      }
+      const entry = clientesFinal.get(key);
+      const upd = calcularActualizacionCuit(entry.data, data.cuit);
+      if (upd.updates) {
+        Object.assign(entry.updates, upd.updates);
+        Object.assign(entry.data, upd.updates);
+      }
+      data.cuitDestino = upd.destino;
+    }
+
     for (const data of items) {
       const nota = String((notas instanceof Map ? notas.get(data.id) : notas?.[data.id]) || "").trim();
       const lines = normalizarDetalles([], data.montoT, data.cliente);
-      escribirAprobacion(tx, data, lines, nota, now);
+      const pagoEfectivo = !!getOpcion(cash, data.id);
+      escribirAprobacion(tx, data, lines, nota, now, {
+        pagoEfectivo, cuit: data.cuit, escribirCliente: false
+      });
     }
+
+    let huboCambiosCliente = false;
+    for (const [, entry] of clientesFinal) {
+      if (!Object.keys(entry.updates).length) continue;
+      tx.update(entry.ref, {
+        ...entry.updates,
+        updatedAt: serverTimestamp(),
+        actualizadoPor: usuarioActivo,
+        actualizadoTs: now
+      });
+      huboCambiosCliente = true;
+    }
+    if (huboCambiosCliente) {
+      tx.set(doc(db, "seguridad", "pin"), {
+        version_datos: increment(1),
+        actualizadoPor: usuarioActivo,
+        actualizadoTs: now
+      }, { merge: true });
+    }
+
+    resultados = [...clientesFinal.entries()]
+      .filter(([, entry]) => Object.keys(entry.updates).length > 0)
+      .map(([clienteId, entry]) => ({ clienteId, cliUpdates: entry.updates }));
+  });
+  return resultados;
+}
+
+function aplicarResultadosClientes(resultados) {
+  const lista = Array.isArray(resultados) ? resultados : [resultados];
+  lista.forEach((res) => {
+    if (!res || !res.clienteId || !res.cliUpdates) return;
+    const actual = clientesMap.get(res.clienteId) || { cuil: "", cuitDni: "", cuilPago: "" };
+    if (res.cliUpdates.cuit_dni !== undefined) actual.cuitDni = String(res.cliUpdates.cuit_dni);
+    if (res.cliUpdates.cuil !== undefined) actual.cuil = String(res.cliUpdates.cuil);
+    if (res.cliUpdates.cuil_pago !== undefined) actual.cuilPago = String(res.cliUpdates.cuil_pago);
+    clientesMap.set(res.clienteId, actual);
   });
 }
 
@@ -1254,6 +1559,17 @@ async function revertirUna(id, motivo) {
       throw new Error("La transferencia no está acreditada.");
     }
 
+    // Si la transferencia se pasó a efectivo en el movimiento y el arqueo ya
+    // se cerró, revertir dejaría descuadrado el cierre (el arqueo descontó
+    // ese efectivo porque ya estaba registrado en Finanzas).
+    const pagoEfectivoAplicado = prev.pagoEfectivoAplicado === true ||
+      m.TRF_EFECTIVO_APLICADO === true || m.TRF_EFECTIVO_APLICADO === "true";
+    const arqueoId = String(m.ARQUEO_ID ?? "").trim();
+    const arqueado = !!arqueoId && arqueoId.toUpperCase() !== "S/D";
+    if (pagoEfectivoAplicado && arqueado) {
+      throw new Error("El movimiento ya está arqueado y esta transferencia fue pasada a efectivo. No se puede revertir sin corregir el arqueo.");
+    }
+
     // Si viene del flujo legacy, el ID de finanzas está dentro de VERIFICADO_BANCO.
     const legacyIdMatch = legacyFirma.match(/\[(.*?)\]/);
     const finId = String(prev.finIngresoId || legacyIdMatch?.[1] || `TRF-${id}`).trim();
@@ -1262,10 +1578,18 @@ async function revertirUna(id, motivo) {
     const finSnap = await tx.get(doc(db, "confinanzas", finId));
     const taxSnap = taxId && taxId !== finId ? await tx.get(doc(db, "confinanzas", taxId)) : null;
 
+    const now = Date.now();
+    const montoEActual = round2(num(m["E$"] ?? m.E));
+    const montoTActual = round2(num(m["T$"] ?? m.T));
+    const montoConvertido = round2(num(m.TRF_EFECTIVO_MONTO) || num(prev.montoTOriginal) || 0);
+    const restauraEfectivo = pagoEfectivoAplicado && montoConvertido > 0;
+    const montoE = restauraEfectivo ? round2(Math.max(0, montoEActual - montoConvertido)) : montoEActual;
+    const montoT = restauraEfectivo ? round2(montoTActual + montoConvertido) : montoTActual;
+    const montoTotal = round2(num(m.TOTAL) || (montoEActual + montoTActual));
+
     if (finSnap.exists()) tx.delete(doc(db, "confinanzas", finId));
     if (taxSnap && taxSnap.exists()) tx.delete(doc(db, "confinanzas", taxId));
 
-    const now = Date.now();
     const historial = Array.isArray(prev.historial) ? prev.historial.slice() : [];
     if (!auditSnap.exists() && legacyOk) {
       const mm = legacyFirma.match(/^OK\s*:\s*(.+?)\s*[-–]\s*/i);
@@ -1285,9 +1609,6 @@ async function revertirUna(id, motivo) {
       motivo: razon
     });
 
-    const montoE = round2(num(m["E$"] ?? m.E));
-    const montoT = round2(num(m["T$"] ?? m.T));
-
     tx.set(auditRef, {
       movimientoId: id,
       fecha: normFecha(m.FECHA ?? m.fecha),
@@ -1298,8 +1619,11 @@ async function revertirUna(id, motivo) {
       viaje: String(m.ID_VIAJE ?? m.viaje ?? "").trim(),
       montoE,
       montoT,
-      montoTotal: round2(num(m.TOTAL) || (montoE + montoT)),
+      montoTotal,
       estado: "REVERTIDA",
+      pagoEfectivo: false,
+      pagoEfectivoAplicado: false,
+      montoTOriginal: 0,
       revertidoPor: usuarioActivo,
       revertidoTs: now,
       motivoReversion: razon,
@@ -1308,13 +1632,22 @@ async function revertirUna(id, motivo) {
       timestampMs: now
     }, { merge: true });
 
-    tx.update(movRef, {
+    const movUpdate = {
       TRF_ESTADO: "PENDIENTE",
       TRF_TS: now,
       TRF_REVERTIDA: true,
       VERIFICADO_BANCO: "",
-      DETALLE_BANCO: ""
-    });
+      DETALLE_BANCO: "",
+      TRF_PAGO_EFECTIVO: false,
+      TRF_EFECTIVO_APLICADO: false,
+      TRF_EFECTIVO_MONTO: 0
+    };
+    if (restauraEfectivo) {
+      movUpdate["E$"] = montoE;
+      movUpdate["T$"] = montoT;
+      movUpdate.TOTAL = montoTotal;
+    }
+    tx.update(movRef, movUpdate);
   });
 }
 
@@ -1476,10 +1809,27 @@ function openApprove(id) {
       <label>Nota / detalle bancario (acepta referencias y datos extra)</label>
       <input type="text" id="approveNote" value="${esc(r.notaUsuario || "")}" placeholder="Nº de operación, referencia, banco, CUIL del pagador...">
     </div>
+    <div class="form-row">
+      <label>CUIT / CUIL del cliente (opcional)</label>
+      <input type="text" id="approveCuit" data-cuit-input="single" value="${esc(r._cuitNuevo || "")}" placeholder="${esc(placeholderCuit(r.idCliente))}" inputmode="numeric" autocomplete="off" maxlength="11" title="${esc(ayudaCuitCliente(r))}">
+      <div class="hint-mini">${esc(ayudaCuitCliente(r))}</div>
+    </div>
+    <div class="form-row">
+      <label class="cash-check big">
+        <input type="checkbox" id="approveCash" ${r._pagoEfectivo ? "checked" : ""}>
+        <span>Pagado en efectivo (TRANSF/EFECTIVO, sin impuesto 0,6 %)</span>
+      </label>
+      <div class="hint-mini">${estaArqueado(r)
+        ? "Movimiento arqueado: el efectivo solo se registra en Finanzas, sin modificar el arqueo."
+        : "Pasa la transferencia a efectivo en el movimiento (el arqueo y Mi Caja la toman como efectivo) y descuenta ese monto del ingreso del arqueo para no duplicarlo en Finanzas. Si el arqueo ya estaba abierto, recargalo para ver el cambio."}</div>
+    </div>
   `;
 
   openModal("Aprobar transferencia", body, "CONFIRMAR ACREDITACIÓN", async () => {
     const note = String($("approveNote")?.value || "").trim();
+    const cuitRaw = String($("approveCuit")?.value || "").trim();
+    const pagoEfectivo = !!$("approveCash")?.checked;
+    const cuit = normalizarCuitInput(cuitRaw);
     const lines = modalLines
       .map((l) => ({
         monto: round2(num(l.monto)),
@@ -1493,9 +1843,20 @@ function openApprove(id) {
       throw new Error(`La suma de las transferencias ($${fmtMoney(sum)}) no coincide con el total ($${fmtMoney(r.montoT)}).`);
     }
 
-    await aprobarUna(r.id, lines, note);
+    r._cuitNuevo = cuitRaw.replace(/\D/g, "").slice(0, 11);
+    r._pagoEfectivo = pagoEfectivo;
+    const res = await aprobarUna(r.id, lines, note, { cuit, pagoEfectivo });
+    aplicarResultadosClientes(res);
+    const arq = estaArqueado(r);
     closeModal();
-    showToast("✅ Transferencia acreditada y registrada en finanzas.", "success");
+    showToast(
+      pagoEfectivo
+        ? (arq
+            ? "✅ Registrado en finanzas como pagado en efectivo (TRANSF/EFECTIVO). El arqueo no se modificó."
+            : "✅ Transferencia pasada a efectivo (TRANSF/EFECTIVO) y registrada en finanzas, sin impuesto.")
+        : "✅ Transferencia acreditada y registrada en finanzas.",
+      "success"
+    );
     await cargar();
   });
 
@@ -1513,9 +1874,11 @@ function openReverse(id) {
     <div class="summary-box">
       <b>${esc(r.chofer || "—")}</b> · ${esc(r.cliente || "C. FINAL")}<br>
       Transferencia: <b>$ ${fmtMoney(r.montoT)}</b> · ${esc(r.fechaCorta)} ${esc(r.hora)}<br>
-      Se eliminarán el ingreso y el impuesto asociados en finanzas. La operación quedará
-      registrada en la auditoría y volverá a pendientes.
-      ${estaArqueado(r) ? `<div class="note">⚠️ El movimiento está arqueado (${esc(r.arqueoId)}). El arqueo es solo de efectivo: la reversión bancaria no lo modifica.</div>` : ""}
+      ${r.pagoEfectivo
+        ? `Se eliminará el ingreso asociado en finanzas (sin impuesto)${r.pagoEfectivoAplicado ? " y la transferencia volverá a T$ en el movimiento." : "."}`
+        : "Se eliminarán el ingreso y el impuesto asociados en finanzas."}
+      La operación quedará registrada en la auditoría y volverá a pendientes.
+      ${estaArqueado(r) ? `<div class="note">⚠️ El movimiento está arqueado (${esc(r.arqueoId)}).${r.pagoEfectivoAplicado ? " Como fue pasada a efectivo, no se puede revertir sin corregir el arqueo." : " El arqueo es solo de efectivo: la reversión bancaria no lo modifica."}</div>` : ""}
     </div>
     <div class="form-row">
       <label>Motivo de la reversión</label>
@@ -1589,8 +1952,9 @@ function openBatchApprove(ids) {
   const body = `
     <div class="summary-box">
       Vas a acreditar <b>${items.length}</b> transferencia(s) por <b>$ ${fmtMoney(total)}</b>.
-      Cada una se registra en finanzas con su monto y el impuesto del 0,6 %.
-      Podés cargar una nota o referencia bancaria distinta por fila.
+      Cada una se registra en finanzas con su monto y, si no se marca "Pagado en efectivo", con el impuesto del 0,6 %.
+      Si cargás un CUIT/CUIL, se actualiza la ficha del cliente (titular si no tiene; si ya tiene, se suma a CUIL pago de terceros separado con punto y coma).
+      Si el arqueo está abierto en otra pestaña, recargalo para ver los cambios.
     </div>
     <div class="batch-note-list">
       ${items.map((r) => `
@@ -1600,19 +1964,49 @@ function openBatchApprove(ids) {
             <span>${esc(r.fechaCorta)} · $ ${fmtMoney(r.montoT)} · ${esc(r.id)}</span>
           </div>
           <input type="text" data-batch-note="${esc(r.id)}" value="${esc(r.notaUsuario || "")}" placeholder="Nº op. / ref., banco...">
+          <div class="bn-extra">
+            <input type="text" class="cuit-input" data-cuit-input="${esc(r.id)}" value="${esc(r._cuitNuevo || "")}" placeholder="${esc(placeholderCuit(r.idCliente))}" inputmode="numeric" autocomplete="off" maxlength="11" title="${esc(ayudaCuitCliente(r))}">
+            <label class="cash-check" title="${esc(estaArqueado(r) ? "Movimiento arqueado: el efectivo solo se registra en Finanzas, sin modificar el arqueo." : "Registra TRANSF/EFECTIVO sin impuesto del 0,6 % y pasa la transferencia a efectivo en el movimiento.")}">
+              <input type="checkbox" class="cash-cbx" data-cash-input="${esc(r.id)}" ${r._pagoEfectivo ? "checked" : ""}>
+              <span>Pagado en efectivo</span>
+            </label>
+            ${estaArqueado(r) ? '<span class="quick-hint">Arqueado: solo Finanzas</span>' : ""}
+          </div>
         </div>`).join("")}
     </div>
   `;
 
   openModal("Aprobar lote de transferencias", body, `ACREDITAR ${items.length}`, async () => {
     const notas = new Map();
+    const cuits = new Map();
+    const cash = new Map();
     $("modalBody").querySelectorAll("[data-batch-note]").forEach((inp) => {
       notas.set(inp.dataset.batchNote, String(inp.value || "").trim());
     });
-    await aprobarLote(items.map((r) => r.id), notas);
+    $("modalBody").querySelectorAll("[data-cuit-input]").forEach((inp) => {
+      const id = inp.dataset.cuitInput;
+      if (id === "single") return;
+      cuits.set(id, normalizarCuitInput(inp.value));
+    });
+    $("modalBody").querySelectorAll("[data-cash-input]").forEach((cb) => {
+      const id = cb.dataset.cashInput;
+      if (id !== "single") cash.set(id, cb.checked);
+    });
+    items.forEach((r) => {
+      r._cuitNuevo = String(cuits.get(r.id) || "");
+      r._pagoEfectivo = !!cash.get(r.id);
+    });
+    const resultados = await aprobarLote(items.map((r) => r.id), notas, { cuits, cash });
+    aplicarResultadosClientes(resultados);
+    const conEfectivo = [...cash.values()].some(Boolean);
     selected.clear();
     closeModal();
-    showToast(`✅ ${items.length} transferencia(s) acreditada(s) y registradas en finanzas.`, "success");
+    showToast(
+      conEfectivo
+        ? `✅ ${items.length} transferencia(s) aprobada(s) y registradas en finanzas (incluye pagos en efectivo TRANSF/EFECTIVO).`
+        : `✅ ${items.length} transferencia(s) acreditada(s) y registradas en finanzas.`,
+      "success"
+    );
     await cargar();
   });
 }
@@ -1673,7 +2067,22 @@ function wireUI() {
     head.click();
   });
 
+  $("list").addEventListener("input", (e) => {
+    const inp = e.target.closest("[data-cuit-inline]");
+    if (!inp) return;
+    const digits = inp.value.replace(/\D/g, "").slice(0, 11);
+    if (inp.value !== digits) inp.value = digits;
+    const r = rows.find((x) => x.id === inp.dataset.cuitInline);
+    if (r) r._cuitNuevo = digits;
+  });
+
   $("list").addEventListener("change", (e) => {
+    const cash = e.target.closest(".cash-cbx");
+    if (cash) {
+      const r = rows.find((x) => x.id === cash.dataset.cashInline);
+      if (r) r._pagoEfectivo = cash.checked;
+      return;
+    }
     const cb = e.target.closest(".cbx");
     if (!cb) return;
     if (cb.checked) selected.add(cb.dataset.id);
@@ -1713,6 +2122,12 @@ function wireUI() {
   });
 
   $("modalBody").addEventListener("input", (e) => {
+    const cuitInp = e.target.closest("[data-cuit-input]");
+    if (cuitInp) {
+      const digits = cuitInp.value.replace(/\D/g, "").slice(0, 11);
+      if (cuitInp.value !== digits) cuitInp.value = digits;
+      return;
+    }
     const inp = e.target.closest("[data-line-field]");
     if (!inp) return;
     const i = Number(inp.dataset.lineIndex);

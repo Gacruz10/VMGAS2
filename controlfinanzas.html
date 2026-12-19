@@ -873,6 +873,7 @@ function normalizarDoc(id, d) {
         referencia,
         arqueoId,
         pagos: d.pagos ?? d.PAGOS ?? null,
+        pagoEfectivo: d.pagoEfectivo === true || d.pagoEfectivo === 'true' || d.PAGO_EFECTIVO === true || d.PAGO_EFECTIVO === 'true',
         orden: ordenDeDoc(d, fecha),
         raw: d
     };
@@ -972,6 +973,7 @@ function finalizarGrupoArqueo(g) {
     g.orden = Math.max(...g.dias.map(d => d.orden || 0), 0);
     g.fin = null;
     g.finMonto = 0;
+    g.finEfectivoConvertido = 0;
     g.conciliacion = null;
     g.estado = 'SIN_FINANZAS';
     return g;
@@ -1024,11 +1026,17 @@ function reconstruirArqueos() {
         g.finGastos = gastosTotal;
         g.finDiferencia = difMonto;
         g.finNeto = neto;
+        g.finEfectivoConvertido = round2(num(
+            ingreso?.raw?.arqueoEfectivoConvertido ?? ingreso?.arqueoEfectivoConvertido ?? 0
+        ));
         g.finDocs = { ingreso, gastos, diferencia };
 
         if (g.fin) {
             g.finMonto = neto;
-            g.conciliacion = round2(neto - g.realTotal);
+            // El efectivo de transferencias cobradas en efectivo ya se grabó como
+            // ingreso TRANSF/EFECTIVO al aprobarlas y se descontó del ingreso del
+            // arqueo; para conciliar contra la caja real se suma de vuelta.
+            g.conciliacion = round2(neto + g.finEfectivoConvertido - g.realTotal);
             g.estado = Math.abs(g.conciliacion) > 0.01 ? 'DIF' : 'OK';
         } else {
             g.finMonto = 0;
@@ -1286,7 +1294,8 @@ function renderTree(tree) {
                 } else if (r.origen === 'IMPUESTO') {
                     badge = `<span class="badge badge-impuesto" title="Impuesto automático${r.referencia ? ` de ${escAttr(r.referencia)}` : ''}">IMPUESTO</span>`;
                 } else if (r.origen === 'TRANSFERENCIA') {
-                    badge = `<span class="badge badge-transferencia" title="Acreditado desde Control de Transferencias${r.referencia ? ` · ${escAttr(r.referencia)}` : ''}">TRANSFERENCIA</span>`;
+                    const esEfectivo = r.pagoEfectivo === true;
+                    badge = `<span class="badge badge-transferencia" title="${esEfectivo ? 'Pagado en efectivo (TRANSF/EFECTIVO) desde Control de Transferencias' : 'Acreditado desde Control de Transferencias'}${r.referencia ? ` · ${escAttr(r.referencia)}` : ''}">${esEfectivo ? 'TRANSF/EFECTIVO' : 'TRANSFERENCIA'}</span>`;
                 } else if (r.origen === 'COMPRA') {
                     badge = `<span class="badge badge-compra" title="Registrado desde Control de Remitos${r.referencia ? ` · ${escAttr(r.referencia)}` : ''}">COMPRA</span>`;
                 } else if (r.origen === 'COMISION') {
@@ -1440,7 +1449,7 @@ function filaArqueoHtml(g) {
         ? 'Sin detalle de arqueo'
         : `${g.dias.length} día(s) · ${g.movsCount} mov.`;
     const finTitle = g.fin
-        ? `Ingreso ${fmtMoney(g.finIngreso)} · Gastos ${fmtMoney(g.finGastos)} · Diferencia ${fmtSigned(g.finDiferencia)} · Neto ${fmtMoney(g.finNeto)}`
+        ? `Ingreso ${fmtMoney(g.finIngreso)} · Gastos ${fmtMoney(g.finGastos)} · Diferencia ${fmtSigned(g.finDiferencia)} · Neto ${fmtMoney(g.finNeto)}${g.finEfectivoConvertido > 0.01 ? ` · TRANSF/EFECTIVO ya en Finanzas ${fmtMoney(g.finEfectivoConvertido)}` : ''}`
         : '';
 
     return `<tr data-cierre="${escAttr(g.idCierre)}">
@@ -1574,6 +1583,7 @@ function finanzasDetalleHtml(g) {
     return `<div class="arqueo-detail-obs" style="border-left-color:var(--success-light);">
         <b>Registro en finanzas</b> ${statusArqueoHtml(g.estado)}<br>
         Ingreso bruto: <b>$ ${fmtMoney(g.finIngreso)}</b> · Gastos: <b class="val-neg">$ ${fmtMoney(g.finGastos)}</b> · Diferencia: <b>${fmtSigned(g.finDiferencia)}</b> · Neto: <b>$ ${fmtMoney(g.finNeto)}</b><br>
+        ${g.finEfectivoConvertido > 0.01 ? `TRANSF/EFECTIVO ya registrado en Finanzas (descontado del ingreso del arqueo): <b>$ ${fmtMoney(g.finEfectivoConvertido)}</b><br>` : ''}
         Fecha: ${esc(fechaVisual(ingreso?.fecha || g.fin.fecha))} · Usuario: ${esc(ingreso?.raw?.usuario ?? ingreso?.raw?.USUARIO ?? '—')}
         ${detalle ? `<div style="margin-top:6px; color:var(--text-sec);">${esc(detalle)}</div>` : ''}
         ${gastosRows}

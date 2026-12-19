@@ -966,6 +966,16 @@ function normalizarVentaArqueo(m, id, fecha, cant) {
     const hp = hora.split(':').map(Number);
     const ms = parseFecha(fecha) + ((hp[0] || 0) * 3600 + (hp[1] || 0) * 60 + (hp[2] || 0)) * 1000;
 
+    // Transferencia aprobada como pagada en efectivo: su monto ya se grabó como
+    // ingreso en Finanzas al aprobarla (TRANSF/EFECTIVO). En el arqueo se suma al
+    // efectivo esperado del chofer, pero se descuenta del ingreso del cierre para
+    // no contarlo dos veces.
+    const trfEstado = String(m.TRF_ESTADO || '').toUpperCase();
+    const trfEfectivoAplicado = m.TRF_EFECTIVO_APLICADO === true || m.TRF_EFECTIVO_APLICADO === 'true';
+    const efectivoConvertido = (trfEstado === 'ACREDITADA' && trfEfectivoAplicado)
+        ? round2(num(m.TRF_EFECTIVO_MONTO))
+        : 0;
+
     return {
         id,
         fecha,
@@ -988,6 +998,7 @@ function normalizarVentaArqueo(m, id, fecha, cant) {
         tra,
         precioCambio: m.PRECIO_CAMBIO || null,
         gastoRevision: m.GASTO_REVISION || null,
+        efectivoConvertido,
         raw: m
     };
 }
@@ -1948,12 +1959,18 @@ $('btnCerrarCaja').onclick = async () => {
         const gastosAprobadosTotal = round2(aprobadosDia.reduce((a, x) => a + round2(x.montoAprobado), 0));
         const gastosOriginalTotal = round2(gastosDia.reduce((a, x) => a + round2(x.montoOriginal), 0));
         const teorico = round2(g.efectivo - gastosAprobadosTotal);
-        return { g, gastosDia, aprobadosDia, eliminadosDia, movsActivos, gastosAprobadosTotal, gastosOriginalTotal, teorico };
+        const efectivoConvertidoDia = round2((g.detalle || []).reduce((a, v) => a + (Number(v.efectivoConvertido) || 0), 0));
+        return { g, gastosDia, aprobadosDia, eliminadosDia, movsActivos, gastosAprobadosTotal, gastosOriginalTotal, teorico, efectivoConvertidoDia };
     });
 
     const totalEsperado = round2(diasData.reduce((a, x) => a + x.teorico, 0));
     const difTotal = round2(realTotal - totalEsperado);
     const realTransfTotal = round2(sisData.transf);
+    // Estas transferencias se cobraron en efectivo y su ingreso ya se grabó en
+    // Finanzas al aprobarlas (TRANSF/EFECTIVO). El chofer las rinde como efectivo,
+    // pero se descuentan del ingreso del arqueo para no contarlas dos veces.
+    const totalEfectivoConvertido = round2(diasData.reduce((a, x) => a + x.efectivoConvertidoDia, 0));
+    const montoIngresoArqueo = Math.max(0, round2(sisData.efectivo - totalEfectivoConvertido));
 
     if (!navigator.onLine) return showToast('⛔ Necesitás internet para registrar el cierre.', 'error');
 
@@ -2026,6 +2043,7 @@ $('btnCerrarCaja').onclick = async () => {
                 choferUsuario: d.g.usuario,
                 auditor,
                 sisEfectivo: round2(d.g.efectivo),
+                sisEfectivoConvertido: round2(d.efectivoConvertidoDia),
                 sisTransf: round2(d.g.transf),
                 sisGastos: round2(d.gastosAprobadosTotal),
                 sisGastosOriginal: round2(d.gastosOriginalTotal),
@@ -2094,7 +2112,8 @@ $('btnCerrarCaja').onclick = async () => {
         });
 
         const detalleDias = diasData.map(d => `${d.g.fecha}: Total ${money(d.g.efectivo + d.g.transf)} | Efectivo ${money(d.g.efectivo)} | Transferencia ${money(d.g.transf)}`).join(' | ');
-        const detalleIngreso = `Cierre ${idCierre} | Chofer: ${plain(c.nombre)} | ${detalleDias} | Transferencias informativas (se registran desde Control de Transferencias): ${money(realTransfTotal)}`;
+        const detalleIngresoBase = `Cierre ${idCierre} | Chofer: ${plain(c.nombre)} | ${detalleDias} | Transferencias informativas (se registran desde Control de Transferencias): ${money(realTransfTotal)}`;
+        const detalleIngreso = `${detalleIngresoBase}${totalEfectivoConvertido > 0 ? ` | Efectivo TRANSF/EFECTIVO ya registrado en Finanzas: ${money(totalEfectivoConvertido)}` : ''}`;
 
         batch.set(doc(db, 'confinanzas', idCierre), {
             id: idCierre,
@@ -2104,7 +2123,8 @@ $('btnCerrarCaja').onclick = async () => {
             rubro: 'GAS',
             subrubro: 'ARQUEO DE VENTA',
             detalle: detalleIngreso,
-            monto: round2(sisData.efectivo),
+            monto: montoIngresoArqueo,
+            arqueoEfectivoConvertido: totalEfectivoConvertido,
             chofer: plain(c.nombre),
             choferUsuario: c.usuario,
             auditor,
@@ -2127,6 +2147,7 @@ $('btnCerrarCaja').onclick = async () => {
                 fecha: d.g.fecha,
                 total: round2(d.g.efectivo + d.g.transf),
                 efectivo: round2(d.g.efectivo),
+                efectivoConvertido: round2(d.efectivoConvertidoDia),
                 transferencia: round2(d.g.transf),
                 gastosAprobados: d.gastosAprobadosTotal,
                 gastosOriginal: d.gastosOriginalTotal,
