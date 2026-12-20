@@ -172,6 +172,7 @@
   .hidden { display: none !important; }
 </style>
   <script src="vm-core.js?v=20261104"></script>
+  <script src="clientes-sync.js?v=20261219"></script>
 </head>
 <body>
   <script>
@@ -282,7 +283,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc, collection, getDocs, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, query, where, orderBy, getDocs, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -373,14 +374,119 @@ function indexar() {
 }
 
 // ---------------- CARGA DE DATOS DESDE FIREBASE ----------------
-// Caché local (localStorage) primero: la pantalla se abre al instante; después
-// se refresca contra Firebase en segundo plano.
+// Caché local (helpers de clientes-sync.js) primero: la pantalla se abre al
+// instante; después se sincroniza solo lo que cambió (updatedAt > lastSync).
+// Primera vez / cambio manual de version_datos: descarga completa una sola vez.
+
+function datosLimpiosCliente(c) {
+    const { id, _idx, _original, _search, _isNew, ...clean } = c || {};
+    return clean;
+}
+
+function jsonClienteLimpio(c) {
+    return JSON.stringify(datosLimpiosCliente(c));
+}
+
+function prepararFila(r) {
+    const row = { ...r };
+    row._original = jsonClienteLimpio(row);
+    return row;
+}
+
+function filaSinCambios(r) {
+    if (!r || r._isNew) return false;
+    const { id, _idx, _original, _search, _isNew, ...clean } = r;
+    return JSON.stringify(clean) === _original;
+}
+
+function reemplazarFila(existente, cliente) {
+    const nueva = prepararFila(cliente);
+    Object.keys(existente).forEach(k => { delete existente[k]; });
+    Object.assign(existente, nueva);
+}
+
+// Fusiona el resultado de la sincronización con lo que hay en pantalla.
+// Respeta filas nuevas o con ediciones sin guardar: no las pisa, avisa conflicto.
+function fusionarClientesEnPantalla(res) {
+    let conflictos = 0;
+    let aplicados = 0;
+
+    if (!rows.length) {
+        rows = res.clientes.map(prepararFila);
+        return { conflictos, aplicados: rows.length };
+    }
+
+    const map = new Map(rows.map(r => [String(r.id), r]));
+
+    if (res.modo === 'completo') {
+        const remotos = new Map(res.clientes.map(c => [String(c.id), c]));
+        res.clientes.forEach(c => {
+            const id = String(c.id);
+            const existente = map.get(id);
+            if (!existente) {
+                map.set(id, prepararFila(c));
+                aplicados++;
+                return;
+            }
+            const remotoJson = jsonClienteLimpio(c);
+            if (remotoJson === existente._original) return; // sin cambios reales
+            if (!filaSinCambios(existente)) {
+                conflictos++;
+                return;
+            }
+            reemplazarFila(existente, c);
+            aplicados++;
+        });
+        [...map.entries()].forEach(([id, r]) => {
+            if (remotos.has(id)) return;
+            if (filaSinCambios(r)) {
+                map.delete(id);
+                aplicados++;
+            } else {
+                conflictos++;
+            }
+        });
+    } else {
+        (res.cambiosLista || []).forEach(c => {
+            const id = String(c.id);
+            const existente = map.get(id);
+            if (!existente) {
+                map.set(id, prepararFila(c));
+                aplicados++;
+                return;
+            }
+            const remotoJson = jsonClienteLimpio(c);
+            if (remotoJson === existente._original) return; // sin cambios reales
+            if (!filaSinCambios(existente)) {
+                conflictos++;
+                return;
+            }
+            reemplazarFila(existente, c);
+            aplicados++;
+        });
+        (res.eliminados || []).forEach(idRaw => {
+            const id = String(idRaw);
+            const r = map.get(id);
+            if (!r) return;
+            if (filaSinCambios(r)) {
+                map.delete(id);
+                aplicados++;
+            } else {
+                conflictos++;
+            }
+        });
+    }
+
+    rows = [...map.values()];
+    return { conflictos, aplicados };
+}
+
 window.iniciarCargaDatos = async function() {
     let cacheOk = false;
     try {
-        const cache = JSON.parse(localStorage.getItem('vm_clientes_data') || 'null');
+        const cache = VMClientesSync.leerCacheLocal();
         if (Array.isArray(cache) && cache.length) {
-            rows = cache;
+            rows = cache.map(prepararFila);
             toggleLoader(true, "ARMANDO LISTA...");
             buildUI();
             cacheOk = true;
@@ -406,24 +512,31 @@ window.iniciarCargaDatos = async function() {
            }
         } catch(e) {} // Fallback silencioso a las listas duras de arriba
 
-        const querySnapshot = await getDocs(collection(db, "clientes"));
-        rows = [];
-        
-        querySnapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            data.id = docSnap.id; // Guardamos la llave primaria nativa
-            
-            // CHISMOSO: Guardamos un clon limpio como texto para comparar rápido en el guardado
-            const { id, _idx, _original, _search, _isNew, ...cleanData } = data;
-            data._original = JSON.stringify(cleanData);
-            
-            rows.push(data);
-        });
-        
-        indexar();
-        localStorage.setItem('vm_clientes_data', JSON.stringify(rows));
-        buildUI();
+        const res = await VMClientesSync.sincronizar(
+            { db, collection, query, where, orderBy, getDocs, doc, getDoc, Timestamp },
+            { schema: 'clientes_v1' }
+        );
+
+        let conflictos = 0;
+        let aplicados = 0;
+        const teniaFilas = rows.length > 0;
+        if (!teniaFilas) {
+            rows = res.clientes.map(prepararFila);
+        } else if (res.modo === 'completo' || res.cambios > 0) {
+            const fusion = fusionarClientesEnPantalla(res);
+            conflictos = fusion.conflictos;
+            aplicados = fusion.aplicados;
+        }
+
+        if (!teniaFilas || aplicados > 0) {
+            indexar();
+            buildUI();
+        }
         toggleLoader(false);
+
+        if (conflictos > 0) {
+            showToast(`⚠️ ${conflictos} cliente(s) tuvieron cambios en otro dispositivo mientras los editabas: se conservó tu edición local sin guardar.`, 'warning');
+        }
     } catch(e) { 
         console.error(e);
         toggleLoader(false);
@@ -633,9 +746,9 @@ window.agregarCliente = function() {
 };
 
 // ---------------- GUARDAR A FIREBASE CON CHISMOSO ----------------
-// Al guardar cualquier cambio (edición, cuil o alta) se suma +1 a
-// seguridad/pin.version_datos: index4 detecta ese número y renueva la lista de
-// clientes; si no cambió, sigue trabajando con lo que tiene en memoria.
+// Al guardar cualquier cambio (edición, CUIL o alta) se escribe updatedAt en
+// cada cliente modificado. Los demás dispositivos lo detectan con la consulta
+// incremental (updatedAt > lastSync). version_datos ya no se toca acá.
 window.save = async function() {
   const btn = document.getElementById('btnGuardar');
   btn.disabled = true;
@@ -643,6 +756,7 @@ window.save = async function() {
   
   try {
     const batch = writeBatch(db);
+    const guardados = [];
     let hayCambios = false;
 
     rows.forEach(r => {
@@ -650,11 +764,12 @@ window.save = async function() {
         const { id, _idx, _original, _search, _isNew, ...cleanData } = r;
 
         if (_isNew) {
-            // Documento completamente nuevo
+            // Documento completamente nuevo: updatedAt para la sincronización incremental
             const ref = doc(db, "clientes", id);
-            batch.set(ref, cleanData);
+            batch.set(ref, { ...cleanData, updatedAt: serverTimestamp(), deleted: false });
             hayCambios = true;
-            
+            guardados.push({ ...cleanData, id });
+
             // Lo blanqueamos para que deje de ser nuevo si el usuario vuelve a guardar
             r._original = JSON.stringify(cleanData);
             delete r._isNew;
@@ -663,11 +778,12 @@ window.save = async function() {
             const currentString = JSON.stringify(cleanData);
             if (currentString !== _original) {
                 const ref = doc(db, "clientes", id);
-                batch.update(ref, cleanData);
+                batch.update(ref, { ...cleanData, updatedAt: serverTimestamp() });
                 hayCambios = true;
-                
+                guardados.push({ ...cleanData, id });
+
                 // Actualizamos la foto original por si sigue tocando sin refrescar la página
-                r._original = currentString; 
+                r._original = currentString;
             }
         }
     });
@@ -679,18 +795,15 @@ window.save = async function() {
         return;
     }
 
-    // versión de datos: avisa a las demás pantallas que la base cambió
-    batch.update(doc(db, "seguridad", "pin"), {
-        version_datos: increment(1),
-        actualizadoPor: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
-        actualizadoTs: Date.now()
-    });
-
+    // Ya no se incrementa version_datos: cada cliente lleva su updatedAt y
+    // los demás dispositivos lo detectan con la consulta incremental.
     await batch.commit();
-    localStorage.setItem('vm_clientes_data', JSON.stringify(rows));
-    
+
+    // Mantener la caché local al día para cuando la pantalla se abra sin red.
+    try { VMClientesSync.upsertCacheLocal(guardados); } catch (e) { /* nada */ }
+
     toggleLoader(false);
-    showToast("¡BASE ACTUALIZADA! index4 renovará su lista en la próxima carga.", "success");
+    showToast("¡BASE ACTUALIZADA! Los demás dispositivos verán los cambios en su próxima sincronización.", "success");
     btn.disabled = false;
   } catch(e){
     console.error(e);

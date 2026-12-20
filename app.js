@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc, collection, getDocs, query, where, writeBatch, increment, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs, query, where, orderBy, writeBatch, runTransaction, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -427,26 +427,30 @@ async function cargarDatos() {
 
         if (navigator.onLine) {
             try {
-                updateLoader("SINCRONIZANDO DB", "Verificando versión de datos...");
-                
-                // version_datos (seguridad/pin): si coincide con la copia local,
-                // clientes se toma de memoria y no se descarga la colección.
-                const snapPin = await getDoc(doc(db, "seguridad", "pin"));
-                const verServidor = snapPin.exists() ? Number(snapPin.data().version_datos || 0) : 0;
+                updateLoader("SINCRONIZANDO DB", "Actualizando clientes...");
 
                 let copia = null;
                 try { copia = JSON.parse(localStorage.getItem('vm_paquete_offline') || 'null'); } catch (e) { copia = null; }
-                const cacheValido = !!copia && Array.isArray(copia.clientes) && copia.clientes.length > 0
-                    && Number(copia.version_datos) === verServidor;
 
-                if (cacheValido) {
-                    updateLoader("SINCRONIZANDO DB", "Lista de clientes al día (memoria)...");
-                    clientesData = copia.clientes;
-                } else {
-                    updateLoader("SINCRONIZANDO DB", "Descargando clientes de Firebase...");
-                    const snapCli = await getDocs(collection(db, "clientes"));
-                    clientesData = snapCli.docs.map(d => ({ id_cliente: d.id, ...d.data() }));
-                }
+                // Sincronización incremental de clientes:
+                // - Primera vez, cambio de schema o cambio manual de version_datos:
+                //   descarga completa y guarda clientesLastSync.
+                // - Resto: solo clientes con updatedAt > lastSync - margen.
+                const resClientes = await VMClientesSync.sincronizar(
+                    { db, collection, query, where, orderBy, getDocs, doc, getDoc, Timestamp },
+                    {
+                        schema: 'clientes_v1',
+                        leer: () => copia ? {
+                            clientes: Array.isArray(copia.clientes) ? copia.clientes : [],
+                            lastSync: Number(copia.clientesLastSync || 0),
+                            fullVersion: copia.version_datos,
+                            schema: copia.clientesSchema || ''
+                        } : null,
+                        guardar: () => {}
+                    }
+                );
+                clientesData = resClientes.clientes;
+                const verServidor = resClientes.fullVersion;
 
                 const snapPrecios = await getDocs(collection(db, "precios"));
                 preciosData = snapPrecios.docs.map(d => d.data());
@@ -473,7 +477,9 @@ async function cargarDatos() {
                     precios: preciosData,
                     deudas: deudasData,
                     comisiones: comisionesData,
-                    version_datos: verServidor
+                    version_datos: verServidor,
+                    clientesLastSync: resClientes.lastSync,
+                    clientesSchema: 'clientes_v1'
                 };
 
                 localStorage.setItem('vm_paquete_offline', JSON.stringify(paqueteOffline));
@@ -1777,13 +1783,14 @@ async function enviarVentaFirestore(payload) {
                 ultimaActualizacion: data.FECHA || '',
                 ultimaActualizacionMs: data.TIMESTAMP_MS || Date.now(),
                 ultimoMovimientoTipo: tipoMovimientoFlotante(data),
-                ultimoMovimientoId: data.N
+                ultimoMovimientoId: data.N,
+                updatedAt: serverTimestamp(),
+                deleted: false
             });
 
             if (huboMovimientoSaldos) {
                 tx.set(doc(collection(db, "historial_flotantes")), crearHistorialFlotante(data, deltas, saldos));
             }
-            tx.set(doc(db, "seguridad", "pin"), { version_datos: increment(1) }, { merge: true });
         } else if (data.ID_CLIENTE) {
             const cliData = cliSnap && cliSnap.exists() ? cliSnap.data() : null;
             const updates = {};
@@ -1821,9 +1828,12 @@ async function enviarVentaFirestore(payload) {
                     ubicacion: updates.ubicacion || '',
                     plata: updates.plata || 0,
                     env10: updates.env10 || 0, env15: updates.env15 || 0, env45: updates.env45 || 0,
-                    flotante10: updates.flotante10 || 0, flotante15: updates.flotante15 || 0, flotante45: updates.flotante45 || 0
+                    flotante10: updates.flotante10 || 0, flotante15: updates.flotante15 || 0, flotante45: updates.flotante45 || 0,
+                    updatedAt: serverTimestamp(),
+                    deleted: false
                 });
             } else if (Object.keys(updates).length > 0) {
+                updates.updatedAt = serverTimestamp();
                 tx.update(cliRef, updates);
             }
         }

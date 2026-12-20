@@ -370,6 +370,7 @@
   }
 </style>
   <script src="vm-core.js?v=20261104"></script>
+  <script src="clientes-sync.js?v=20261219"></script>
 </head>
 <body>
   <script>
@@ -448,8 +449,8 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
-  getFirestore, doc, getDoc, getDocs, collection, query, where,
-  documentId, runTransaction, serverTimestamp, increment
+  getFirestore, doc, getDoc, getDocs, collection, query, where, orderBy,
+  documentId, runTransaction, serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -694,35 +695,88 @@ function indexarClientes(list) {
       cuilPago: String(c.cuil_pago ?? c.CUIL_PAGO ?? "").trim()
     });
   });
-  if (map.size) clientesMap = map;
+  if (Array.isArray(list)) clientesMap = map;
+}
+
+function htmlIdsCliente(r) {
+  return [
+    `CUIL <b>${esc(r.cuil || "—")}</b>`,
+    `CUIT/DNI <b>${esc(r.cuitDni || "—")}</b>`,
+    `CUIL pago <b>${esc(resumenCuils(r.cuilPago))}</b>`
+  ].join(" · ");
 }
 
 function aplicarClientes() {
   rows.forEach((r) => {
     const c = clientesMap.get(r.idCliente);
     if (!c) return;
-    if (c.cuil) r.cuil = c.cuil;
-    if (c.cuitDni) r.cuitDni = c.cuitDni;
-    if (c.cuilPago) r.cuilPago = c.cuilPago;
+    r.cuil = c.cuil;
+    r.cuitDni = c.cuitDni;
+    r.cuilPago = c.cuilPago;
   });
+}
+
+// Actualiza en el DOM solo los datos del cliente de una fila (CUIT/CUIL),
+// sin volver a renderizar la lista ni perder scroll/foco/estado de la revisión.
+function actualizarClienteEnFila(r) {
+  const c = clientesMap.get(r.idCliente);
+  if (!c) return;
+  const cambio = r.cuil !== c.cuil || r.cuitDni !== c.cuitDni || r.cuilPago !== c.cuilPago;
+  if (!cambio) return;
+
+  r.cuil = c.cuil;
+  r.cuitDni = c.cuitDni;
+  r.cuilPago = c.cuilPago;
+
+  const card = [...document.querySelectorAll(".t-card")].find((el) => el.dataset.cardId === r.id);
+  if (!card) return;
+
+  const idsEl = card.querySelector(".t-ids");
+  if (idsEl) idsEl.innerHTML = htmlIdsCliente(r);
+
+  const setField = (name, text, title) => {
+    const el = card.querySelector(`[data-cli-field="${name}"]`);
+    if (!el) return;
+    el.textContent = text;
+    if (title !== undefined) el.title = title;
+  };
+  setField("cuil", r.cuil || "—");
+  setField("cuitDni", r.cuitDni || "—");
+  setField("cuilPago", detalleCuils(r.cuilPago), r.cuilPago || "");
+
+  const inp = card.querySelector("[data-cuit-inline]");
+  if (inp) {
+    inp.placeholder = placeholderCuit(r.idCliente);
+    inp.title = ayudaCuitCliente(r);
+  }
 }
 
 async function cargarClientes() {
   try {
-    const cache = JSON.parse(localStorage.getItem("vm_clientes_data") || "null");
+    const cache = VMClientesSync.leerCacheLocal();
     if (Array.isArray(cache) && cache.length) indexarClientes(cache);
   } catch (e) { /* caché corrupta: se ignora */ }
 
-  // La copia local se usa al instante; la red se refresca en segundo plano.
+  // La copia local se usa al instante. La red se consulta una vez al abrir
+  // (o al tocar ACTUALIZAR): si no hubo cambios cuesta 1 lectura y, si hubo,
+  // se actualizan solo los CUIT/CUIL de las filas afectadas sin re-renderizar.
   clientesTarea = (async () => {
     try {
-      const snap = await getDocs(collection(db, "clientes"));
-      const list = snap.docs.map((d) => ({ id_cliente: d.id, ...d.data() }));
-      indexarClientes(list);
-      if (rows.length) {
-        aplicarClientes();
-        render();
-      }
+      const res = await VMClientesSync.sincronizar(
+        { db, collection, query, where, orderBy, getDocs, doc, getDoc, Timestamp },
+        { schema: "clientes_v1" }
+      );
+      indexarClientes(res.clientes);
+      if (!rows.length) return;
+
+      const idsCambiados = new Set(
+        (res.modo === "completo" ? res.clientes : res.cambiosLista)
+          .map((c) => String(c.id_cliente || c.id))
+      );
+      (res.eliminados || []).forEach((id) => idsCambiados.add(String(id)));
+      rows.forEach((r) => {
+        if (idsCambiados.has(String(r.idCliente))) actualizarClienteEnFila(r);
+      });
     } catch (e) {
       console.warn("No se pudo actualizar la base de clientes:", e);
     }
@@ -1084,11 +1138,7 @@ function renderList(list) {
 
       const note = r.nota ? `<div class="note">📝 ${esc(r.nota)}</div>` : "";
 
-      const ids = [
-        `CUIL <b>${esc(r.cuil || "—")}</b>`,
-        `CUIT/DNI <b>${esc(r.cuitDni || "—")}</b>`,
-        `CUIL pago <b>${esc(resumenCuils(r.cuilPago))}</b>`
-      ].join(" · ");
+      const ids = htmlIdsCliente(r);
 
       const actions = pending
         ? `<div class="actions">
@@ -1143,9 +1193,9 @@ function renderList(list) {
             <div><span>Fecha / hora</span><b>${esc(r.fechaCorta)} ${esc(r.hora || "")}</b></div>
             <div><span>Tipo</span><b>${esc(r.tipo || "VENTA")}</b></div>
             <div><span>Arqueo</span><b>${esc(r.arqueoId || "S/D")}</b></div>
-            <div><span>CUIL</span><b>${esc(r.cuil || "—")}</b></div>
-            <div><span>CUIT / DNI</span><b>${esc(r.cuitDni || "—")}</b></div>
-            <div class="wide"><span>CUIL pago</span><b class="wrap" title="${esc(r.cuilPago || "")}">${esc(detalleCuils(r.cuilPago))}</b></div>
+            <div><span>CUIL</span><b data-cli-field="cuil">${esc(r.cuil || "—")}</b></div>
+            <div><span>CUIT / DNI</span><b data-cli-field="cuitDni">${esc(r.cuitDni || "—")}</b></div>
+            <div class="wide"><span>CUIL pago</span><b class="wrap" data-cli-field="cuilPago" title="${esc(r.cuilPago || "")}">${esc(detalleCuils(r.cuilPago))}</b></div>
             <div><span>Efectivo</span><b>$ ${fmtMoney(r.montoE)}</b></div>
             <div><span>Transferencia</span><b>$ ${fmtMoney(r.montoTActual)}</b></div>
             <div><span>Total</span><b>$ ${fmtMoney(r.montoTotal)}</b></div>
@@ -1390,6 +1440,8 @@ function escribirAprobacion(tx, data, detalles, nota, now, opciones = {}) {
   }, { merge: true });
 
   // Actualización de la ficha del cliente (titular o terceros), solo si hubo cambios.
+  // El cambio se propaga por updatedAt (sincronización incremental); ya no se
+  // incrementa version_datos, que queda solo como forzador manual de recarga.
   if (opciones.escribirCliente !== false && data.cliUpdates && data.cliRef) {
     tx.update(data.cliRef, {
       ...data.cliUpdates,
@@ -1397,12 +1449,6 @@ function escribirAprobacion(tx, data, detalles, nota, now, opciones = {}) {
       actualizadoPor: usuarioActivo,
       actualizadoTs: ts
     });
-    // Avisa a las demás pantallas que la base de clientes cambió.
-    tx.set(doc(db, "seguridad", "pin"), {
-      version_datos: increment(1),
-      actualizadoPor: usuarioActivo,
-      actualizadoTs: ts
-    }, { merge: true });
   }
 
   const movUpdate = {
@@ -1500,7 +1546,6 @@ async function aprobarLote(ids, notas = null, opciones = {}) {
       });
     }
 
-    let huboCambiosCliente = false;
     for (const [, entry] of clientesFinal) {
       if (!Object.keys(entry.updates).length) continue;
       tx.update(entry.ref, {
@@ -1509,14 +1554,6 @@ async function aprobarLote(ids, notas = null, opciones = {}) {
         actualizadoPor: usuarioActivo,
         actualizadoTs: now
       });
-      huboCambiosCliente = true;
-    }
-    if (huboCambiosCliente) {
-      tx.set(doc(db, "seguridad", "pin"), {
-        version_datos: increment(1),
-        actualizadoPor: usuarioActivo,
-        actualizadoTs: now
-      }, { merge: true });
     }
 
     resultados = [...clientesFinal.entries()]
@@ -2025,7 +2062,11 @@ function wireUI() {
     };
   });
 
-  $("btnLoad").onclick = () => cargar();
+  $("btnLoad").onclick = async () => {
+    await cargarClientes();
+    if (clientesTarea) await clientesTarea;
+    await cargar();
+  };
   $("search").addEventListener("input", () => {
     syncSearchClear();
     render();

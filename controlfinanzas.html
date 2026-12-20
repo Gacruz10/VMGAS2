@@ -393,6 +393,7 @@
   <div id="modal">
     <div class="modal-content">
       <h3 id="modal-title" style="color:var(--accent); text-align:center; margin:0 0 15px 0; font-size:16px;">Nuevo Registro</h3>
+      <div id="edit-note" class="arqueo-warning" style="display:none; text-align:left;"></div>
       <form id="expenseForm">
         <input type="hidden" id="edit-id"> 
         <input type="hidden" id="orig-amount">
@@ -418,6 +419,7 @@
         <!-- PANEL MULTIPAGO -->
         <div id="multipago-container">
             <label style="color:var(--text-sec); font-size:11px; display:block; text-align:left; margin-bottom:5px;">Medios de Pago</label>
+            <div id="pagos-edit-hint" style="display:none; color:var(--accent-edit); font-size:10px; margin:-2px 0 6px; text-align:left;">✏️ Si cambiás los medios de pago se pedirá PIN maestro.</div>
             <div class="pay-panel">
                 <div class="pay-row" style="margin-bottom:12px;">
                     <span style="font-size:11px; font-weight:bold; width:80px;">💵 Efectivo</span>
@@ -438,6 +440,14 @@
         <label style="color:var(--text-sec); font-size:11px; display:block; text-align:left;">Monto Total ($)</label>
         <input type="number" step="0.01" class="form-control" id="monto" placeholder="0.00" required oninput="window.checkDiff()">
         <div id="audit-msg" class="audit-diff"></div>
+
+        <details id="adv-area" style="display:none; margin:12px 0 4px; text-align:left; border:1px solid var(--glass-border); border-radius:8px; padding:8px 10px;">
+            <summary style="cursor:pointer; color:var(--accent); font-size:10px; font-weight:800; letter-spacing:.04em;">🔑 CAMPOS INTERNOS · SOLO PIN MAESTRO</summary>
+            <div style="color:var(--text-sec); font-size:10px; line-height:1.45; margin:8px 0 6px;">
+                Campos del documento que no están en el formulario (origen, referencia, idCierre, arqueoEfectivoConvertido, etc.). Se pueden corregir, agregar o quitar. Si cambiás algo acá o en los medios de pago, se pedirá el PIN maestro.
+            </div>
+            <textarea id="adv-json" spellcheck="false" style="width:100%; min-height:150px; font-family:ui-monospace,Consolas,monospace; font-size:11px; line-height:1.45;" placeholder="{ }"></textarea>
+        </details>
 
         <button type="button" class="btn-save" id="btn-main" onclick="window.handleMainAction()">GUARDAR</button>
         
@@ -485,7 +495,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
     getFirestore, doc, getDoc, getDocs, collection, query, where,
-    writeBatch, runTransaction, serverTimestamp
+    writeBatch, runTransaction, serverTimestamp, Timestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -726,6 +736,7 @@ let currentEditMode = false;
 let deleteRequested = false;
 let currentEditId = '';
 let payIndex = 0;
+let editOriginalBase = ''; // detalle sin el sufijo " | PAGOS: ..." al abrir la edición
 
 let allArqueos = [];
 let arqueosPorCierre = new Map();
@@ -829,17 +840,37 @@ function esAutomatico(raw) {
     return esDeImpuesto(raw) || esDeTransferencia(raw) || esDeCompra(raw) || esDeComision(raw);
 }
 
-function avisoAutomatico(raw) {
-    if (esDeTransferencia(raw)) {
-        return '⛔ Los asientos de transferencias se administran desde Control de Transferencias y no se pueden editar ni eliminar acá.';
+function moduloOrigen(raw) {
+    if (esDeTransferencia(raw)) return 'Control de Transferencias';
+    if (esDeCompra(raw)) return 'Control de Remitos';
+    if (esDeComision(raw)) return 'Control de Comisiones';
+    if (esDeImpuesto(raw)) return 'el impuesto automático (Ley 25413)';
+    return '';
+}
+
+function esAsientoDeArqueo(r) {
+    if (!r) return false;
+    const origen = String(r.origen || '').trim().toUpperCase();
+    return origen.startsWith('ARQUEO') || !!r.arqueoId || /^ARQ-/i.test(String(r.referencia || ''));
+}
+
+// Los asientos automáticos (transferencias, compras, comisiones, impuestos) y
+// los generados por un arqueo también se pueden corregir o eliminar, pero
+// solo con PIN MAESTRO: impactan en otros módulos que no se actualizan acá.
+function requierePinMaestro(r) {
+    return !!(r && (esAutomatico(r.raw) || esAsientoDeArqueo(r)));
+}
+
+function notaOrigenRegistro(r) {
+    if (!r) return '';
+    if (esAsientoDeArqueo(r)) {
+        return '⚠️ Registro generado por un arqueo. Si lo corregís o eliminás acá, el arqueo y su conciliación no se actualizan automáticamente.';
     }
-    if (esDeCompra(raw)) {
-        return '⛔ Los asientos de compras se administran desde Control de Remitos y no se pueden editar ni eliminar acá.';
-    }
-    if (esDeComision(raw)) {
-        return '⛔ Los pagos de comisiones se administran desde Control de Comisiones y no se pueden editar ni eliminar acá.';
-    }
-    return '⛔ Los registros de impuesto son automáticos y no se pueden editar ni eliminar.';
+    if (esDeTransferencia(r.raw)) return '⚠️ Asiento automático de Control de Transferencias. Editarlo o eliminarlo acá no modifica la transferencia original.';
+    if (esDeCompra(r.raw)) return '⚠️ Asiento automático de Control de Remitos. Editarlo o eliminarlo acá no modifica la compra original.';
+    if (esDeComision(r.raw)) return '⚠️ Pago automático de Control de Comisiones. Editarlo o eliminarlo acá no modifica el pago original.';
+    if (esDeImpuesto(r.raw)) return '⚠️ Impuesto automático (Ley 25413, 0,6%). Editarlo o eliminarlo acá no recalcula el impuesto del registro original.';
+    return '';
 }
 
 function normalizarDoc(id, d) {
@@ -1570,24 +1601,31 @@ function finanzasDetalleHtml(g) {
         ? `<div class="arqueo-modal-label">Gastos registrados en Finanzas</div>
             <div style="overflow-x:auto">
             <table class="arqueo-detail-days"><thead><tr>
-                <th>Rubro / Subrubro</th><th>Detalle</th><th class="num">Monto</th>
+                <th>Rubro / Subrubro</th><th>Detalle</th><th class="num">Monto</th><th></th>
             </tr></thead><tbody>
             ${gastos.map(r => `<tr>
                 <td>${esc(r.rubro || '—')}<div class="arqueo-meta">${esc(r.subrubro || '—')}</div></td>
                 <td>${esc(r.detalle || '—')}</td>
                 <td class="num val-neg">- $ ${fmtMoney(Math.abs(num(r.monto)))}</td>
+                <td class="num"><button type="button" class="btn-micro" data-edit-fin="${escAttr(r.id)}" title="Editar este gasto en Finanzas (pide PIN maestro)">✏️ Editar</button></td>
             </tr>`).join('')}
             </tbody></table></div>`
         : '';
 
+    const btnEditar = (id) => `<button type="button" class="btn-micro" data-edit-fin="${escAttr(id)}" title="Editar este registro en Finanzas (pide PIN maestro)">✏️ Editar en Finanzas</button>`;
+
     return `<div class="arqueo-detail-obs" style="border-left-color:var(--success-light);">
-        <b>Registro en finanzas</b> ${statusArqueoHtml(g.estado)}<br>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span><b>Registro en finanzas</b> ${statusArqueoHtml(g.estado)}</span>
+            ${ingreso ? btnEditar(ingreso.id) : ''}
+        </div>
         Ingreso bruto: <b>$ ${fmtMoney(g.finIngreso)}</b> · Gastos: <b class="val-neg">$ ${fmtMoney(g.finGastos)}</b> · Diferencia: <b>${fmtSigned(g.finDiferencia)}</b> · Neto: <b>$ ${fmtMoney(g.finNeto)}</b><br>
         ${g.finEfectivoConvertido > 0.01 ? `TRANSF/EFECTIVO ya registrado en Finanzas (descontado del ingreso del arqueo): <b>$ ${fmtMoney(g.finEfectivoConvertido)}</b><br>` : ''}
         Fecha: ${esc(fechaVisual(ingreso?.fecha || g.fin.fecha))} · Usuario: ${esc(ingreso?.raw?.usuario ?? ingreso?.raw?.USUARIO ?? '—')}
         ${detalle ? `<div style="margin-top:6px; color:var(--text-sec);">${esc(detalle)}</div>` : ''}
         ${gastosRows}
-        ${diferencia ? `<div class="arqueo-detail-obs" style="margin-top:8px; border-left-color:var(--accent-edit);"><b>Diferencia de caja:</b><br>${esc(diferencia.detalle || '—')}</div>` : ''}
+        ${diferencia ? `<div class="arqueo-detail-obs" style="margin-top:8px; border-left-color:var(--accent-edit);"><b>Diferencia de caja:</b> ${btnEditar(diferencia.id)}<br>${esc(diferencia.detalle || '—')}</div>` : ''}
+        <div class="arqueo-meta" style="margin-top:8px;">Los registros de Finanzas se pueden corregir o eliminar con el PIN maestro; el documento del arqueo no se modifica desde acá.</div>
     </div>`;
 }
 
@@ -1679,6 +1717,14 @@ window.openArqueoModal = function (idCierre) {
     $('arqueo-modal-title').textContent = g.esSinDetalle ? 'Registro sin detalle de arqueo' : 'Detalle del Arqueo';
     $('arqueo-modal-sub').textContent = detalle.sub;
     $('arqueo-modal-body').innerHTML = detalle.body;
+    $('arqueo-modal-body').querySelectorAll('button[data-edit-fin]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const finId = btn.dataset.editFin;
+            window.closeArqueoModal();
+            window.openModal('edit', finId);
+        });
+    });
     $('arqueoModal').style.display = 'flex';
 };
 
@@ -1905,6 +1951,8 @@ window.openModal = function (mode, id) {
     pinArea.style.display = 'none';
     $('auth-pin').value = '';
     $('audit-msg').style.display = 'none';
+    $('edit-note').style.display = 'none';
+    $('edit-note').textContent = '';
     btnMain.style.display = 'block';
     btnMain.disabled = false;
     btnDel.style.display = 'none';
@@ -1927,7 +1975,12 @@ window.openModal = function (mode, id) {
         window.addPayRow('trans');
         window.setTipo('EGRESO');
 
+        editOriginalBase = '';
         $('multipago-container').style.display = 'block';
+        $('pagos-edit-hint').style.display = 'none';
+        $('adv-area').style.display = 'none';
+        $('adv-area').removeAttribute('open');
+        $('adv-json').value = '';
         $('monto').readOnly = true;
         $('modal-title').textContent = 'Nuevo Registro';
         btnMain.textContent = 'GUARDAR';
@@ -1939,16 +1992,9 @@ window.openModal = function (mode, id) {
             return;
         }
 
-        if (esAutomatico(r.raw)) {
-            currentEditMode = false;
-            currentEditId = '';
-            $('edit-id').value = '';
-            $('orig-amount').value = '';
-            document.body.classList.remove('edit-mode');
-            showToast(avisoAutomatico(r.raw), 'error', 6000);
-            return;
-        }
-
+        // Cualquier asiento de confinanzas se puede corregir o eliminar.
+        // Los automáticos y los de arqueo quedan protegidos con PIN MAESTRO.
+        const requiereMaestro = requierePinMaestro(r);
         document.body.classList.add('edit-mode');
         $('edit-id').value = r.id;
         $('orig-amount').value = r.monto;
@@ -1956,19 +2002,36 @@ window.openModal = function (mode, id) {
         $('input_l1').value = r.rubro;
         window.updateDatalistL2();
         $('input_l2').value = r.subrubro;
-        $('l3').value = r.detalle;
+
+        // El sufijo " | PAGOS: ..." (si existe) se reconstruye al guardar según
+        // los medios de pago; en el campo Detalle se muestra solo la descripción.
+        const fullDetalle = String(r.detalle || '');
+        const idxPagos = fullDetalle.indexOf(' | PAGOS: ');
+        editOriginalBase = idxPagos >= 0 ? fullDetalle.slice(0, idxPagos) : fullDetalle;
+        $('l3').value = editOriginalBase;
+
         $('monto').value = Math.abs(r.monto).toFixed(2);
         window.setTipo(r.tipo);
 
-        $('multipago-container').style.display = 'none';
+        // Medios de pago y campos internos también editables en registros
+        // existentes; si se modifican, el guardado exige PIN maestro.
+        $('multipago-container').style.display = 'block';
+        $('pagos-edit-hint').style.display = 'block';
+        cargarPagosEnFormulario(pagosDeRaw(r.raw));
+        $('adv-area').style.display = 'block';
+        $('adv-area').removeAttribute('open');
+        $('adv-json').value = jsonInternos(r.raw);
+
         $('monto').readOnly = false;
         btnDel.style.display = 'block';
-        btnMain.textContent = 'SOLICITAR CAMBIO 🔒';
-        $('modal-title').textContent = `Modificar Registro #${String(r.id).slice(0, 4).toUpperCase()}`;
+        btnMain.textContent = requiereMaestro ? 'SOLICITAR CAMBIO 🔑' : 'SOLICITAR CAMBIO 🔒';
+        $('modal-title').textContent = `Modificar Registro #${String(r.id).slice(0, 4).toUpperCase()}${requiereMaestro ? ' · requiere PIN maestro' : ''}`;
         if (box) box.style.borderColor = 'var(--accent-edit)';
 
-        if (esDeArqueo(r.raw)) {
-            showToast('⚠️ Registro generado por un arqueo. Si lo modificás, el arqueo no se actualiza.', 'info', 6000);
+        const nota = notaOrigenRegistro(r);
+        if (nota) {
+            $('edit-note').textContent = nota;
+            $('edit-note').style.display = 'block';
         }
     }
 
@@ -1983,10 +2046,12 @@ window.handleMainAction = function () {
     }
 
     deleteRequested = false;
+    const r = allRows.find(x => x.id === currentEditId);
+    const maestro = requiereMaestroParaEdicion(r);
     $('pin-area').style.display = 'block';
     $('btn-main').style.display = 'none';
     $('btn-del').style.display = 'none';
-    document.querySelector('#pin-area label').textContent = '🔒 PIN DE AUTORIZACIÓN';
+    document.querySelector('#pin-area label').textContent = maestro ? '🔑 PIN MAESTRO (obligatorio)' : '🔒 PIN DE AUTORIZACIÓN';
     document.querySelector('#pin-area button').textContent = 'CONFIRMAR CAMBIO';
     document.querySelector('#pin-area button').style.background = 'var(--accent-edit)';
     $('auth-pin').value = '';
@@ -1995,19 +2060,23 @@ window.handleMainAction = function () {
 
 window.reqDelete = function () {
     const r = allRows.find(x => x.id === currentEditId);
-    if (r && esAutomatico(r.raw)) {
-        showToast(avisoAutomatico(r.raw), 'error', 6000);
+    if (!r) {
+        showToast('No se encontró el registro.', 'error');
         return;
     }
-    if (r && esDeArqueo(r.raw)) {
-        if (!confirm('Este registro fue generado por un arqueo. Si lo eliminás, el arqueo quedará sin su ingreso en finanzas. ¿Continuar?')) return;
+    if (esAsientoDeArqueo(r)) {
+        if (!confirm('Este registro fue generado por un arqueo. Si lo eliminás, el arqueo y su conciliación cambiarán. ¿Continuar?')) return;
+    } else if (esAutomatico(r.raw)) {
+        const modulo = moduloOrigen(r.raw) || 'el módulo de origen';
+        if (!confirm(`Este asiento proviene de ${modulo}. Si lo eliminás acá, ese módulo no se actualiza. ¿Continuar?`)) return;
     }
 
     deleteRequested = true;
+    const maestro = requierePinMaestro(r);
     $('pin-area').style.display = 'block';
     $('btn-main').style.display = 'none';
     $('btn-del').style.display = 'none';
-    document.querySelector('#pin-area label').textContent = '🔒 PIN PARA ELIMINAR';
+    document.querySelector('#pin-area label').textContent = maestro ? '🔑 PIN MAESTRO PARA ELIMINAR' : '🔒 PIN PARA ELIMINAR';
     document.querySelector('#pin-area button').textContent = 'CONFIRMAR BORRADO';
     document.querySelector('#pin-area button').style.background = 'var(--danger)';
     $('auth-pin').value = '';
@@ -2055,6 +2124,198 @@ function detalleConPagos(base, pagos) {
     }
 
     return partes.length ? `${base} | PAGOS: ${partes.join(' | ')}` : base;
+}
+
+// ---------------- Medios de pago y campos internos (edición con PIN maestro) ----------------
+// Campos que se editan con el formulario principal; el resto del documento
+// (origen, referencia, idCierre, arqueo*, etc.) se edita en "Campos internos".
+const CAMPOS_FORMULARIO = new Set([
+    'fecha', 'rubro', 'subrubro', 'detalle', 'monto', 'tipo', 'pagos',
+    'usuario', 'editadoPor', 'editadoTs', 'timestamp', 'timestampMs'
+]);
+
+function pagosDeRaw(raw) {
+    const p = (raw && (raw.pagos ?? raw.PAGOS)) || null;
+    if (!p || typeof p !== 'object') return { efectivo: 0, depositos: [], transferencias: [] };
+    const normLista = (arr) => (Array.isArray(arr) ? arr : [])
+        .map(x => ({ monto: round2(num(x && (x.monto ?? x.MONTO))), ref: String((x && (x.ref ?? x.REF)) ?? '').trim() }))
+        .filter(x => x.monto > 0);
+    return {
+        efectivo: round2(num(p.efectivo ?? p.EFECTIVO ?? 0)),
+        depositos: normLista(p.depositos ?? p.DEPOSITOS),
+        transferencias: normLista(p.transferencias ?? p.TRANSFERENCIAS)
+    };
+}
+
+function cargarPagosEnFormulario(pagos) {
+    const p = pagos || { efectivo: 0, depositos: [], transferencias: [] };
+    $('pay-efvo').value = p.efectivo > 0 ? p.efectivo.toFixed(2) : '';
+    $('list-depo').innerHTML = '';
+    $('list-trans').innerHTML = '';
+    const fila = (tipo, datos) => {
+        window.addPayRow(tipo);
+        if (!datos) return;
+        const cont = $(`list-${tipo}`);
+        const row = cont.lastElementChild;
+        if (!row) return;
+        row.querySelector(`.pay-val-${tipo}`).value = datos.monto > 0 ? datos.monto.toFixed(2) : '';
+        row.querySelector(`.pay-ref-${tipo}`).value = datos.ref || '';
+    };
+    (p.depositos.length ? p.depositos : [null]).forEach(d => fila('depo', d));
+    (p.transferencias.length ? p.transferencias : [null]).forEach(t => fila('trans', t));
+}
+
+function leerPagosEdicion(tipo) {
+    const out = [];
+    document.querySelectorAll(`#list-${tipo} .pay-row`).forEach(row => {
+        const m = round2(num(row.querySelector(`.pay-val-${tipo}`)?.value));
+        if (m > 0) {
+            out.push({
+                monto: m,
+                ref: String(row.querySelector(`.pay-ref-${tipo}`)?.value || '').trim() || 'S/N'
+            });
+        }
+    });
+    return out;
+}
+
+function pagosDelFormulario() {
+    return {
+        efectivo: round2(num($('pay-efvo').value)),
+        depositos: leerPagosEdicion('depo'),
+        transferencias: leerPagosEdicion('trans')
+    };
+}
+
+function pagosEquivalentes(a, b) {
+    const norm = (p) => ({
+        efectivo: round2(num(p && p.efectivo)),
+        depositos: ((p && p.depositos) || [])
+            .map(d => ({ monto: round2(num(d && d.monto)), ref: String((d && d.ref) || '').trim() || 'S/N' }))
+            .filter(d => d.monto > 0),
+        transferencias: ((p && p.transferencias) || [])
+            .map(t => ({ monto: round2(num(t && t.monto)), ref: String((t && t.ref) || '').trim() || 'S/N' }))
+            .filter(t => t.monto > 0)
+    });
+    return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+
+function iguales(a, b) {
+    if (a === b) return true;
+    if (typeof a === 'number' && typeof b === 'number') return (Number.isNaN(a) && Number.isNaN(b)) || a === b;
+    if (a === null || b === null || a === undefined || b === undefined) return false;
+    if (typeof a !== 'object' || typeof b !== 'object') return false;
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (const k of ka) {
+        if (!Object.prototype.hasOwnProperty.call(b, k) || !iguales(a[k], b[k])) return false;
+    }
+    return true;
+}
+
+// Convierte recursivamente el documento a algo JSON-seguro (Timestamps -> __timestamp).
+function aJsonSeguro(valor) {
+    if (valor === null || valor === undefined) return valor;
+    if (Array.isArray(valor)) return valor.map(aJsonSeguro);
+    if (typeof valor === 'object') {
+        if (typeof valor.toDate === 'function' && typeof valor.seconds === 'number') {
+            return { __timestamp: { seconds: valor.seconds, nanoseconds: Number(valor.nanoseconds) || 0 } };
+        }
+        if (valor instanceof Date) return { __date: valor.toISOString() };
+        const out = {};
+        Object.keys(valor).forEach(k => { out[k] = aJsonSeguro(valor[k]); });
+        return out;
+    }
+    return valor;
+}
+
+function restaurarEspeciales(valor) {
+    if (valor === null || valor === undefined) return valor;
+    if (Array.isArray(valor)) return valor.map(restaurarEspeciales);
+    if (typeof valor === 'object') {
+        if (valor.__timestamp && typeof valor.__timestamp === 'object' && Number.isFinite(Number(valor.__timestamp.seconds))) {
+            return new Timestamp(Number(valor.__timestamp.seconds), Number(valor.__timestamp.nanoseconds) || 0);
+        }
+        if (typeof valor.__date === 'string' && Object.keys(valor).length === 1) {
+            const d = new Date(valor.__date);
+            if (!Number.isNaN(d.getTime())) return d;
+        }
+        const out = {};
+        Object.keys(valor).forEach(k => { out[k] = restaurarEspeciales(valor[k]); });
+        return out;
+    }
+    return valor;
+}
+
+function internosDeRaw(raw) {
+    const out = {};
+    Object.keys(raw || {}).forEach(k => {
+        if (!CAMPOS_FORMULARIO.has(k)) out[k] = raw[k];
+    });
+    return out;
+}
+
+function jsonInternos(raw) {
+    try { return JSON.stringify(aJsonSeguro(internosDeRaw(raw)), null, 2); }
+    catch (e) { return '{}'; }
+}
+
+function parsearInternos(texto) {
+    let obj;
+    try {
+        obj = JSON.parse(String(texto || '').trim() || '{}');
+    } catch (e) {
+        throw new Error('JSON inválido en campos internos: ' + e.message);
+    }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+        throw new Error('Los campos internos deben ser un objeto JSON { ... }.');
+    }
+    const reservados = Object.keys(obj).filter(k => CAMPOS_FORMULARIO.has(k));
+    if (reservados.length) {
+        throw new Error('Estos campos se editan en el formulario principal, no en Campos internos: ' + reservados.join(', ') + '.');
+    }
+    return restaurarEspeciales(obj);
+}
+
+function analizarAvanzados(r) {
+    const res = {
+        error: '', pagosForm: null, pagosChanged: false,
+        updatesInternos: {}, borrarInternos: [], internosChanged: false
+    };
+    if (!r) { res.error = 'No se encontró el registro.'; return res; }
+
+    try {
+        res.pagosForm = pagosDelFormulario();
+        res.pagosChanged = !pagosEquivalentes(res.pagosForm, pagosDeRaw(r.raw));
+    } catch (e) {
+        res.pagosChanged = true;
+    }
+
+    try {
+        const nuevo = parsearInternos($('adv-json').value);
+        const orig = internosDeRaw(r.raw);
+        Object.keys(nuevo).forEach(k => {
+            if (!Object.prototype.hasOwnProperty.call(orig, k) || !iguales(nuevo[k], orig[k])) {
+                res.updatesInternos[k] = nuevo[k];
+            }
+        });
+        Object.keys(orig).forEach(k => {
+            if (!Object.prototype.hasOwnProperty.call(nuevo, k)) res.borrarInternos.push(k);
+        });
+        res.internosChanged = Object.keys(res.updatesInternos).length > 0 || res.borrarInternos.length > 0;
+    } catch (e) {
+        res.error = e.message || String(e);
+        res.internosChanged = true;
+    }
+    return res;
+}
+
+function requiereMaestroParaEdicion(r) {
+    if (!r) return false;
+    if (requierePinMaestro(r)) return true;
+    const av = analizarAvanzados(r);
+    return av.pagosChanged || av.internosChanged;
 }
 
 function agregarCategoriaCatalogo(map, rubro, subrubro) {
@@ -2232,9 +2493,7 @@ window.confirmEdit = async function () {
 
     const r = allRows.find(x => x.id === currentEditId);
     if (!r) return showToast('No se encontró el registro.', 'error');
-    if (esAutomatico(r.raw)) {
-        return showToast(avisoAutomatico(r.raw), 'error', 6000);
-    }
+    let maestroRequerido = requierePinMaestro(r);
 
     let fecha = r.fecha;
     let rubro = r.rubro;
@@ -2242,20 +2501,35 @@ window.confirmEdit = async function () {
     let detalle = r.detalle;
     let monto = Math.abs(r.monto);
     let tipo = r.tipo;
+    let av = null;
 
     if (!deleteRequested) {
         fecha = $('modal-fecha').value;
         rubro = $('input_l1').value.trim();
         subrubro = $('input_l2').value.trim();
-        detalle = $('l3').value.trim();
+        const detalleBase = $('l3').value.trim();
         monto = num($('monto').value);
         tipo = $('modal-tipo').value;
 
         if (!fecha) return showToast('Ingresá la fecha.', 'error');
         if (!rubro) return showToast('Ingresá el rubro.', 'error');
         if (!subrubro) return showToast('Ingresá el sub-rubro.', 'error');
-        if (!detalle) return showToast('Ingresá el detalle.', 'error');
+        if (!detalleBase) return showToast('Ingresá el detalle.', 'error');
         if (monto <= 0) return showToast('El monto debe ser mayor a cero.', 'error');
+
+        av = analizarAvanzados(r);
+        if (av.error) return showToast(av.error, 'error', 6500);
+
+        // Si se tocan medios de pago o campos internos, se exige PIN maestro.
+        if (av.pagosChanged || av.internosChanged) maestroRequerido = true;
+
+        // El detalle guardado incluye " | PAGOS: ..." cuando hay medios de pago.
+        // Se reconstruye solo si cambió la descripción o los medios de pago.
+        if (av.pagosChanged || detalleBase !== editOriginalBase) {
+            detalle = detalleConPagos(detalleBase, av.pagosForm);
+        } else {
+            detalle = r.detalle;
+        }
     }
 
     const btn = document.querySelector('#pin-area button');
@@ -2284,11 +2558,15 @@ window.confirmEdit = async function () {
 
             let tipoUsado = '';
 
-            if (dinamico && p === dinamico) {
+            // El PIN maestro autoriza cualquier asiento (manual, automático o
+            // de arqueo). El PIN dinámico solo sirve para asientos manuales.
+            if (maestro && p === maestro) {
+                tipoUsado = 'MAESTRO';
+            } else if (!maestroRequerido && dinamico && p === dinamico) {
                 tipoUsado = 'DINAMICO';
                 tx.update(pinRef, { dinamico: nuevoPin() });
-            } else if (maestro && p === maestro) {
-                tipoUsado = 'MAESTRO';
+            } else if (maestroRequerido) {
+                throw new Error('PIN inválido. Esta corrección requiere PIN MAESTRO (registro automático o de arqueo, o cambios en medios de pago / campos internos).');
             } else {
                 throw new Error('PIN inválido o ya utilizado.');
             }
@@ -2337,6 +2615,21 @@ window.confirmEdit = async function () {
                     timestampMs: Date.now()
                 };
 
+                // Medios de pago corregidos (se conservan claves extra si existían).
+                if (av && av.pagosChanged) {
+                    const pagosOrig = r.raw && (r.raw.pagos ?? r.raw.PAGOS);
+                    despues.pagos = {
+                        ...(pagosOrig && typeof pagosOrig === 'object' && !Array.isArray(pagosOrig) ? pagosOrig : {}),
+                        ...av.pagosForm
+                    };
+                }
+
+                // Campos internos: altas/cambios y campos quitados del JSON.
+                if (av) {
+                    Object.assign(despues, av.updatesInternos);
+                    av.borrarInternos.forEach(k => { despues[k] = deleteField(); });
+                }
+
                 tx.update(ref, despues);
 
                 // Si cambia la fecha del registro principal, los impuestos
@@ -2359,7 +2652,14 @@ window.confirmEdit = async function () {
                         monto: round2(monto),
                         tipo,
                         editadoPor: usuarioActivo,
-                        editadoMs: Date.now()
+                        editadoMs: Date.now(),
+                        ...(av && av.pagosChanged ? { pagos: av.pagosForm } : {}),
+                        ...(av && av.internosChanged ? {
+                            camposInternos: {
+                                actualizados: Object.keys(av.updatesInternos),
+                                eliminados: av.borrarInternos
+                            }
+                        } : {})
                     },
                     impuestosActualizados: fecha !== r.fecha ? impuestosAsociados.map(t => t.id) : [],
                     fecha_hora: serverTimestamp()

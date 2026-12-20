@@ -6,440 +6,403 @@
   <title>VMGAS2 · Navegador Firestore Administrativo</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --bg-gradient1: #1e293b;
-      --bg-gradient2: #0f172a;
+      --bg: #0b1120;
+      --panel: #111b2e;
+      --panel2: #16233a;
       --accent: #ffd700;
-      --accent-hover: #d97706;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --card: rgba(15, 23, 42, 0.8);
-      --border: rgba(255, 255, 255, 0.1);
-      --success: #2dd4bf;
+      --accent2: #f59e0b;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,.12);
+      --ok: #2dd4bf;
       --danger: #f87171;
-      --warning: #f6ad55;
+      --pending: rgba(255,215,0,.12);
     }
-
     * { box-sizing: border-box; }
-
-    html, body { 
-      margin: 0; padding: 0; 
-      height: 100%; 
-      font-family: 'Inter', system-ui, -apple-system, sans-serif; 
-      background: var(--bg);
-      color: var(--text);
-      overflow-x: hidden;
-    }
-
-    /* Fondo degradado múltiple */
+    html, body { margin: 0; min-height: 100%; }
     body {
-      background: 
-        radial-gradient(at 0% 0%, #1e293b 0%, transparent 50%),
-        radial-gradient(at 100% 100%, #0f172a 0%, transparent 50%),
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
+      background:
+        radial-gradient(at 0% 0%, #16233a 0%, transparent 55%),
+        radial-gradient(at 100% 100%, #0f172a 0%, transparent 45%),
         var(--bg);
-      background-attachment: fixed;
+      color: var(--text);
+      font-size: 13px;
+      padding-bottom: 88px;
     }
-
-    /* Header */
     .header {
-      padding: 1rem 1.5rem;
+      padding: 14px 20px;
       border-bottom: 1px solid var(--border);
+      background: rgba(11,17,32,.92);
+      position: sticky; top: 0; z-index: 30;
+      backdrop-filter: blur(10px);
     }
-
-    .header h1 {
-      margin: 0;
-      font-size: 1.2rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+    .header h1 { margin: 0; font-size: 16px; color: var(--accent); }
+    .header .sub { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .wrap { padding: 14px 20px; }
+    .box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
     }
-
-    .header .subtitle {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
-
-    /* Controles */
-    .controls {
-      padding: 1rem 1.5rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .controls h2 {
-      margin: 0 0 0.75rem 0;
-      font-size: 0.85rem;
-      font-weight: 600;
+    .box h2 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      letter-spacing: .12em;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
       color: var(--accent);
     }
-
-    .filter-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 0.5rem;
-      align-items: end;
-      flex-wrap: wrap;
-    }
-
-    .filter-row .group {
+    .dates {
       display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
     }
-
-    .filter-row .group label {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-
-    .filter-row .group input {
-      background: var(--card);
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+    input[type="date"], input[type="text"], select, textarea {
+      background: var(--panel2);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.4rem 0.6rem;
-      font-size: 0.85rem;
-      border-radius: 6px;
-      width: 100%;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-family: inherit;
+      font-size: 12px;
     }
-
-    .filter-row .group input:focus {
+    input[type="date"]:focus, input[type="text"]:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
     }
-
-    /* Checklist de colecciones */
-    .collection-list {
-      padding: 0 1.5rem 1rem;
+    .check-inline { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; padding-bottom: 7px; }
+    .check-inline input { width: 15px; height: 15px; }
+    .btn {
+      background: var(--panel2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      letter-spacing: .04em;
     }
-
-    .collection-list h2 {
-      margin: 0 0 0.5rem 0;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    .checks-grid {
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.primary { background: var(--accent); color: #111827; border-color: var(--accent); }
+    .btn.primary:hover { background: var(--accent2); color: #111827; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn.danger { border-color: rgba(248,113,113,.55); color: #fca5a5; }
+    .btn.danger:hover:not(:disabled) { border-color: var(--danger); color: #fff; background: rgba(248,113,113,.25); }
+    .checks {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 0.5rem;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 6px;
     }
-
     .check-item {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .check-item input {
-      width: 18px;
-      height: 18px;
+      align-items: flex-start;
+      gap: 8px;
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
       cursor: pointer;
     }
-
-    .check-item span {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .check-item input:checked + span {
-      color: var(--accent);
-    }
-
-    /* Panel de pestañas */
-    .tabs-bar {
-      padding: 0 1.5rem 0.5rem;
+    .check-item:hover { border-color: var(--accent); }
+    .check-item input { margin-top: 2px; width: 15px; height: 15px; flex: 0 0 auto; }
+    .check-item .nm { font-size: 12px; font-weight: 600; }
+    .check-item .fd { display: block; color: var(--muted); font-size: 10px; margin-top: 2px; }
+    .custom-row { display: flex; gap: 8px; margin-top: 10px; }
+    .custom-row input { flex: 1; min-width: 180px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
       overflow-x: auto;
-      scrollbar-width: none;
+      padding-bottom: 8px;
+      margin-bottom: 2px;
     }
-
-    .tabs-bar::-webkit-scrollbar { display: none; }
-
-    .tab-btn {
+    .tabs::-webkit-scrollbar { height: 5px; }
+    .tab {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      background: var(--card);
+      gap: 8px;
       border: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      background: var(--panel);
+      color: var(--muted);
+      border-radius: 8px 8px 0 0;
+      padding: 8px 11px;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.2s ease;
     }
-
-    .tab-btn:hover:not(.active) {
-      border-color: var(--accent);
-      color: var(--accent);
+    .tab.active { color: #111827; background: var(--accent); border-color: var(--accent); }
+    .tab .x {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: rgba(0,0,0,.18);
+      font-size: 11px;
+      line-height: 1;
     }
-
-    .tab-btn.active {
-      background: var(--accent);
-      color: var(--bg);
-      border-color: var(--accent);
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
     }
-
-    .tab-btn .close {
-      width: 14px;
-      height: 14px;
-      opacity: 0.5;
-    }
-
-    /* Tabla de datos */
-    .data-panel {
-      padding: 0 1.5rem 1.5rem;
-    }
-
-    .data-panel h2 {
-      margin: 0 0 0.5rem 0;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    .panel-info {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-bottom: 0.75rem;
-    }
-
-    /* Tabla estilo spreadsheet */
-    .spreadsheet {
-      width: 100%;
-      background: var(--card);
+    .panel-head .info { color: var(--muted); font-size: 11px; }
+    .panel-head .warn { color: var(--accent); font-size: 11px; }
+    .panel-head .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .table-wrap {
+      overflow: auto;
+      max-height: calc(100vh - 250px);
       border: 1px solid var(--border);
       border-radius: 8px;
-      overflow: hidden;
-      font-size: 0.7rem;
+      background: var(--panel);
     }
-
-    .spreadsheet thead {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 0;
-      background: var(--bg-gradient1);
+    table.sheet {
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 100%;
+      font-size: 11px;
+    }
+    table.sheet th, table.sheet td {
+      border-right: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
-    }
-
-    .spreadsheet th {
-      padding: 0.4rem 0.3rem;
-      font-weight: 600;
-      color: var(--text);
+      padding: 5px 7px;
+      text-align: left;
       white-space: nowrap;
+      max-width: 240px;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
-    .spreadsheet tbody tr {
-      border-bottom: 1px solid var(--border);
-      background: var(--card);
-      transition: background 0.15s;
-    }
-
-    .spreadsheet tbody tr:hover {
-      background: rgba(255, 255, 255, 0.03);
-    }
-
-    .spreadsheet td {
-      padding: 0.3rem 0.3rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-      transition: background 0.1s;
-    }
-
-    .spreadsheet tbody tr:hover td {
-      background: rgba(255, 255, 255, 0.05);
-    }
-
-    .spreadsheet .empty {
-      padding: 2rem;
-      color: var(--text-muted);
-      text-align: center;
-    }
-
-    /* Tooltip flotante */
-    .tooltip {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 0.75rem 1rem;
-      font-size: 0.75rem;
-      color: var(--text);
-      border-radius: 6px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
-      z-index: 1000;
-      max-width: 300px;
-      display: none;
-    }
-
-    .tooltip .label {
-      display: block;
-      font-weight: 600;
-      margin-bottom 0.3rem;
+    table.sheet th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--panel2);
       color: var(--accent);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
     }
-
-    .tooltip .value {
-      word-break: break-all;
+    table.sheet th.row-num, table.sheet td.row-num {
+      position: sticky; left: 32px; z-index: 5;
+      background: var(--panel2);
+      color: var(--muted);
+      width: 46px; min-width: 46px;
+      text-align: right;
     }
-
-    .tooltip .close {
-      float: right;
-      cursor: pointer;
-      font-size: 0.7rem;
-      color: var(--text-muted);
+    table.sheet th.sel-col, table.sheet td.sel-col {
+      position: sticky; left: 0; z-index: 5;
+      background: var(--panel2);
+      width: 32px; min-width: 32px; max-width: 32px;
+      padding: 4px 6px;
+      text-align: center;
+      overflow: visible;
+      text-overflow: clip;
     }
-
-    /* Botón guardar */
+    table.sheet th.sel-col { z-index: 12; cursor: pointer; }
+    table.sheet th.sel-col input, table.sheet td.sel-col input {
+      width: 15px; height: 15px; margin: 0; cursor: pointer; vertical-align: middle;
+    }
+    table.sheet th.doc-id, table.sheet td.doc-id {
+      position: sticky; left: 78px; z-index: 5;
+      background: var(--panel2);
+      min-width: 150px; max-width: 260px;
+      font-weight: 600;
+    }
+    table.sheet th.row-num { z-index: 12; }
+    table.sheet th.doc-id { z-index: 12; }
+    table.sheet tbody tr:hover td:not(.sel-col):not(.row-num):not(.doc-id) { background: rgba(255,255,255,.025); }
+    table.sheet tbody tr.row-sel-on td:not(.sel-col):not(.row-num):not(.doc-id) { background: rgba(255,215,0,.07); }
+    table.sheet tbody tr.to-delete td { background: rgba(248,113,113,.14); color: #fca5a5; text-decoration: line-through; }
+    table.sheet tbody tr.to-delete td.sel-col,
+    table.sheet tbody tr.to-delete td.row-num,
+    table.sheet tbody tr.to-delete td.doc-id { background: #2a1620; color: #fca5a5; }
+    table.sheet tbody tr.to-delete td.cell { cursor: not-allowed; }
+    table.sheet td.cell { cursor: text; }
+    table.sheet td.cell:hover { background: rgba(255,215,0,.07); }
+    table.sheet td.complex { cursor: copy; color: #a5b4fc; }
+    table.sheet td.complex:hover { background: rgba(165,180,252,.1); }
+    table.sheet td.pending { background: var(--pending); box-shadow: inset 3px 0 0 var(--accent); }
+    table.sheet td input.cell-input {
+      width: 100%; min-width: 80px;
+      background: #07101f;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 3px 5px;
+      font-size: 11px;
+    }
+    table.sheet td input.bool-input { width: 16px; height: 16px; }
+    .empty {
+      padding: 30px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .error { color: var(--danger); }
+    #status {
+      position: fixed;
+      left: 16px; bottom: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 11px;
+      z-index: 60;
+      max-width: 70vw;
+    }
     .save-bar {
       position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg-gradient1);
-      border-top: 1px solid var(--border);
-      padding: 0.75rem 1.5rem;
-      display: flex;
+      left: 0; right: 0; bottom: 0;
+      display: none;
+      align-items: center;
       justify-content: flex-end;
-      gap: 0.5rem;
-      z-index: 50;
+      gap: 10px;
+      padding: 10px 20px;
+      background: rgba(11,17,32,.96);
+      border-top: 1px solid var(--border);
+      z-index: 70;
+      backdrop-filter: blur(10px);
     }
-
-    .save-btn {
-      background: var(--accent);
-      color: var(--bg);
-      border: none;
-      padding: 0.5rem 1.2rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      cursor: pointer;
-      border-radius: 6px;
-      transition: background 0.2s;
+    .save-bar.show { display: flex; }
+    .save-bar .count { color: var(--accent); font-weight: 700; font-size: 12px; margin-right: auto; }
+    #tooltip {
+      position: fixed;
+      display: none;
+      z-index: 1000;
+      max-width: 460px;
+      max-height: 280px;
+      overflow: auto;
+      background: #0a1425;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 12px 30px rgba(0,0,0,.5);
     }
-
-    .save-btn:hover {
-      background: var(--accent-hover);
-    }
-
-    .save-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    /* Modal confirmación borrar */
-    .modal-overlay {
+    #modal {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.7);
-      z-index: 2000;
       display: none;
       align-items: center;
       justify-content: center;
+      background: rgba(0,0,0,.72);
+      z-index: 900;
+      padding: 16px;
     }
-
-    .modal {
-      background: var(--card);
+    #modal.show { display: flex; }
+    .modal-box {
+      width: min(720px, 100%);
+      background: var(--panel);
       border: 1px solid var(--border);
-      padding: 1.5rem;
-      border-radius: 8px;
-      text-align: center;
-      min-width: 300px;
+      border-radius: 10px;
+      padding: 14px;
     }
-
-    .modal .title { margin: 0 0 1rem 0; font-size: 1rem; }
-    .modal .text { color: var(--text-muted); margin-bottom 1rem; font-size: 0.85rem; }
-
-    .modal .btns { display: flex; gap: 0.5rem; justify-content: center; }
-    .modal .btn { padding: 0.4rem 0.8rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.75rem; }
-    .modal .btn-confirm { background: var(--danger); color: white; }
-    .modal .btn-cancel { background: var(--card); color: var(--text); }
-
-    /* Scrollbar personalizado */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--bg); }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+    .modal-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--accent); }
+    .modal-box textarea {
+      width: 100%;
+      min-height: 240px;
+      resize: vertical;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    @media (max-width: 700px) {
+      .wrap { padding: 10px; }
+      .header { padding: 12px; }
+      .dates { gap: 7px; }
+      .tabs { gap: 4px; }
+    }
   </style>
 </head>
 <body>
-  <!-- Tooltip -->
-  <div class="tooltip" id="tooltip">
-    <div class="label" id="tooltip-label"></div>
-    <div class="value" id="tooltip-value"></div>
-    <span class="close" onclick="hideTooltip()">×</span>
-  </div>
-
-  <!-- Header -->
   <header class="header">
     <h1>Navegador Firestore Administrativo VMGAS2</h1>
-    <div class="subtitle">Herramienta de corrección · Sin autenticación · Modo administrador</div>
+    <div class="sub">Herramienta personal de corrección · Sin autenticación · Los cambios y borrados se aplican con el botón inferior</div>
   </header>
 
-  <!-- Controles -->
-  <div class="controls" id="controls">
-    <div class="filter-row" id="filterRow">
-      <!-- Se generan dinámicamente por colección -->
+  <div class="wrap">
+    <div class="box">
+      <h2>Rango de fechas</h2>
+      <div class="dates">
+        <div class="field">
+          <label for="dateFrom">Desde</label>
+          <input type="date" id="dateFrom">
+        </div>
+        <div class="field">
+          <label for="dateTo">Hasta</label>
+          <input type="date" id="dateTo">
+        </div>
+        <label class="check-inline" title="Si lo activás, se leen todos los documentos y se filtran localmente. Es más lento en colecciones grandes.">
+          <input type="checkbox" id="includeNoDate">
+          Incluir documentos sin fecha (más lento)
+        </label>
+        <button class="btn" id="todayBtn" type="button">Hoy</button>
+        <button class="btn primary" id="loadBtn" type="button">Cargar datos</button>
+      </div>
     </div>
-  </div>
 
-  <!-- Seleccionar colecciones -->
-  <div class="collection-list" id="collectionList">
-    <h2>Seleccionar colecciones</h2>
-    <div class="checks-grid" id="checksGrid">
-      <!-- Checkboxes se generan aquí -->
+    <div class="box">
+      <h2>Colecciones</h2>
+      <div class="checks" id="checksGrid"></div>
+      <div class="custom-row">
+        <input type="text" id="customCollection" placeholder="Otra colección (ej.: transferencias_auditoria)">
+        <button class="btn" id="addCustomBtn" type="button">Agregar</button>
+      </div>
     </div>
-  </div>
 
-  <!-- Pestañas -->
-  <div class="tabs-bar" id="tabsBar">
-    <!-- Se generan dinámicamente -->
-  </div>
+    <div class="tabs" id="tabsBar"></div>
 
-  <!-- Paneles de datos -->
-  <div class="data-panel" id="dataPanel">
-    <h2>Datos</h2>
-    <div class="panel-info" id="panelInfo">Selecciona colecciones y fechas para cargar datos</div>
-    <div class="spreadsheet" id="spreadsheet">
-      <table>
-        <thead>
-          <tr class="header-row">
-            <th colspan="100">Ningún documento seleccionado</th>
-          </tr>
-        </thead>
-        <tbody>
-        </tbody>
-      </table>
+    <div id="placeholder" class="box empty">
+      Elegí una o más colecciones y presioná <b>Cargar datos</b>.
     </div>
+
+    <div id="panels"></div>
   </div>
 
-  <!-- Barra guardar -->
-  <div class="save-bar" id="saveBar" style="display: none;">
-    <button class="save-btn" onclick="saveAllChanges()" disabled>Guardar todos los cambios</button>
+  <div id="status">Listo.</div>
+
+  <div class="save-bar" id="saveBar">
+    <span class="count" id="pendingInfo">0 cambios sin guardar</span>
+    <button class="btn" id="discardBtn" type="button">Descartar</button>
+    <button class="btn primary" id="saveBtn" type="button" disabled>Guardar todos los cambios</button>
+  </div>
+
+  <div id="tooltip"></div>
+
+  <div id="modal">
+    <div class="modal-box">
+      <h3 id="modalTitle">Editar dato complejo</h3>
+      <textarea id="modalText" spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel" type="button">Cancelar</button>
+        <button class="btn primary" id="modalSave" type="button">Aplicar cambio</button>
+      </div>
+    </div>
   </div>
 
   <script type="module">
-    // ============================================================
-    // VMGAS2 · Navegador Firestore Administrativo (versión local)
-    // ============================================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import {
+      getFirestore, collection, getDocs, doc, writeBatch, query, where, limit, Timestamp
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-    // Configuración Firebase
     const firebaseConfig = {
       apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
       authDomain: "vmgaslr.firebaseapp.com",
@@ -449,737 +412,963 @@
       appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
     };
 
-    // Inicializar Firebase
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      getDocs,
-      doc,
-      setDoc,
-      writeBatch,
-      query,
-      where,
-      orderBy,
-      getDoc
-    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // ============================================================
-    // ESTADO DE LA APLICACIÓN
-    // ============================================================
+    const MAX_DOCS = 5000;
+    const COMMON_DATE_FIELDS = ["fecha", "FECHA", "creado", "timestampMs", "TIMESTAMP_MS", "fecha_hora", "fechaSalida"];
+
+    const COLLECTIONS = {
+      movimientos:             { label: "movimientos",             dateFields: ["FECHA"] },
+      confinanzas:             { label: "confinanzas",             dateFields: ["fecha"] },
+      arqueos:                 { label: "arqueos",                 dateFields: ["fecha"] },
+      ccarga:                  { label: "ccarga",                  dateFields: ["fechaSalida", "fecha", "timestampMs"] },
+      clientes:                { label: "clientes",                dateFields: [] },
+      usuarios:                { label: "usuarios",                dateFields: [] },
+      tokens:                  { label: "tokens",                  dateFields: ["creado"], queryField: "creado", queryType: "ms" },
+      comisiones:              { label: "comisiones",              dateFields: ["creado", "fechaISO"], queryField: "creado", queryType: "timestamp" },
+      comisiones_pagos:        { label: "comisiones_pagos",        dateFields: ["creado"] },
+      precios:                 { label: "precios",                 dateFields: [] },
+      parametros:              { label: "parametros",              dateFields: [] },
+      alarmas:                 { label: "alarmas",                 dateFields: ["fecha_hora", "creado"], queryField: "fecha_hora", queryType: "timestamp" },
+      auditoria:               { label: "auditoria",               dateFields: ["fecha_hora", "timestamp"], queryField: "fecha_hora", queryType: "timestamp" },
+      historialPin:            { label: "historialPin",            dateFields: ["fecha_hora", "creado"], queryField: "fecha_hora", queryType: "timestamp" },
+      turnos:                  { label: "turnos",                  dateFields: ["timestampAperturaMs", "timestampCierreMs"], queryField: "timestampAperturaMs", queryType: "ms" },
+      transferencias_auditoria:{ label: "transferencias_auditoria",dateFields: ["creado", "timestampMs", "fecha"], queryField: "creado", queryType: "timestamp" },
+      compras_conciliaciones:  { label: "compras_conciliaciones",  dateFields: ["creado", "fechaConciliacion"] },
+      papelera_movimientos:    { label: "papelera_movimientos",    dateFields: ["FECHA", "TIMESTAMP_MS"] },
+      configuracion:           { label: "configuracion",           dateFields: [] },
+      seguridad:               { label: "seguridad",               dateFields: [] },
+      patrimonio:              { label: "patrimonio",              dateFields: [] }
+    };
 
     const state = {
-      selectedCollections: new Set(),       // Set de colecciones seleccionadas
-      selectedDocs: new Map(),              // Map: collectionId -> Set de doc IDs editados
-      originalValues: new Map(),            // Map: collectionId, docId, field -> valor original
-      editedCounts: 0,
-      totalDocs: 0
+      selected: new Set(),
+      active: null,
+      data: new Map(),
+      pending: new Map(),
+      cells: new Map(),
+      modal: null,
+      rowSel: new Map(),          // coll -> Set(docId) seleccionados para borrar
+      pendingDeletes: new Map()   // "coll|docId" -> { coll, docId } marcados para borrar
     };
 
-    // Mapeo de colecciones a sus campos de fecha
-    const collectionDateFields = {
-      movimientos: "FECHA",
-      confinanzas: "fecha",
-      arqueos: "fecha",
-      ccarga: "fechaSalida",
-      usuarios: "creado",
-      tokens: "creado",
-      clientes: "creado",
-      alarmas: "fecha_hora",
-      auditores: "creado",
-      historiales: "creado",
-      comisiones: "creado",
-      comisiones_pagos: "creado",
-      precios: "creado",
-      parametros: "creado"
-    };
+    const $ = (id) => document.getElementById(id);
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
 
-    // Colecciones disponibles con descripción
-    const availableCollections = {
-      movimientos: { name: "movimientos", desc: "Operaciones de campo", dateField: "FECHA (dd/mm/yyyy)" },
-      confinanzas: { name: "confinanzas", desc: "Movimientos financieros", dateField: "fecha (YYYY-MM-DD)" },
-      arqueos: { name: "arqueos", desc: "Cierres de caja", dateField: "fecha (dd/mm/yyyy)" },
-      ccarga: { name: "ccarga", desc: "Viajes y cargas", dateField: "fechaSalida" },
-      usuarios: { name: "usuarios", desc: "Usuarios y permisos", dateField: "creado" },
-      tokens: { name: "tokens", desc: "Sesiones auth", dateField: "creado" },
-      clientes: { name: "clientes", desc: "Maestro de clientes", dateField: "creado" },
-      alarmas: { name: "alarmas", desc: "Alertas del sistema", dateField: "fecha_hora" },
-      auditores: { name: "auditoria", desc: "Trazabilidad", dateField: "creado" },
-      historiales: { name: "historialPin", desc: "Historial de PIN", dateField: "creado" },
-      comisiones: { name: "comisiones", desc: "Comisiones pendientes", dateField: "creado" },
-      comisiones_pagos: { name: "comisiones_pagos", desc: "Liquidaciones de comisiones", dateField: "creado" },
-      precios: { name: "precios", desc: "Lista de precios", dateField: "creado" },
-      parametros: { name: "parametros", desc: "Parámetros y escalas", dateField: "creado" }
-    };
-
-    // ============================================================
-    // INICIALIZACIÓN
-    // ============================================================
-
-    document.addEventListener('DOMContentLoaded', initApp);
-
-    function initApp() {
-      renderCollectionCheckboxes();
-      setupDatePickers();
-      document.getElementById('loadBtn').addEventListener('click', loadSelectedData);
-      document.getElementById('saveBar').style.display = 'none';
+    function todayLocal() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     }
 
-    // ============================================================
-    // RECOLECCIÓN DE CHECKBOXES
-    // ============================================================
+    function cellKey(coll, docId, field) {
+      return `${coll}|${docId}|${field}`;
+    }
 
-    function renderCollectionCheckboxes() {
-      const grid = document.getElementById('checksGrid');
-      grid.innerHTML = '';
+    function docKey(coll, docId) {
+      return `${coll}|${docId}`;
+    }
 
-      for (const [key, info] of Object.entries(availableCollections)) {
-        const label = document.createElement('label');
-        label.className = 'check-item';
+    function isPendingDelete(coll, docId) {
+      return state.pendingDeletes.has(docKey(coll, docId));
+    }
 
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.value = key;
-        input.dataset.collection = key;
-        input.checked = true; // Por defecto todos seleccionados
-        input.addEventListener('change', (e) => {
-          if (e.target.checked) {
-            state.selectedCollections.add(key);
-          } else {
-            state.selectedCollections.delete(key);
-            state.selectedDocs.delete(key);
-            document.getElementById(`tab-${key}`).remove();
-            document.querySelector(`[data-col="${key}"]`).remove();
-          }
-          updateTabsBar();
-          enableSaveButton();
+    function selectedRows(coll) {
+      let set = state.rowSel.get(coll);
+      if (!set) { set = new Set(); state.rowSel.set(coll, set); }
+      return set;
+    }
+
+    function totalPendingOps() {
+      return state.pending.size + state.pendingDeletes.size;
+    }
+
+    function setStatus(msg, isError) {
+      const el = $("status");
+      el.textContent = msg;
+      el.style.color = isError ? "var(--danger)" : "var(--muted)";
+    }
+
+    function toast(msg, isError) {
+      const el = document.createElement("div");
+      el.textContent = msg;
+      el.style.cssText = "position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:1200;background:" +
+        (isError ? "#7f1d1d" : "#134e4a") + ";color:#fff;padding:9px 14px;border-radius:8px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    // ---------------- fechas ----------------
+    function toDateValue(v) {
+      if (v === null || v === undefined || v === "") return null;
+      if (typeof v === "number") {
+        const d = new Date(v);
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+      if (typeof v === "object") {
+        if (typeof v.toDate === "function") {
+          try { return v.toDate(); } catch (e) {}
+        }
+        if (typeof v.seconds === "number") return new Date(v.seconds * 1000);
+      }
+      const s = String(v).trim();
+      if (!s) return null;
+      let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function dateKey(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function startOfLocalDay(value) {
+      const [y, m, d] = value.split("-").map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function endOfLocalDay(value) {
+      const [y, m, d] = value.split("-").map(Number);
+      return new Date(y, m - 1, d, 23, 59, 59, 999);
+    }
+
+    function documentQuery(name, from, to, includeNoDate) {
+      const base = collection(db, name);
+      const cfg = COLLECTIONS[name];
+      if (includeNoDate || !cfg || !cfg.queryField || !from || !to) {
+        return query(base, limit(MAX_DOCS));
+      }
+      const lo = startOfLocalDay(from);
+      const hi = endOfLocalDay(to);
+      const a = cfg.queryType === "ms" ? lo.getTime() : Timestamp.fromDate(lo);
+      const b = cfg.queryType === "ms" ? hi.getTime() : Timestamp.fromDate(hi);
+      return query(
+        base,
+        where(cfg.queryField, ">=", a),
+        where(cfg.queryField, "<=", b),
+        limit(MAX_DOCS)
+      );
+    }
+
+    function formatTimestampValue(ts) {
+      try {
+        const d = ts.toDate();
+        if (Number.isNaN(d.getTime())) return "fecha inválida";
+        return `${dateKey(d)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      } catch (e) {
+        return "fecha inválida";
+      }
+    }
+
+    function docDate(data, coll) {
+      const cfg = COLLECTIONS[coll];
+      const fields = (cfg && Array.isArray(cfg.dateFields)) ? cfg.dateFields : COMMON_DATE_FIELDS;
+      for (const f of fields) {
+        const d = toDateValue(data[f]);
+        if (d) return d;
+      }
+      return null;
+    }
+
+    function inRange(data, coll, from, to, includeNoDate) {
+      const cfg = COLLECTIONS[coll];
+      if (cfg && Array.isArray(cfg.dateFields) && cfg.dateFields.length === 0) return true;
+      const d = docDate(data, coll);
+      if (!d) return includeNoDate;
+      if (!from && !to) return true;
+      const k = dateKey(d);
+      if (from && k < from) return false;
+      if (to && k > to) return false;
+      return true;
+    }
+
+    // ---------------- render de controles ----------------
+    function renderCheckboxes() {
+      const grid = $("checksGrid");
+      grid.innerHTML = "";
+      for (const [name, cfg] of Object.entries(COLLECTIONS)) {
+        const label = document.createElement("label");
+        label.className = "check-item";
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = name;
+        input.dataset.collection = name;
+        input.checked = state.selected.has(name);
+        input.addEventListener("change", () => {
+          if (input.checked) selectCollection(name);
+          else unselectCollection(name);
         });
-
-        const span = document.createElement('span');
-        span.textContent = `${info.name}: ${info.desc}`;
-
+        const text = document.createElement("div");
+        text.innerHTML = `<span class="nm">${esc(name)}</span><span class="fd">${cfg.dateFields && cfg.dateFields.length ? "fecha: " + esc(cfg.dateFields[0]) : "sin campo de fecha"}</span>`;
         label.appendChild(input);
-        label.appendChild(span);
+        label.appendChild(text);
         grid.appendChild(label);
       }
     }
 
-    // ============================================================
-    // SELECCIONAR FECHAS POR COLECCIÓN
-    // ============================================================
-
-    function setupDatePickers() {
-      const filterRow = document.getElementById('filterRow');
-      filterRow.innerHTML = '';
-
-      // Agrupar por colección para agregar filtros
-      for (const [key] of Object.entries(availableCollections)) {
-        if (!state.selectedCollections.has(key)) continue;
-
-        const dateField = collectionDateFields[key] || 'fecha';
-        const group = document.createElement('div');
-        group.className = 'group';
-
-        const label = document.createElement('label');
-        label.textContent = `${key}:`;
-
-        const input = document.createElement('input');
-        input.type = 'date';
-        input.valueAsDate = new Date(); // Hoy por defecto
-        input.dataset.collection = key;
-        input.dataset.dateField = dateField;
-
-        // Establecer rango por defecto: hoy para atrás 30 días
-        const today = new Date();
-        const startDate = new Date();
-        startDate.setDate(today.getDate() - 30);
-        input.min = formatDateYYYYMMDD(startDate);
-        input.max = formatDateYYYYMMDD(today);
-
-        input.addEventListener('change', updateFilteredQuery);
-
-        group.appendChild(label);
-        group.appendChild(input);
-        filterRow.appendChild(group);
+    function selectCollection(name) {
+      state.selected.add(name);
+      renderTabs();
+      if (!state.data.has(name)) {
+        setActive(name);
       }
     }
 
-    function formatDateYYYYMMDD(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    // ============================================================
-    // ACTUALIZAR TABS
-    // ============================================================
-
-    function updateTabsBar() {
-      const tabsBar = document.getElementById('tabsBar');
-      tabsBar.innerHTML = '';
-
-      let hasTabs = false;
-
-      for (const key of state.selectedCollections) {
-        const info = availableCollections[key];
-        const tabBtn = document.createElement('button');
-        tabBtn.className = 'tab-btn active';
-        tabBtn.dataset.col = key;
-        tabBtn.innerHTML = `
-          <span>${info.name}</span>
-          <span class="close" onclick="removeTab('${key}')">×</span>
-        `;
-        tabBtn.addEventListener('click', () => loadCollectionData(key));
-        tabsBar.appendChild(tabBtn);
-        hasTabs = true;
+    function unselectCollection(name) {
+      state.selected.delete(name);
+      state.data.delete(name);
+      for (const key of [...state.pending.keys()]) {
+        if (key.startsWith(name + "|")) state.pending.delete(key);
       }
+      for (const key of [...state.cells.keys()]) {
+        if (key.startsWith(name + "|")) state.cells.delete(key);
+      }
+      state.rowSel.delete(name);
+      for (const key of [...state.pendingDeletes.keys()]) {
+        if (key.startsWith(name + "|")) state.pendingDeletes.delete(key);
+      }
+      const panel = document.querySelector(`.panel[data-coll="${CSS.escape(name)}"]`);
+      if (panel) panel.remove();
+      if (state.active === name) state.active = null;
+      const cb = [...$("checksGrid").querySelectorAll("input[type=checkbox]")].find(x => x.value === name);
+      if (cb) cb.checked = false;
+      renderTabs();
+      if (!state.active) {
+        const first = [...state.selected][0];
+        if (first) setActive(first);
+        else showPlaceholder("Elegí una o más colecciones y presioná <b>Cargar datos</b>.");
+      }
+      updateSaveBar();
+    }
 
-      if (!hasTabs) {
-        document.getElementById('dataPanel').innerHTML = `
-          <div class="empty">Selecciona al menos una colección</div>
-        `;
-        document.getElementById('saveBar').style.display = 'none';
+    function renderTabs() {
+      const bar = $("tabsBar");
+      bar.innerHTML = "";
+      for (const name of state.selected) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tab" + (state.active === name ? " active" : "");
+        btn.dataset.coll = name;
+        btn.innerHTML = `<span>${esc(name)}</span><span class="x" title="Quitar">×</span>`;
+        btn.addEventListener("click", (e) => {
+          if (e.target.classList.contains("x")) {
+            e.stopPropagation();
+            unselectCollection(name);
+          } else {
+            setActive(name);
+          }
+        });
+        bar.appendChild(btn);
       }
     }
 
-    function removeTab(key) {
-      state.selectedCollections.delete(key);
-      state.selectedDocs.delete(key);
-      document.getElementById(`tab-${key}`)?.remove();
-      const existingTab = document.querySelector(`[data-col="${key}"]`);
-      if (existingTab) existingTab.remove();
-      updateTabsBar();
-      enableSaveButton();
+    function showPlaceholder(html) {
+      $("placeholder").style.display = "block";
+      $("placeholder").innerHTML = html;
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
     }
 
-    function enableSaveButton() {
-      const btn = document.querySelector('.save-btn');
-      if (state.editedCounts > 0 && state.selectedCollections.size > 0) {
-        btn.disabled = false;
+    function setActive(name) {
+      state.active = name;
+      renderTabs();
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.coll === name));
+      let panel = document.querySelector(`.panel[data-coll="${CSS.escape(name)}"]`);
+      if (!panel && state.data.has(name)) {
+        renderPanel(name);
+        panel = document.querySelector(`.panel[data-coll="${CSS.escape(name)}"]`);
+      }
+      if (panel) {
+        $("placeholder").style.display = "none";
+        document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p === panel));
       } else {
-        btn.disabled = true;
+        showPlaceholder(`Seleccionaste <b>${esc(name)}</b>. Presioná <b>Cargar datos</b> para leerlo desde Firebase.`);
       }
     }
 
-    // ============================================================
-    // CARGAR DATOS DE COLECCIÓN
-    // ============================================================
-
+    // ---------------- carga ----------------
     async function loadSelectedData() {
-      // Cargar cada colección seleccionada
-      for (const key of state.selectedCollections) {
-        await loadCollectionData(key);
+      const names = [...state.selected];
+      if (!names.length) {
+        setStatus("Seleccioná al menos una colección.", true);
+        return;
       }
-      enableSaveButton();
-    }
-
-    async function loadCollectionData(collectionKey) {
-      const info = availableCollections[collectionKey];
-      const dateField = collectionDateFields[collectionKey] || 'fecha';
-
-      // Obtener fechas del filtro
-      const dateInput = document.querySelector(`[data-col="${collectionKey}"]`);
-      const startDate = dateInput?.value ? new Date(dateInput.value) : null;
-      const endDate = startDate ? null : new Date(); // Si solo hay una fecha, es el valor seleccionado
-
-      // Construir query con filtro de fecha
-      let q;
-      const colRef = collection(db, collectionKey);
-
-      try {
-        // Primero intentamos sin filtro de fecha para ver qué hay
-        const snap = await getDocs(qRef(q, where(dateField, '>=', '')));
-
-        // Mostrar en pestaña
-        renderCollectionPanel(collectionKey, info, snap.docs);
-        state.totalDocs += snap.docs.length;
-
-        // Crear pestaña si no existe
-        if (!document.getElementById(`tab-${collectionKey}`)) {
-          const tabBtn = document.createElement('button');
-          tabBtn.className = 'tab-btn active';
-          tabBtn.dataset.col = collectionKey;
-          tabBtn.innerHTML = `
-            <span>${info.name}</span>
-            <span class="close" onclick="removeTab('${collectionKey}')">×</span>
-          `;
-          tabBtn.addEventListener('click', () => scrollToPanel(collectionKey));
-          document.getElementById('tabsBar').appendChild(tabBtn);
-        }
-
-      } catch (err) {
-        console.error(`Error cargando ${collectionKey}:`, err);
-        showPanelError(collectionKey, info, err.message);
+      const sinGuardar = totalPendingOps();
+      if (sinGuardar && !confirm(`Hay ${sinGuardar} operación(es) sin guardar (cambios o borrados). Si recargás se descartan. ¿Continuar?`)) {
+        return;
       }
-    }
+      state.pending.clear();
+      state.pendingDeletes.clear();
+      state.rowSel.clear();
+      updateSaveBar();
 
-    // Query sin restricción compleja inicialmente - mostraremos los primeros 50 docs
-    function qRef(col, field, value) {
-      return query(col, where(field, '>=', value || ''), limit(50));
-    }
+      const from = $("dateFrom").value;
+      const to = $("dateTo").value;
+      const includeNoDate = $("includeNoDate").checked;
+      $("loadBtn").disabled = true;
+      $("loadBtn").textContent = "Cargando...";
+      setStatus(`Leyendo ${names.length} colección(es) en paralelo...`);
 
-    // ============================================================
-    // RENDERIZAR PANEL DE COLECCIÓN
-    // ============================================================
-
-    function renderCollectionPanel(collectionKey, info, docs) {
-      const panelId = `panel-${collectionKey}`;
-      const existing = document.getElementById(panelId);
-      if (existing) existing.remove();
-
-      // Crear botón de tab
-      const tabBtn = document.createElement('button');
-      tabBtn.className = 'tab-btn active';
-      tabBtn.dataset.col = collectionKey;
-      tabBtn.innerHTML = `
-        <span>${info.name}</span>
-        <span class="close" onclick="removeTab('${collectionKey}')">×</span>
-      `;
-      tabBtn.addEventListener('click', () => scrollToPanel(collectionKey));
-
-      // Agregar tab
-      document.getElementById('tabsBar').appendChild(tabBtn);
-
-      // Crear panel
-      const panel = document.createElement('div');
-      panel.id = panelId;
-      panel.className = 'data-panel';
-
-      // Info
-      let docInfo = `Mostrando ${docs.length} documento(s)`;
-      if (docs.length === 0) docInfo = 'No hay documentos con el filtro actual';
-
-      // Headers y filas
-      if (docs.length === 0) {
-        panel.innerHTML = `
-          <div class="empty">No hay documentos con el filtro de fecha actual</div>
-          <div class="panel-info">${docInfo}</div>
-        `;
-      } else {
-        // Obtener todos los campos posibles
-        const allFields = new Set();
-        docs.forEach(d => {
-          Object.keys(d.data()).forEach(f => allFields.add(f));
-        });
-
-        // Ordenar fields: system fields first, then data
-        const systemFields = ['__collections__', '__doc_id__', '__updated__'];
-        const sortedFields = [...allFields].filter(f => !systemFields.includes(f)).sort();
-
-        // Construir tabla
-        const theadHtml = `
-          <tr class="header-row">
-            <th style="width: 40px;">#</th>
-            ${sortedFields.map(f => `<th title="${f}">${f.slice(0, 20)}...</th>`).join('')}
-          </tr>
-        `;
-
-        let tbodyHtml = '';
-        docs.forEach((doc, docIdx) => {
-          const data = doc.data();
-          const docId = doc.id;
-
-          // Marcar si ya fue editado
-          const isEdited = state.selectedDocs.get(collectionKey)?.has(docId) || false;
-
-          // Crear celdas
-          const cells = sortedFields.map(field => {
-            const value = data[field];
-            const type = typeof value;
-            const formatted = formatValueForDisplay(value, type);
-
-            // Agregar event listeners para edición
-            const cellHtml = `
-              <td data-field="${field}" data-docid="${docId}" data-coll="${collectionKey}" 
-                  class="cell ${isEdited ? 'edited' : ''}"
-                  onclick="toggleCellEdit('${collectionKey}', '${docId}', '${field}')"
-                  onmouseover="showCellTooltip(event, this)"
-                  onmouseout="hideCellTooltip()">
-                ${formatted}
-              </td>
-            `;
-            return cellHtml;
-          }).join('');
-
-          tbodyHtml += `
-            <tr data-docid="${docId}" data-coll="${collectionKey}" 
-                style="cursor:pointer;"
-                onclick="event.stopPropagation(); toggleCellEdit('${collectionKey}', '${docId}', '${sortedFields[0]}')">
-              <td>${docIdx + 1}</td>
-              ${cells}
-            </tr>
-          `;
-        });
-
-        panel.innerHTML = `
-          <div class="panel-info">${docInfo}</div>
-          <div class="spreadsheet">
-            <table>
-              <thead>
-                ${theadHtml}
-              </thead>
-              <tbody>
-                ${tbodyHtml}
-              </tbody>
-            </table>
-          </div>
-        `;
-      }
-
-      // Insertar después del h2 del panel
-      const panelsContainer = document.getElementById('dataPanel');
-      const h2 = panelsContainer.querySelector('h2');
-      if (h2) {
-        h2.parentNode.insertBefore(panel, h2.nextSibling);
-      } else {
-        panelsContainer.appendChild(panel);
-      }
-    }
-
-    function formatValueForDisplay(value, type) {
-      if (value === null || value === undefined) return '—';
-      if (type === 'boolean') return value ? '✓' : '✗';
-      if (type === 'number') return Number.isInteger(value) ? value.toString() : value.toFixed(2);
-      if (type === 'object') {
+      const entries = await Promise.all(names.map(async (name) => {
         try {
-          const json = JSON.stringify(value);
-          return json.length > 80 ? json.slice(0, 80) + '…' : json;
-        } catch { return String(value).slice(0, 50); }
-      }
-      return String(value).slice(0, 60);
+          const snap = await getDocs(documentQuery(name, from, to, includeNoDate));
+          const all = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+          const docs = all.filter(d => inRange(d.data, name, from, to, includeNoDate));
+          docs.sort((a, b) => {
+            const da = docDate(a.data, name);
+            const db2 = docDate(b.data, name);
+            if (da && db2) return db2 - da;
+            if (da) return -1;
+            if (db2) return 1;
+            return a.id.localeCompare(b.id);
+          });
+          return {
+            name,
+            entry: {
+              docs,
+              fields: collectFields(docs),
+              docMap: new Map(docs.map(d => [d.id, d.data])),
+              totalRead: all.length,
+              truncated: all.length >= MAX_DOCS,
+              error: null
+            }
+          };
+        } catch (err) {
+          console.error("Error cargando", name, err);
+          return {
+            name,
+            entry: {
+              docs: [], fields: [], docMap: new Map(),
+              totalRead: 0, truncated: false,
+              error: err.message || String(err)
+            }
+          };
+        }
+      }));
+
+      for (const { name, entry } of entries) state.data.set(name, entry);
+      // Renderizado diferido: solo se dibuja la colección activa; las demás
+      // se generan al abrir su pestaña. Así cargar 20 colecciones sigue siendo rápido.
+      document.querySelectorAll(".panel").forEach(p => p.remove());
+      state.cells.clear();
+
+      $("loadBtn").disabled = false;
+      $("loadBtn").textContent = "Cargar datos";
+      const target = (state.active && names.includes(state.active))
+        ? state.active
+        : names.find(n => state.data.has(n));
+      if (target) setActive(target);
+      else showPlaceholder("No se pudo cargar ninguna colección.");
+      const totals = names.map(n => {
+        const d = state.data.get(n);
+        if (!d) return `${n}: —`;
+        if (d.error) return `${n}: error`;
+        return `${n}: ${d.docs.length}/${d.totalRead}`;
+      });
+      setStatus("Cargado · " + totals.join(" · "));
     }
 
-    // ============================================================
-    // EDITAR CELDA (modo edición)
-    // ============================================================
+    function collectFields(docs) {
+      const set = new Set();
+      docs.forEach(d => Object.keys(d.data).forEach(k => set.add(k)));
+      return [...set].sort((a, b) => a.localeCompare(b, "es"));
+    }
 
-    // Diccionario de tipos por colección (campo -> tipo esperado)
-    const cellTypes = {
-      movimientos: {
-        T$: 'number', E$: 'number', total: 'number',
-        ID_CLIENTE: 'text', CUIL: 'text', cuil_pago: 'text',
-        FECHA: 'date', HORA: 'time'
-      },
-      confinanzas: {
-        monto: 'number', rubro: 'text', subrubro: 'text',
-        detalle: 'text', tipo: 'select'
-      },
-      arqueos: {
-        sisEfectivo: 'number', sisTransf: 'number',
-        realEfectivo: 'number', realTransf: 'number'
-      },
-      ccarga: {
-        sL10: 'number', sL15: 'number', sL45: 'number',
-        v10: 'number', v15: 'number', v45: 'number'
+    // ---------------- paneles ----------------
+    function renderPanel(name) {
+      const old = document.querySelector(`.panel[data-coll="${CSS.escape(name)}"]`);
+      if (old) old.remove();
+      for (const key of [...state.cells.keys()]) {
+        if (key.startsWith(name + "|")) state.cells.delete(key);
       }
-    };
 
-    let activeEdit = null; // { collectionKey, docId, field, originalValue, inputElement }
+      const entry = state.data.get(name);
+      const panel = document.createElement("div");
+      panel.className = "panel";
+      panel.dataset.coll = name;
 
-    function toggleCellEdit(collectionKey, docId, field) {
-      // Si ya está editando este mismo, cancelar
-      if (activeEdit && activeEdit.collectionKey === collectionKey && activeEdit.docId === docId && activeEdit.field === field) {
-        cancelCellEdit();
+      if (!entry) {
+        panel.innerHTML = `<div class="box empty">Sin datos cargados.</div>`;
+        $("panels").appendChild(panel);
+        return;
+      }
+      if (entry.error) {
+        panel.innerHTML = `<div class="box empty error">No se pudo leer <b>${esc(name)}</b>: ${esc(entry.error)}</div>`;
+        $("panels").appendChild(panel);
+        return;
+      }
+      if (!entry.docs.length) {
+        panel.innerHTML = `<div class="box empty">No hay documentos de <b>${esc(name)}</b> en el rango elegido.<br>
+          Probá ampliar las fechas o marcar “Incluir documentos sin fecha”.</div>`;
+        $("panels").appendChild(panel);
         return;
       }
 
-      // Cancelar edición previa
-      if (activeEdit) cancelCellEdit();
+      const sel = selectedRows(name);
+      const selCount = entry.docs.filter(d => sel.has(d.id) && !isPendingDelete(name, d.id)).length;
+      const selectable = entry.docs.filter(d => !isPendingDelete(name, d.id));
 
-      // Crear elemento input
-      const cell = document.querySelector(`[data-docid="${docId}"][data-coll="${collectionKey}"][data-field="${field}"]`);
-      if (!cell) return;
+      const info = document.createElement("div");
+      info.className = "panel-head";
+      info.innerHTML = `<span class="info">${entry.docs.length} documento(s) · leídos ${entry.totalRead}${entry.truncated ? ` (límite ${MAX_DOCS})` : ""}</span>` +
+        `<span class="actions">` +
+        (entry.truncated ? `<span class="warn">Hay más documentos: acotá el rango de fechas.</span>` : "") +
+        `<button class="btn danger" type="button" data-action="delete-selected" ${selCount ? "" : "disabled"}>Borrar seleccionados (${selCount})</button>` +
+        `</span>`;
 
-      const originalValue = cell.textContent.trim();
-      activeEdit = { collectionKey, docId, field, originalValue };
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
 
-      // Determinar tipo de input
-      const typeHints = cellTypes[collectionKey];
-      const expectedType = typeHints ? typeHints[field] : 'text';
-      const isNumber = expectedType === 'number';
-      const isBoolean = expectedType === 'boolean';
+      let html = `<table class="sheet"><thead><tr>` +
+        `<th class="sel-col" title="Seleccionar / desmarcar todos los visibles"><input type="checkbox" class="sel-all" title="Seleccionar todos los visibles"></th>` +
+        `<th class="row-num">#</th><th class="doc-id">ID documento</th>`;
+      entry.fields.forEach(f => {
+        html += `<th title="${esc(f)}">${esc(f)}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
 
-      const input = document.createElement('input');
-      input.type = isBoolean ? 'checkbox' : 'text';
-      input.value = originalValue;
-      input.style.width = '100%';
-      input.style.padding = '0.2rem 0.3rem';
-      input.style.border = '1px solid var(--accent)';
-      input.style.borderRadius = '4px';
-      input.style.background = var(--card);
-      input.style.color = var(--text);
-      input.style.fontSize = '0.7rem';
-      input.style.boxSizing = 'border-box';
+      entry.docs.forEach((d, idx) => {
+        const pendDel = isPendingDelete(name, d.id);
+        const selected = !pendDel && sel.has(d.id);
+        const rowCls = (pendDel ? "to-delete" : "") + (selected ? " row-sel-on" : "");
+        const checked = pendDel || selected;
+        html += `<tr data-row-doc="${esc(d.id)}"${rowCls.trim() ? ` class="${rowCls.trim()}"` : ""}>` +
+          `<td class="sel-col"><input type="checkbox" class="row-sel" data-coll="${esc(name)}" data-doc="${esc(d.id)}" ${checked ? "checked" : ""} title="${pendDel ? "Marcado para borrar · desmarcá para cancelar" : "Seleccionar para borrar"}"></td>` +
+          `<td class="row-num">${idx + 1}</td><td class="doc-id" title="${esc(d.id)}">${esc(d.id)}</td>`;
+        entry.fields.forEach(f => {
+          html += renderCellHtml(name, d.id, f);
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table>`;
+      wrap.innerHTML = html;
 
-      if (isBoolean) {
-        input.checked = originalValue === '✓' || originalValue === 'true' || originalValue === 1;
-        input.indeterminate = originalValue === '↕';
-      } else if (isNumber) {
-        // Parse number, handle formatted numbers
-        const numVal = parseFloat(originalValue.replace(/[^\d.-]/g, ''));
-        input.type = 'number';
-        input.value = isNaN(numVal) ? '' : numVal;
-      } else {
-        input.type = 'text';
-        input.value = originalValue;
+      panel.appendChild(info);
+      panel.appendChild(wrap);
+      $("panels").appendChild(panel);
+
+      // registrar celdas para actualizaciones puntuales
+      panel.querySelectorAll("td[data-key]").forEach(td => state.cells.set(td.dataset.key, td));
+
+      const selAll = panel.querySelector(".sel-all");
+      if (selAll) {
+        const enSel = selectable.filter(d => sel.has(d.id)).length;
+        selAll.checked = selectable.length > 0 && enSel === selectable.length;
+        selAll.indeterminate = enSel > 0 && enSel < selectable.length;
       }
 
-      // Reemplazar contenido de la celda
-      cell.innerHTML = '';
-      cell.appendChild(input);
+      panel.addEventListener("click", onPanelClick);
+      panel.addEventListener("dblclick", onPanelDblClick);
+      panel.addEventListener("change", onPanelChange);
+      panel.addEventListener("mouseover", onPanelOver);
+      panel.addEventListener("mouseout", onPanelOut);
+
+      if (state.active === name) {
+        $("placeholder").style.display = "none";
+        document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p === panel));
+      }
+    }
+
+    function renderCellHtml(coll, docId, field) {
+      const key = cellKey(coll, docId, field);
+      const pending = state.pending.has(key);
+      const value = getCellValue(coll, docId, field);
+      const base = `data-key="${esc(key)}" data-coll="${esc(coll)}" data-doc="${esc(docId)}" data-field="${esc(field)}"`;
+      const cls = "cell" + (pending ? " pending" : "");
+
+      if (typeof value === "boolean") {
+        return `<td ${base} class="${cls}"><input type="checkbox" class="bool-input" ${value ? "checked" : ""}></td>`;
+      }
+      if (value && typeof value === "object" && typeof value.toDate === "function" && typeof value.seconds === "number") {
+        return `<td ${base} class="${cls} complex" data-complex="1" title="Clic: copiar · Doble clic: editar">${esc(formatTimestampValue(value))}</td>`;
+      }
+      if (value !== null && typeof value === "object") {
+        let json = "";
+        try { json = JSON.stringify(value); } catch (e) { json = String(value); }
+        const short = json.length > 70 ? json.slice(0, 70) + "…" : json;
+        return `<td ${base} class="${cls} complex" data-complex="1" title="Clic: copiar · Doble clic: editar">${esc(short)}</td>`;
+      }
+      const text = value === null || value === undefined ? "—" : String(value);
+      const short = text.length > 90 ? text.slice(0, 90) + "…" : text;
+      return `<td ${base} class="${cls}" title="${esc(text)}">${esc(short)}</td>`;
+    }
+
+    function getCellValue(coll, docId, field) {
+      const key = cellKey(coll, docId, field);
+      if (state.pending.has(key)) return state.pending.get(key).value;
+      const entry = state.data.get(coll);
+      return entry && entry.docMap.has(docId) ? entry.docMap.get(docId)[field] : undefined;
+    }
+
+    function getOriginalValue(coll, docId, field) {
+      const entry = state.data.get(coll);
+      return entry && entry.docMap.has(docId) ? entry.docMap.get(docId)[field] : undefined;
+    }
+
+    function updateCell(key) {
+      const td = state.cells.get(key);
+      if (!td) return;
+      const { coll, doc, field } = td.dataset;
+      const temp = document.createElement("tbody");
+      // El <tr> envolvente es necesario: si se asigna un <td> directo a un
+      // tbody, el navegador lo envuelve en un <tr> y se pierden los atributos.
+      temp.innerHTML = "<tr>" + renderCellHtml(coll, doc, field) + "</tr>";
+      const newTd = temp.firstElementChild.firstElementChild;
+      td.replaceWith(newTd);
+      state.cells.set(key, newTd);
+    }
+
+    // ---------------- selección y borrado de documentos ----------------
+    function syncSelectionUI(coll) {
+      const panel = document.querySelector(`.panel[data-coll="${CSS.escape(coll)}"]`);
+      const entry = state.data.get(coll);
+      if (!panel || !entry) return;
+      const sel = selectedRows(coll);
+      let selCount = 0;
+      panel.querySelectorAll("input.row-sel").forEach(cb => {
+        const docId = cb.dataset.doc;
+        const pendDel = isPendingDelete(coll, docId);
+        if (pendDel) {
+          if (!sel.has(docId)) cb.checked = true;
+          cb.title = "Marcado para borrar · desmarcá para cancelar";
+        } else {
+          cb.checked = sel.has(docId);
+          cb.title = "Seleccionar para borrar";
+          if (sel.has(docId)) selCount++;
+        }
+        const tr = cb.closest("tr");
+        if (tr) {
+          tr.classList.toggle("to-delete", pendDel);
+          tr.classList.toggle("row-sel-on", !pendDel && sel.has(docId));
+        }
+      });
+      const selectable = entry.docs.filter(d => !isPendingDelete(coll, d.id));
+      const selAll = panel.querySelector(".sel-all");
+      if (selAll) {
+        const enSel = selectable.filter(d => sel.has(d.id)).length;
+        selAll.checked = selectable.length > 0 && enSel === selectable.length;
+        selAll.indeterminate = enSel > 0 && enSel < selectable.length;
+      }
+      const btn = panel.querySelector('[data-action="delete-selected"]');
+      if (btn) {
+        btn.disabled = selCount === 0;
+        btn.textContent = `Borrar seleccionados (${selCount})`;
+      }
+    }
+
+    function onRowSelChange(cb) {
+      const coll = cb.dataset.coll;
+      const docId = cb.dataset.doc;
+      if (!coll || !docId) return;
+      const sel = selectedRows(coll);
+      if (cb.checked) {
+        if (!isPendingDelete(coll, docId)) sel.add(docId);
+      } else if (isPendingDelete(coll, docId)) {
+        state.pendingDeletes.delete(docKey(coll, docId));
+        updateSaveBar();
+      } else {
+        sel.delete(docId);
+      }
+      syncSelectionUI(coll);
+    }
+
+    function onSelAllChange(cb) {
+      const panel = cb.closest(".panel");
+      const coll = panel && panel.dataset.coll;
+      const entry = coll && state.data.get(coll);
+      if (!entry) return;
+      const sel = selectedRows(coll);
+      entry.docs.forEach(d => {
+        if (isPendingDelete(coll, d.id)) return;
+        if (cb.checked) sel.add(d.id);
+        else sel.delete(d.id);
+      });
+      syncSelectionUI(coll);
+    }
+
+    function markSelectedForDeletion(panel) {
+      if (!panel) return;
+      const coll = panel.dataset.coll;
+      const entry = state.data.get(coll);
+      if (!entry) return;
+      const sel = selectedRows(coll);
+      const ids = [...sel].filter(id => entry.docMap.has(id) && !isPendingDelete(coll, id));
+      if (!ids.length) return;
+      const detalle = ids.length <= 8
+        ? "\n\n" + ids.map(id => "• " + id).join("\n")
+        : `\n\n(ej.: ${ids.slice(0, 5).join(", ")} y ${ids.length - 5} más)`;
+      if (!confirm(`¿Marcar ${ids.length} documento(s) de "${coll}" para borrar?${detalle}\n\nNo se borran todavía: se eliminarán de Firebase al presionar "Guardar todos los cambios".`)) return;
+
+      ids.forEach(id => {
+        state.pendingDeletes.set(docKey(coll, id), { coll, docId: id });
+        // Si el documento tenía ediciones sin guardar, se descartan
+        for (const pk of [...state.pending.keys()]) {
+          const p = state.pending.get(pk);
+          if (p.coll === coll && p.docId === id) state.pending.delete(pk);
+        }
+        sel.delete(id);
+      });
+      // Refrescar celdas que tenían cambios pendientes (ya sin resaltado)
+      for (const key of [...state.cells.keys()]) {
+        if (!key.startsWith(coll + "|")) continue;
+        const td = state.cells.get(key);
+        if (td && ids.includes(td.dataset.doc)) updateCell(key);
+      }
+      syncSelectionUI(coll);
+      updateSaveBar();
+      setStatus(`${ids.length} documento(s) marcados para borrar. Se eliminarán al guardar.`);
+    }
+
+    // ---------------- edición ----------------
+    function onPanelClick(e) {
+      const delBtn = e.target.closest('[data-action="delete-selected"]');
+      if (delBtn) {
+        markSelectedForDeletion(delBtn.closest(".panel"));
+        return;
+      }
+      const td = e.target.closest("td[data-field]");
+      if (!td) return;
+      if (isPendingDelete(td.dataset.coll, td.dataset.doc)) {
+        toast("Documento marcado para borrar. Desmarcá la casilla para editarlo.", true);
+        return;
+      }
+      const bool = td.querySelector("input.bool-input");
+      if (bool) {
+        if (e.target !== bool) {
+          bool.checked = !bool.checked;
+          bool.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        return;
+      }
+      if (td.dataset.complex === "1") {
+        copyComplex(td);
+        return;
+      }
+      startEdit(td);
+    }
+
+    function onPanelDblClick(e) {
+      const td = e.target.closest("td[data-field]");
+      if (!td || td.dataset.complex !== "1") return;
+      openComplexEditor(td);
+    }
+
+    function onPanelChange(e) {
+      if (e.target.classList.contains("row-sel")) {
+        onRowSelChange(e.target);
+        return;
+      }
+      if (e.target.classList.contains("sel-all")) {
+        onSelAllChange(e.target);
+        return;
+      }
+      if (!e.target.classList.contains("bool-input")) return;
+      const td = e.target.closest("td[data-field]");
+      if (!td) return;
+      const { coll, doc, field } = td.dataset;
+      if (isPendingDelete(coll, doc)) {
+        updateCell(cellKey(coll, doc, field));
+        return;
+      }
+      stageChange(coll, doc, field, e.target.checked);
+    }
+
+    function startEdit(td) {
+      if (td.dataset.complex === "1") return;
+      if (td.querySelector("input.cell-input")) return;
+      const { coll, doc, field } = td.dataset;
+      const raw = getCellValue(coll, doc, field);
+      if (typeof raw === "boolean") return;
+      const input = document.createElement("input");
+      input.className = "cell-input";
+      input.type = typeof raw === "number" ? "number" : "text";
+      input.value = raw === null || raw === undefined ? "" : String(raw);
+      td.innerHTML = "";
+      td.appendChild(input);
       input.focus();
       input.select();
 
-      // Eventos
-      input.addEventListener('change', (e) => saveCellEdit(collectionKey, docId, field, e.target));
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') cancelCellEdit();
-        if (e.key === 'Enter') saveCellEdit(collectionKey, docId, field, e.target);
-      });
-
-      // Tooltip informativo
-      showEditTooltip(cell, originalValue, expectedType);
-    }
-
-    function saveCellEdit(collectionKey, docId, field, newInput) {
-      const newValue = newInput.type === 'checkbox' ? (newInput.checked ? 'true' : 'false') :
-                       newInput.type === 'number' ? String(newInput.value) : newInput.value.trim();
-
-      if (newValue === '' || newValue === activeEdit.originalValue) {
-        cancelCellEdit();
-        return;
-      }
-
-      // Guardar en Firebase
-      const docRef = doc(db, collectionKey, docId);
-      const updateData = {};
-      updateData[field] = parseNewValue(newValue, field, collectionKey);
-
-      // Registrar valor original para posible deshacer
-      const key = `${collectionKey}|${docId}|${field}`;
-      state.originalValues.set(key, activeEdit.originalValue);
-
-      // Actualizar UI
-      const cell = document.querySelector(`[data-docid="${docId}"][data-coll="${collectionKey}"][data-field="${field}"]`);
-      if (cell) {
-        cell.textContent = '';
-        const display = formatValueForDisplay(updateData[field], typeof updateData[field]);
-        cell.textContent = display;
-        cell.classList.add('edited');
-      }
-
-      // Escribir en Firebase
-      setDoc(docRef, updateData, { merge: true })
-        .then(() => {
-          state.editedCounts++;
-          enableSaveButton();
-          showToast('Cambio guardado');
-        })
-        .catch(err => {
-          console.error('Error guardando:', err);
-          showToast('Error guardando: ' + err.message, 'error');
-          // Revertir UI
-          if (cell) {
-            cell.textContent = '';
-            cell.textContent = activeEdit.originalValue;
-            cell.classList.remove('edited');
-          }
-        });
-
-      activeEdit = null;
-    }
-
-    function parseNewValue(value, field, collectionKey) {
-      // Intentar convertir a número si es posible
-      const num = Number(value);
-      if (!isNaN(num)) return num;
-
-      // Booleanos
-      if (['true', 'false', '1', '0'].includes(value.toLowerCase())) {
-        return value.toLowerCase() === 'true' || value === '1';
-      }
-
-      // Fechas simples (dejamos como string)
-      return value;
-    }
-
-    function cancelCellEdit() {
-      if (!activeEdit) return;
-
-      const { collectionKey, docId, field, originalValue } = activeEdit;
-      const cell = document.querySelector(`[data-docid="${docId}"][data-coll="${collectionKey}"][data-field="${field}"]`);
-      if (cell) {
-        cell.innerHTML = `<span>${originalValue}</span>`;
-        cell.classList.remove('edited');
-      }
-
-      activeEdit = null;
-      document.querySelectorAll('.edit-tooltip').forEach(t => t.remove());
-      enableSaveButton();
-    }
-
-    function showEditTooltip(cell, originalValue, expectedType) {
-      const tooltip = document.createElement('div');
-      tooltip.className = 'edit-tooltip';
-      tooltip.style.position = 'absolute';
-      tooltip.style.bottom = '100%';
-      tooltip.style.left = '0';
-      tooltip.style.background = var(--card);
-      tooltip.style.border = '1px solid var(--border)';
-      tooltip.style.padding = '0.5rem 0.75rem';
-      tooltip.style.fontSize = '0.65rem';
-      tooltip.style.color = var(--text);
-      tooltip.style.zIndex = '1001';
-      tooltip.style.maxWidth = '200px';
-      tooltip.style.whiteSpace = 'normal';
-
-      const typeLabel = expectedType === 'boolean' ? 'Booleano' :
-                        expectedType === 'number' ? 'Número' : 'Texto';
-      tooltip.innerHTML = `<strong>Tipo:</strong> ${typeLabel}<br><strong>Original:</strong> ${originalValue}`;
-
-      cell.appendChild(tooltip);
-    }
-
-    // ============================================================
-    // TOOLTIPS DE CELDA (pasar cursor)
-    // ============================================================
-
-    function showCellTooltip(event, cell) {
-      const field = cell.dataset.field;
-      const docId = cell.dataset.docid;
-      const collectionKey = cell.dataset.coll;
-
-      // Ya tenemos tooltip global
-      const tooltip = document.getElementById('tooltip');
-      const label = document.getElementById('tooltip-label');
-      const value = document.getElementById('tooltip-value');
-
-      // Obtener el valor real del documento (simulación - en producción leeríamos de Firebase)
-      // Por ahora mostramos info de qué campo es
-      label.textContent = `Campo: ${field}`;
-      value.textContent = `Documento: ${docId}`;
-
-      tooltip.style.display = 'block';
-      tooltip.style.left = event.pageX + 10 + 'px';
-      tooltip.style.top = event.pageY + 10 + 'px';
-    }
-
-    function hideCellTooltip() {
-      const tooltip = document.getElementById('tooltip');
-      if (tooltip) tooltip.style.display = 'none';
-    }
-
-    function hideTooltip() {
-      const tooltip = document.getElementById('tooltip');
-      if (tooltip) tooltip.style.display = 'none';
-    }
-
-    // ============================================================
-    // BORRAR DOCUMENTO
-    // ============================================================
-
-    async function deleteDocument(collectionKey, docId) {
-      if (!confirm('¿Seguro que quieres borrar este documento?')) return;
-
-      try {
-        await setDoc(doc(db, collectionKey, docId), { _deleted: true }, { merge: true });
-        showToast('Documento marcado como eliminado');
-        // Recargar la colección
-        loadCollectionData(collectionKey);
-      } catch (err) {
-        showToast('Error borrando: ' + err.message, 'error');
-      }
-    }
-
-    // ============================================================
-    // GUARDAR TODOS LOS CAMBIOS
-    // ============================================================
-
-    async function saveAllChanges() {
-      if (state.editedCounts === 0) {
-        showToast('No hay cambios pendientes', 'info');
-        return;
-      }
-
-      if (!confirm(`Vas a guardar ${state.editedCounts} cambio(s). ¿Continuar?`)) return;
-
-      try {
-        const batch = writeBatch(db);
-
-        // Colectar todas las actualizaciones
-        const updates = [];
-
-        // Recorrer docs editados
-        // Nota: Esta es una simplificación - en producción guardaríamos un log de qué se editó
-        // Por ahora, recargamos y mostramos mensaje
-        state.editedCounts = 0;
-        enableSaveButton();
-
-        // Recargar todas las colecciones para reflejar cambios
-        for (const key of state.selectedCollections) {
-          loadCollectionData(key);
+      let done = false;
+      const commit = () => {
+        if (done) return;
+        done = true;
+        let value;
+        if (input.type === "number") value = input.value === "" ? null : Number(input.value);
+        else value = input.value;
+        const current = getCellValue(coll, doc, field);
+        const same = value === current ||
+          (value === "" && (current === null || current === undefined)) ||
+          (typeof value === "number" && typeof current === "number" && value === current);
+        if (same) {
+          updateCell(cellKey(coll, doc, field));
+        } else {
+          stageChange(coll, doc, field, value);
         }
+      };
+      input.addEventListener("blur", commit);
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); commit(); }
+        if (e.key === "Escape") { done = true; updateCell(cellKey(coll, doc, field)); }
+      });
+    }
 
-        showToast('Cambios guardados exitosamente', 'success');
+    function stageChange(coll, docId, field, value) {
+      const key = cellKey(coll, docId, field);
+      const original = getOriginalValue(coll, docId, field);
+      const same = value === original ||
+        (value === "" && (original === null || original === undefined)) ||
+        (typeof value === "object" && original && JSON.stringify(value) === JSON.stringify(original));
+      if (same) state.pending.delete(key);
+      else state.pending.set(key, { coll, docId, field, value, original });
+      updateCell(key);
+      updateSaveBar();
+    }
+
+    function updateSaveBar() {
+      const n = state.pending.size;
+      const d = state.pendingDeletes.size;
+      const partes = [];
+      if (n) partes.push(`${n} cambio(s) sin guardar`);
+      if (d) partes.push(`${d} borrado(s) pendiente(s)`);
+      $("pendingInfo").textContent = partes.length ? partes.join(" · ") : "0 cambios sin guardar";
+      $("pendingInfo").style.color = d ? "var(--danger)" : "";
+      $("saveBtn").disabled = (n + d) === 0;
+      $("saveBar").classList.toggle("show", (n + d) > 0);
+    }
+
+    // ---------------- datos complejos ----------------
+    function complexJson(td) {
+      const { coll, doc, field } = td.dataset;
+      const v = getCellValue(coll, doc, field);
+      try { return JSON.stringify(v, null, 2); } catch (e) { return String(v); }
+    }
+
+    async function copyComplex(td) {
+      const text = complexJson(td);
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Dato copiado al portapapeles.");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); toast("Dato copiado."); }
+        catch (e2) { toast("No se pudo copiar.", true); }
+        ta.remove();
+      }
+    }
+
+    let tooltipTimer = null;
+
+    function onPanelOver(e) {
+      const td = e.target.closest("td.complex");
+      if (!td) return;
+      clearTimeout(tooltipTimer);
+      const tip = $("tooltip");
+      tip.textContent = complexJson(td);
+      tip.style.display = "block";
+      positionTooltip(e);
+    }
+
+    function hideTooltipSoon() {
+      clearTimeout(tooltipTimer);
+      tooltipTimer = setTimeout(() => { $("tooltip").style.display = "none"; }, 300);
+    }
+
+    function onPanelOut(e) {
+      if (e.target.closest("td.complex")) hideTooltipSoon();
+    }
+
+    function positionTooltip(e) {
+      const tip = $("tooltip");
+      const pad = 14;
+      let x = e.clientX + pad;
+      let y = e.clientY + pad;
+      const r = tip.getBoundingClientRect();
+      if (x + r.width > window.innerWidth - 8) x = Math.max(8, e.clientX - r.width - pad);
+      if (y + r.height > window.innerHeight - 8) y = Math.max(8, e.clientY - r.height - pad);
+      tip.style.left = x + "px";
+      tip.style.top = y + "px";
+    }
+
+    function openComplexEditor(td) {
+      const { coll, doc, field } = td.dataset;
+      state.modal = { coll, docId: doc, field };
+      $("modalTitle").textContent = `${coll} · ${doc} · ${field}`;
+      $("modalText").value = complexJson(td);
+      $("modal").classList.add("show");
+      $("modalText").focus();
+    }
+
+    function closeModal() {
+      $("modal").classList.remove("show");
+      state.modal = null;
+    }
+
+    // ---------------- guardar ----------------
+    async function saveChanges() {
+      const n = state.pending.size;
+      const d = state.pendingDeletes.size;
+      if (!n && !d) return;
+      let resumen;
+      if (n && d) resumen = `guardar ${n} cambio(s) y borrar ${d} documento(s)`;
+      else if (d) resumen = `borrar ${d} documento(s)`;
+      else resumen = `guardar ${n} cambio(s)`;
+      const aviso = d ? "\n\nEl borrado es definitivo y no se puede deshacer desde esta herramienta." : "";
+      if (!confirm(`Vas a ${resumen} en Firebase.${aviso}\n¿Continuar?`)) return;
+
+      const groups = new Map();
+      for (const p of state.pending.values()) {
+        const gk = p.coll + "|" + p.docId;
+        if (state.pendingDeletes.has(gk)) continue;
+        if (!groups.has(gk)) groups.set(gk, { coll: p.coll, docId: p.docId, fields: {} });
+        groups.get(gk).fields[p.field] = p.value;
+      }
+
+      const ops = [];
+      for (const g of groups.values()) ops.push({ type: "set", ...g });
+      for (const p of state.pendingDeletes.values()) {
+        ops.push({ type: "delete", coll: p.coll, docId: p.docId });
+      }
+
+      $("saveBtn").disabled = true;
+      $("saveBtn").textContent = "Guardando...";
+      setStatus(d ? "Guardando cambios y borrando documentos..." : "Guardando cambios...");
+
+      try {
+        for (let i = 0; i < ops.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const op of ops.slice(i, i + 400)) {
+            const ref = doc(db, op.coll, op.docId);
+            if (op.type === "delete") batch.delete(ref);
+            else batch.set(ref, op.fields, { merge: true });
+          }
+          await batch.commit();
+        }
+        state.pending.clear();
+        state.pendingDeletes.clear();
+        state.rowSel.clear();
+        updateSaveBar();
+        toast(d ? "Cambios guardados y documentos borrados de Firebase." : "Cambios guardados en Firebase.");
+        setStatus("Cambios guardados. Releyendo datos...");
+        await loadSelectedData();
       } catch (err) {
-        console.error('Error en lote:', err);
-        showToast('Error guardando cambios', 'error');
+        console.error(err);
+        toast("Error guardando: " + (err.message || err), true);
+        setStatus("Error guardando cambios: " + (err.message || err), true);
+      } finally {
+        $("saveBtn").disabled = totalPendingOps() === 0;
+        $("saveBtn").textContent = "Guardar todos los cambios";
       }
     }
 
-    // ============================================================
-    // UTILIDADES
-    // ============================================================
-
-    function showToast(message, type = 'info') {
-      // Crear toast temporal
-      const toast = document.createElement('div');
-      toast.style.position = 'fixed';
-      toast.style.bottom = '80px';
-      toast.style.left = '50%';
-      toast.style.transform = 'translateX(-50%)';
-      toast.style.background = type === 'error' ? '#ff4444' : '#2dd4bf';
-      toast.style.color = 'white';
-      toast.style.padding = '0.75rem 1.2rem';
-      toast.style.borderRadius = '6px';
-      toast.style.zIndex = '9999';
-      toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.3)';
-      toast.textContent = message;
-      document.body.appendChild(toast);
-
-      setTimeout(() => {
-        if (toast.parentNode) toast.parentNode.removeChild(toast);
-      }, 3000);
+    function discardChanges() {
+      const n = state.pending.size;
+      const d = state.pendingDeletes.size;
+      if (!n && !d) return;
+      const partes = [];
+      if (n) partes.push(`${n} cambio(s)`);
+      if (d) partes.push(`${d} borrado(s) marcado(s)`);
+      if (!confirm(`¿Descartar ${partes.join(" y ")}?`)) return;
+      const keys = [...state.pending.keys()];
+      const collsConBorrados = new Set([...state.pendingDeletes.values()].map(p => p.coll));
+      state.pending.clear();
+      state.pendingDeletes.clear();
+      updateSaveBar();
+      keys.forEach(updateCell);
+      collsConBorrados.forEach(coll => {
+        if (state.data.has(coll)) renderPanel(coll);
+      });
+      for (const coll of state.selected) syncSelectionUI(coll);
+      setStatus("Cambios y borrados descartados.");
     }
 
-    function scrollToPanel(collectionKey) {
-      const panel = document.getElementById(`panel-${collectionKey}`);
-      if (panel) {
-        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // ---------------- inicialización ----------------
+    function init() {
+      $("dateFrom").value = todayLocal();
+      $("dateTo").value = todayLocal();
+      renderCheckboxes();
+      renderTabs();
+      updateSaveBar();
+      setStatus("Listo. Elegí colecciones y presioná Cargar datos.");
+
+      $("loadBtn").addEventListener("click", loadSelectedData);
+      $("todayBtn").addEventListener("click", () => {
+        $("dateFrom").value = todayLocal();
+        $("dateTo").value = todayLocal();
+      });
+      $("saveBtn").addEventListener("click", saveChanges);
+      $("discardBtn").addEventListener("click", discardChanges);
+      $("addCustomBtn").addEventListener("click", addCustomCollection);
+      $("customCollection").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addCustomCollection();
+      });
+      $("modalCancel").addEventListener("click", closeModal);
+      $("modalSave").addEventListener("click", () => {
+        if (!state.modal) return;
+        const { coll, docId, field } = state.modal;
+        const original = getOriginalValue(coll, docId, field);
+        let value;
+        try {
+          value = JSON.parse($("modalText").value);
+        } catch (e) {
+          alert("JSON inválido: " + e.message);
+          return;
+        }
+        if (original && typeof original.toDate === "function") {
+          if (!value || typeof value.seconds !== "number" || typeof value.nanoseconds !== "number") {
+            alert("Este campo es una fecha de Firestore. Mantené el formato { \"seconds\": ..., \"nanoseconds\": ... }.");
+            return;
+          }
+          value = new Timestamp(value.seconds, value.nanoseconds);
+        }
+        stageChange(coll, docId, field, value);
+        closeModal();
+      });
+      $("modal").addEventListener("click", (e) => {
+        if (e.target === $("modal")) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && $("modal").classList.contains("show")) closeModal();
+      });
+      $("tooltip").addEventListener("mouseenter", () => clearTimeout(tooltipTimer));
+      $("tooltip").addEventListener("mouseleave", hideTooltipSoon);
+      window.addEventListener("beforeunload", (e) => {
+        if (!totalPendingOps()) return;
+        e.preventDefault();
+        e.returnValue = "";
+      });
+    }
+
+    function addCustomCollection() {
+      const name = $("customCollection").value.trim();
+      if (!name) return;
+      if (!/^[A-Za-z0-9_\-/]+$/.test(name)) {
+        alert("Nombre inválido. Usá letras, números, guiones o barras.");
+        return;
       }
+      if (!COLLECTIONS[name]) {
+        COLLECTIONS[name] = { label: name, dateFields: COMMON_DATE_FIELDS.slice() };
+        renderCheckboxes();
+      }
+      state.selected.add(name);
+      $("customCollection").value = "";
+      renderCheckboxes();
+      renderTabs();
+      setActive(name);
+      setStatus(`Colección "${name}" agregada. Presioná Cargar datos.`);
     }
 
-    function showPanelError(collectionKey, info, errorMsg) {
-      const panelId = `panel-${collectionKey}`;
-      const existing = document.getElementById(panelId);
-      if (existing) existing.remove();
-
-      const tabBtn = document.querySelector(`[data-col="${collectionKey}"]`);
-      if (tabBtn) tabBtn.remove();
-
-      const panel = document.createElement('div');
-      panel.id = panelId;
-      panel.className = 'data-panel';
-      panel.innerHTML = `
-        <div class="empty">Error cargando ${info.name}</div>
-        <div class="panel-info"> ${errorMsg}</div>
-      `;
-
-      document.getElementById('dataPanel').appendChild(panel);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
     }
   </script>
 </body>

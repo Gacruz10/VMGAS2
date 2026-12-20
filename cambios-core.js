@@ -342,7 +342,8 @@
         const cliUpdates = {
           vencimiento,
           ultimaActualizacion: mov.FECHA || '',
-          ultimaActualizacionMs: Date.now()
+          ultimaActualizacionMs: Date.now(),
+          updatedAt: serverTimestamp()
         };
         items.forEach(it => {
           const t = String(it.tipo || '').replace(/\D/g, '');

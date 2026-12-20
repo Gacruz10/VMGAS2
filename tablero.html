@@ -18,6 +18,7 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
     <script src="vm-core.js?v=20261113"></script>
+    <script src="clientes-sync.js?v=20261219"></script>
 
     <style>
         :root {
@@ -792,7 +793,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, doc, getDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -941,11 +942,14 @@
             const desdeBase = new Date(state.start.getFullYear(), state.start.getMonth(), state.start.getDate());
             desdeBase.setMonth(desdeBase.getMonth() - 6);
 
-            const [movs, confSnap, cargaSnap, cliSnap, usrSnap, turnoSnap, patSnap] = await Promise.all([
+            const [movs, confSnap, cargaSnap, cliRes, usrSnap, turnoSnap, patSnap] = await Promise.all([
                 fetchMovimientos(desdeBase, state.end),
                 getDocs(collection(db, 'confinanzas')),
                 getDocs(collection(db, 'ccarga')),
-                getDocs(collection(db, 'clientes')),
+                VMClientesSync.sincronizar(
+                    { db, collection, query, where, orderBy, getDocs, doc, getDoc, Timestamp },
+                    { schema: 'clientes_v1' }
+                ),
                 getDocs(collection(db, 'usuarios')),
                 getDocs(collection(db, 'turnos')),
                 getDoc(doc(db, 'patrimonio', 'totales'))
@@ -954,7 +958,7 @@
             state.movs = movs;
             state.conf = confSnap.docs.map(d => ({ id: d.id, ...d.data() }));
             state.cargas = cargaSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-            state.clientes = cliSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.clientes = cliRes.clientes.map(c => ({ ...c, id: c.id || c.id_cliente }));
             state.usuarios = usrSnap.docs.map(d => ({ id: d.id, ...d.data() }));
             state.turnos = turnoSnap.docs.map(d => ({ id: d.id, ...d.data() }));
             state.patrimonio = patSnap.exists() ? patSnap.data() : {};
