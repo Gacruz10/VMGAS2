@@ -56,14 +56,21 @@
     transition: background-color .25s;
   }
   body.light-mode { background-image: none; }
-  .fixed-header {
+  /* Bloque superior fijo: título + KPIs + pestañas/fechas + buscador.
+     Queda sticky hasta el buscador inclusive; la lista scrollea por debajo. */
+  .top-sticky {
     position: sticky; top: 0; z-index: 100;
-    background: rgba(5,5,16,0.94);
+    background: rgba(5,5,16,0.96);
     border-bottom: 1px solid var(--border);
     backdrop-filter: blur(14px);
-    padding: 8px 14px;
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
   }
-  body.light-mode .fixed-header { background: rgba(255,255,255,0.94); }
+  body.light-mode .top-sticky { background: rgba(255,255,255,0.96); box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
+  .fixed-header { padding: 8px 14px; }
+  .top-controls { padding-top: 10px; padding-bottom: 10px; }
+  .top-controls .search-row { margin-bottom: 0; }
+  .list-wrap { padding-top: 12px; }
   .header-top {
     max-width: 1020px; margin: 0 auto;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -189,7 +196,7 @@
   .badge.done { background: var(--ok-soft); color: var(--ok); }
   .badge.reverted { background: rgba(148,163,184,.14); color: var(--muted); }
   .badge.danger { background: var(--danger-soft); color: var(--danger); }
-  .t-body { display: none; padding: 0 11px 10px; }
+  .t-body { display: none; padding: 0 10px 8px; }
   .t-card.open .t-body { display: block; }
 
   /* Fila rápida de la tarjeta: CUIT/CUIL y pago en efectivo */
@@ -243,14 +250,16 @@
     font-family: inherit; font-size: 11px; min-width: 0;
   }
   .grid .wide { grid-column: 1 / -1; }
-  .grid b.wrap { white-space: normal; overflow-wrap: anywhere; line-height: 1.4; }
+  .grid .span2 { grid-column: span 2; }
+  .grid b.wrap { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
   .grid {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    border-top: 1px dashed var(--border); padding-top: 8px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 10px;
+    border-top: 1px dashed var(--border); padding-top: 6px;
   }
   .grid > div { min-width: 0; }
-  .grid span { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .4px; font-weight: 700; }
-  .grid b { display: block; font-size: 11px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grid span { display: block; color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .35px; font-weight: 700; line-height: 1.3; }
+  .grid b { display: block; font-size: 10.5px; margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+  .grid b.env-line { font-family: ui-monospace, Consolas, monospace; letter-spacing: .2px; }
   .line-list { margin-top: 8px; display: grid; gap: 4px; }
   .line-item {
     display: flex; justify-content: space-between; gap: 8px;
@@ -357,9 +366,16 @@
     animation: spin .8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 900px) and (min-width: 641px) {
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   @media (max-width: 640px) {
     .dashboard { grid-template-columns: repeat(2, 1fr); }
     .grid { grid-template-columns: repeat(2, 1fr); }
+    .top-controls { padding-top: 8px; padding-bottom: 8px; }
+    .top-sticky .dashboard { gap: 6px; margin-bottom: 8px; }
+    .top-sticky .kpi { padding: 6px 8px; }
+    .top-sticky .kpi .v { font-size: .95rem; }
     .line-edit-row { grid-template-columns: 1fr 1fr 28px; }
     .line-edit-row input:nth-child(3) { grid-column: 1 / 3; }
     .page-title { font-size: .82rem; }
@@ -383,41 +399,45 @@
     })();
   </script>
 
-<header class="fixed-header">
-  <div class="header-top">
-    <button class="btn-icon" id="btnVolver" title="Volver">←</button>
-    <h1 class="page-title">Control de Transferencias</h1>
-    <button class="btn-icon" id="btnTheme" title="Tema">🌙</button>
+<div class="top-sticky" id="topSticky">
+  <header class="fixed-header">
+    <div class="header-top">
+      <button class="btn-icon" id="btnVolver" title="Volver">←</button>
+      <h1 class="page-title">Control de Transferencias</h1>
+      <button class="btn-icon" id="btnTheme" title="Tema">🌙</button>
+    </div>
+  </header>
+
+  <div class="wrap top-controls">
+    <section class="dashboard">
+      <div class="kpi"><label>Pendientes</label><div class="v warn" id="kpiPendCount">0</div></div>
+      <div class="kpi"><label>Monto pendiente</label><div class="v accent" id="kpiPendMonto">$ 0,00</div></div>
+      <div class="kpi"><label>Acreditadas</label><div class="v ok" id="kpiHistCount">0</div></div>
+      <div class="kpi"><label>Impuesto 0,6 %</label><div class="v ok" id="kpiTax">$ 0,00</div></div>
+    </section>
+
+    <section class="toolbar">
+      <div class="tabs">
+        <button class="tab active" data-tab="PENDIENTES">PENDIENTES</button>
+        <button class="tab" data-tab="HISTORIAL">HISTORIAL</button>
+      </div>
+      <div class="dates">
+        <input type="date" id="fStart" title="Desde">
+        <input type="date" id="fEnd" title="Hasta">
+        <button class="btn" id="btnLoad">ACTUALIZAR</button>
+      </div>
+    </section>
+
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <input id="search" type="text" placeholder="Buscar cliente, CUIL/CUIT, chofer, viaje, monto o nota...">
+        <button type="button" id="searchClear" class="search-clear" title="Borrar búsqueda (Esc)" aria-label="Borrar búsqueda" hidden>×</button>
+      </div>
+    </div>
   </div>
-</header>
+</div>
 
-<main class="wrap">
-  <section class="dashboard">
-    <div class="kpi"><label>Pendientes</label><div class="v warn" id="kpiPendCount">0</div></div>
-    <div class="kpi"><label>Monto pendiente</label><div class="v accent" id="kpiPendMonto">$ 0,00</div></div>
-    <div class="kpi"><label>Acreditadas</label><div class="v ok" id="kpiHistCount">0</div></div>
-    <div class="kpi"><label>Impuesto 0,6 %</label><div class="v ok" id="kpiTax">$ 0,00</div></div>
-  </section>
-
-  <section class="toolbar">
-    <div class="tabs">
-      <button class="tab active" data-tab="PENDIENTES">PENDIENTES</button>
-      <button class="tab" data-tab="HISTORIAL">HISTORIAL</button>
-    </div>
-    <div class="dates">
-      <input type="date" id="fStart" title="Desde">
-      <input type="date" id="fEnd" title="Hasta">
-      <button class="btn" id="btnLoad">ACTUALIZAR</button>
-    </div>
-  </section>
-
-  <div class="search-row">
-    <div class="search-input-wrap">
-      <input id="search" type="text" placeholder="Buscar cliente, CUIL/CUIT, chofer, viaje, monto o nota...">
-      <button type="button" id="searchClear" class="search-clear" title="Borrar búsqueda (Esc)" aria-label="Borrar búsqueda" hidden>×</button>
-    </div>
-  </div>
-
+<main class="wrap list-wrap">
   <div id="list"></div>
 </main>
 
@@ -873,6 +893,59 @@ function estadoBadge(estado, pagoEfectivo = false) {
   return `<span class="badge pending">PENDIENTE</span>`;
 }
 
+function choferVisible(r) {
+  return String((r && (r.choferId || r.chofer)) || "—").trim() || "—";
+}
+
+function parseGarrafasMov(m) {
+  let arr = m && m.garrafas;
+  if (typeof arr === "string") {
+    try { arr = JSON.parse(arr); } catch (e) { arr = []; }
+  }
+  if (!Array.isArray(arr)) arr = [];
+  const cant = { "10": 0, "15": 0, "45": 0 };
+  arr.forEach((g) => {
+    const t = String(g?.tipo ?? g?.TIPO ?? "").replace(/\D/g, "");
+    if (t in cant) cant[t] += num(g?.cantidad ?? g?.CANTIDAD);
+  });
+  return cant;
+}
+
+// Datos de envases que ya vienen dentro del documento de movimientos (sin lecturas extra).
+function envasesDeMovimiento(m) {
+  const doc = m || {};
+  const llenos = { "10": num(doc.ALL10), "15": num(doc.ALL15), "45": num(doc.ALL45) };
+  if (!llenos["10"] && !llenos["15"] && !llenos["45"]) {
+    // Registros viejos sin ALL*: usar el JSON de garrafas o los contadores por categoría.
+    const g = parseGarrafasMov(doc);
+    if (g["10"] || g["15"] || g["45"]) {
+      ["10", "15", "45"].forEach((t) => { llenos[t] = g[t]; });
+    } else {
+      ["10", "15", "45"].forEach((t) => {
+        llenos[t] = num(doc[`VRP${t}`]) + num(doc[`VC${t}`]) + num(doc[`VS${t}`]) + num(doc[`VU${t}`]);
+      });
+    }
+  }
+  const tieneNeto = ["MOV_NETO_10", "MOV_NETO_15", "MOV_NETO_45"].some((k) => Object.prototype.hasOwnProperty.call(doc, k));
+  const neto = {
+    "10": round2(num(doc.MOV_NETO_10)),
+    "15": round2(num(doc.MOV_NETO_15)),
+    "45": round2(num(doc.MOV_NETO_45))
+  };
+  return { llenos, neto, tieneNeto };
+}
+
+function fmtCantEnv(n) {
+  const v = round2(num(n));
+  return Number.isInteger(v) ? String(v) : String(v);
+}
+
+function fmtNetoEnv(n) {
+  const v = round2(num(n));
+  if (Math.abs(v) < 0.0001) return "0";
+  return (v > 0 ? "+" : "") + fmtCantEnv(v);
+}
+
 function normalizarMovimiento(id, m, audit) {
   const fechaISO = normFecha(m.FECHA ?? m.fecha);
   const fechaCorta = fechaVisual(fechaISO) || String(m.FECHA ?? "").trim() || "—";
@@ -911,6 +984,7 @@ function normalizarMovimiento(id, m, audit) {
     fechaCorta,
     hora: String(m.HORA ?? "").trim(),
     chofer: String(m.USUARIO ?? "").trim(),
+    choferId: String(m.USUARIO_ID ?? m.usuarioId ?? "").trim(),
     cliente: String(m.C ?? m.NOMBRE_CLIENTE ?? "").trim(),
     idCliente: String(m.ID_CLIENTE ?? "").trim(),
     cuil: String(m.CUIL ?? "").trim(),
@@ -925,6 +999,7 @@ function normalizarMovimiento(id, m, audit) {
     pagoEfectivo,
     pagoEfectivoAplicado,
     montoTotal,
+    envases: envasesDeMovimiento(m),
     arqueoId: String(m.ARQUEO_ID ?? "").trim(),
     estado,
     legacyVerificado,
@@ -1050,7 +1125,7 @@ function render() {
   const q = normText($("search").value);
   const filtered = q
     ? base.filter((r) => normText([
-        r.chofer, r.cliente, r.idCliente, r.cuil, r.cuitDni, r.cuilPago,
+        r.chofer, r.choferId, r.cliente, r.idCliente, r.cuil, r.cuitDni, r.cuilPago,
         r.viaje, r.nota, r.estado, r.montoT, r.montoE, r.montoTotal, r.fechaCorta,
         r.pagoEfectivo ? "TRANSF/EFECTIVO EFECTIVO" : ""
       ].join(" ")).includes(q))
@@ -1085,7 +1160,31 @@ function clearSearch(keepFocus = false) {
     render();
   }
   syncSearchClear();
-  if (keepFocus) input.focus({ preventScroll: true });
+  if (keepFocus) {
+    try {
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(0, 0);
+    } catch (e) {
+      try { input.focus(); } catch (e2) { /* nada */ }
+    }
+  }
+}
+
+// Deja el buscador listo para escribir sin mover el scroll.
+let focusSearchTimer = null;
+function focusSearch(delay = 0) {
+  clearTimeout(focusSearchTimer);
+  focusSearchTimer = setTimeout(() => {
+    const input = $("search");
+    if (!input || $("modal").style.display === "flex") return;
+    try {
+      input.focus({ preventScroll: true });
+      const n = input.value.length;
+      try { input.setSelectionRange(n, n); } catch (e) { /* nada */ }
+    } catch (e) {
+      try { input.focus(); } catch (e2) { /* nada */ }
+    }
+  }, delay);
 }
 
 function renderList(list) {
@@ -1187,22 +1286,24 @@ function renderList(list) {
         ${quick}
         <div class="t-body">
           <div class="grid">
-            <div><span>Chofer</span><b>${esc(r.chofer || "—")}</b></div>
-            <div><span>Cliente</span><b>${esc(r.cliente || "C. FINAL")}</b></div>
-            <div><span>Viaje</span><b>${esc(r.viaje || "S/D")}</b></div>
+            <div><span>Chofer</span><b title="${esc(r.chofer || "")}">${esc(choferVisible(r))}</b></div>
+            <div><span>Cliente</span><b title="${esc(r.cliente || "")}">${esc(r.cliente || "C. FINAL")}</b></div>
+            <div><span>Viaje</span><b title="${esc(r.viaje || "")}">${esc(r.viaje || "S/D")}</b></div>
+            <div><span>Arqueo</span><b title="${esc(r.arqueoId || "")}">${esc(r.arqueoId || "S/D")}</b></div>
             <div><span>Fecha / hora</span><b>${esc(r.fechaCorta)} ${esc(r.hora || "")}</b></div>
             <div><span>Tipo</span><b>${esc(r.tipo || "VENTA")}</b></div>
-            <div><span>Arqueo</span><b>${esc(r.arqueoId || "S/D")}</b></div>
+            <div><span>Estado</span><b>${esc(r.estado)}</b></div>
+            <div><span>Movimiento</span><b title="${esc(r.id)}">${esc(r.id)}</b></div>
             <div><span>CUIL</span><b data-cli-field="cuil">${esc(r.cuil || "—")}</b></div>
             <div><span>CUIT / DNI</span><b data-cli-field="cuitDni">${esc(r.cuitDni || "—")}</b></div>
-            <div class="wide"><span>CUIL pago</span><b class="wrap" data-cli-field="cuilPago" title="${esc(r.cuilPago || "")}">${esc(detalleCuils(r.cuilPago))}</b></div>
+            <div class="span2"><span>CUIL pago</span><b class="wrap" data-cli-field="cuilPago" title="${esc(r.cuilPago || "")}">${esc(detalleCuils(r.cuilPago))}</b></div>
             <div><span>Efectivo</span><b>$ ${fmtMoney(r.montoE)}</b></div>
             <div><span>Transferencia</span><b>$ ${fmtMoney(r.montoTActual)}</b></div>
             <div><span>Total</span><b>$ ${fmtMoney(r.montoTotal)}</b></div>
-            ${r.pagoEfectivo ? `<div class="wide"><span>Pago</span><b class="wrap">TRANSF/EFECTIVO · transferencia original $ ${fmtMoney(r.montoTOriginal)}</b></div>` : ""}
-            <div><span>Estado</span><b>${esc(r.estado)}</b></div>
-            <div><span>Movimiento</span><b>${esc(r.id)}</b></div>
             <div><span>Verificación</span><b title="${esc(r.legacyVerificado || "")}">${esc(r.legacyVerificado || "—")}</b></div>
+            ${r.pagoEfectivo ? `<div class="wide"><span>Pago</span><b class="wrap">TRANSF/EFECTIVO · transferencia original $ ${fmtMoney(r.montoTOriginal)}</b></div>` : ""}
+            <div class="span2"><span>Garrafas 10 / 15 / 45</span><b class="env-line" title="Garrafas llenas (10 / 15 / 45 kg) entregadas o vendidas en este movimiento">10: ${fmtCantEnv(r.envases.llenos["10"])} · 15: ${fmtCantEnv(r.envases.llenos["15"])} · 45: ${fmtCantEnv(r.envases.llenos["45"])}</b></div>
+            <div class="span2"><span>Envases al cliente · 10 / 15 / 45</span><b class="env-line" title="${r.envases.tieneNeto ? "Neto de envases 10/15/45 que quedaron al cliente en este movimiento: positivo = quedó envase con el cliente; negativo = devolvió envases" : "Movimiento anterior sin datos de envases netos"}">${r.envases.tieneNeto ? `10: ${fmtNetoEnv(r.envases.neto["10"])} · 15: ${fmtNetoEnv(r.envases.neto["15"])} · 45: ${fmtNetoEnv(r.envases.neto["45"])}` : "—"}</b></div>
           </div>
           ${lines}
           ${note}
@@ -1781,6 +1882,8 @@ function closeModal() {
   $("modalBody").innerHTML = "";
   modalAction = null;
   modalLines = [];
+  // Al cerrar cualquier modal, el foco vuelve al buscador.
+  focusSearch(20);
 }
 
 function renderApproveLines() {
@@ -1824,7 +1927,7 @@ function openApprove(id) {
 
   const body = `
     <div class="summary-box">
-      <b>${esc(r.chofer || "—")}</b> · ${esc(r.cliente || "C. FINAL")}<br>
+      <b title="${esc(r.chofer || "")}">${esc(choferVisible(r))}</b> · ${esc(r.cliente || "C. FINAL")}<br>
       Movimiento: <b>${esc(r.id)}</b> · ${esc(r.fechaCorta)} ${esc(r.hora)}<br>
       Total cobrado: <b>$ ${fmtMoney(r.montoTotal)}</b> · Efectivo: <b>$ ${fmtMoney(r.montoE)}</b> ·
       Transferencia: <b>$ ${fmtMoney(r.montoT)}</b><br>
@@ -1895,6 +1998,7 @@ function openApprove(id) {
       "success"
     );
     await cargar();
+    focusSearch();
   });
 
   renderApproveLines();
@@ -1909,7 +2013,7 @@ function openReverse(id) {
 
   const body = `
     <div class="summary-box">
-      <b>${esc(r.chofer || "—")}</b> · ${esc(r.cliente || "C. FINAL")}<br>
+      <b title="${esc(r.chofer || "")}">${esc(choferVisible(r))}</b> · ${esc(r.cliente || "C. FINAL")}<br>
       Transferencia: <b>$ ${fmtMoney(r.montoT)}</b> · ${esc(r.fechaCorta)} ${esc(r.hora)}<br>
       ${r.pagoEfectivo
         ? `Se eliminará el ingreso asociado en finanzas (sin impuesto)${r.pagoEfectivoAplicado ? " y la transferencia volverá a T$ en el movimiento." : "."}`
@@ -1930,6 +2034,7 @@ function openReverse(id) {
     closeModal();
     showToast("Transferencia revertida. Volvió a pendientes.", "success");
     await cargar();
+    focusSearch();
   });
 }
 
@@ -1941,7 +2046,7 @@ function openAdjust(id) {
 
   const body = `
     <div class="summary-box">
-      <b>${esc(r.chofer || "—")}</b> · ${esc(r.cliente || "C. FINAL")}<br>
+      <b title="${esc(r.chofer || "")}">${esc(choferVisible(r))}</b> · ${esc(r.cliente || "C. FINAL")}<br>
       Actual: efectivo <b>$ ${fmtMoney(r.montoE)}</b> · transferencia <b>$ ${fmtMoney(r.montoT)}</b> ·
       total <b>$ ${fmtMoney(r.montoTotal)}</b>
     </div>
@@ -1973,6 +2078,7 @@ function openAdjust(id) {
     closeModal();
     showToast("Montos ajustados y auditados.", "success");
     await cargar();
+    focusSearch();
   });
 }
 
@@ -2045,6 +2151,7 @@ function openBatchApprove(ids) {
       "success"
     );
     await cargar();
+    focusSearch();
   });
 }
 
@@ -2066,6 +2173,7 @@ function wireUI() {
     await cargarClientes();
     if (clientesTarea) await clientesTarea;
     await cargar();
+    focusSearch();
   };
   $("search").addEventListener("input", () => {
     syncSearchClear();
@@ -2201,9 +2309,13 @@ function wireUI() {
       closeModal();
       return;
     }
-    if ($("search").value) {
+    const searchInput = $("search");
+    if (searchInput && searchInput.value) {
       e.preventDefault();
-      clearSearch(false);
+      clearSearch(true);
+    } else if (searchInput && document.activeElement !== searchInput) {
+      // ESC con el buscador vacío: dejarlo enfocado y listo para escribir.
+      focusSearch(0);
     }
   });
 
