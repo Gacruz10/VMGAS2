@@ -124,7 +124,9 @@
    *
    * Devuelve:
    *   { clientes, modo: 'completo'|'incremental', cambios, cambiosLista,
-   *     eliminados, lastSync, fullVersion, schema }
+   *     eliminados, lastSync, fullVersion, schema,
+   *     versiones: { datos, precios, parametros } | null }
+   *   (versiones sale del mismo seguridad/pin leído: sin lecturas extra)
    */
   async function sincronizar(deps, opciones) {
     const opts = opciones || {};
@@ -152,9 +154,17 @@
     } catch (e) {
       pinLeido = false;
     }
+    const pinData = pinLeido && pinSnap && pinSnap.exists() ? (pinSnap.data() || {}) : {};
     const serverVersion = pinLeido
-      ? (pinSnap && pinSnap.exists() ? Number(pinSnap.data().version_datos || 0) : 0)
+      ? Number(pinData.version_datos || 0)
       : null;
+    // Versiones de precios y parámetros que viajan en el mismo documento
+    // seguridad/pin (así index4 no necesita una lectura extra para verlas).
+    const versiones = pinLeido ? {
+      datos: Number(serverVersion || 0),
+      precios: Number(pinData.version_precios || 0) || 0,
+      parametros: Number(pinData.version_parametros || 0) || 0
+    } : null;
 
     const versionCambio = serverVersion !== null && (fullVersion === null || fullVersion === undefined || Number(fullVersion) !== serverVersion);
     const necesitaCompleta = !lastSync || !schemaOk || versionCambio;
@@ -239,7 +249,8 @@
       eliminados,
       lastSync: lastSyncNuevo,
       fullVersion: fullVersionNueva,
-      schema
+      schema,
+      versiones
     };
   }
 

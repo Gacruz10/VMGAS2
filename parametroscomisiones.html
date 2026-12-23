@@ -656,7 +656,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -1127,7 +1127,12 @@ async function guardar() {
       payload[`comisiones_${tipo}`] = validacion.data[tipo];
     });
 
-    await setDoc(doc(db, "configuracion", "parametros"), payload, { merge: true });
+    // Escalas + versión en el mismo batch: index4 detecta el cambio con 0 lecturas
+    // extra (la versión viaja en seguridad/pin, que ya se lee al sincronizar).
+    const batch = writeBatch(db);
+    batch.set(doc(db, "configuracion", "parametros"), payload, { merge: true });
+    batch.set(doc(db, "seguridad", "pin"), { version_parametros: increment(1) }, { merge: true });
+    await batch.commit();
 
     originalJSON = snapshotDeDatos(validacion.data);
     renderEscalas(validacion.data);

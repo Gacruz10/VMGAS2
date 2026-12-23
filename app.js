@@ -451,13 +451,43 @@ async function cargarDatos() {
                 );
                 clientesData = resClientes.clientes;
                 const verServidor = resClientes.fullVersion;
+                const versiones = resClientes.versiones; // { datos, precios, parametros } | null
 
-                const snapPrecios = await getDocs(collection(db, "precios"));
-                preciosData = snapPrecios.docs.map(d => d.data());
+                // Precios y comisiones: misma regla que clientes, con versiones
+                // propias en seguridad/pin (viajan en la lectura del mismo pin).
+                // - Si la versión no cambió y hay caché: 0 lecturas extra.
+                // - Si cambió, es la primera vez o se forzó con version_datos
+                //   (modo completo): se descarga una vez y se guarda la versión.
+                const cachePreciosOk = !!(copia && Array.isArray(copia.precios) && copia.preciosCargados === true);
+                const preciosAlDia = !!versiones
+                    && resClientes.modo === 'incremental'
+                    && cachePreciosOk
+                    && copia.preciosVersion != null
+                    && Number(copia.preciosVersion) === Number(versiones.precios);
 
-                const snapParam = await getDoc(doc(db, "configuracion", "parametros"));
-                if (snapParam.exists()) {
-                    comisionesData = normalizarComisiones(snapParam.data());
+                if (preciosAlDia) {
+                    preciosData = copia.precios;
+                } else {
+                    updateLoader("SINCRONIZANDO DB", "Descargando precios...");
+                    const snapPrecios = await getDocs(collection(db, "precios"));
+                    preciosData = snapPrecios.docs.map(d => d.data());
+                }
+
+                const cacheParametrosOk = !!(copia && copia.parametrosCargados === true);
+                const parametrosAlDia = !!versiones
+                    && resClientes.modo === 'incremental'
+                    && cacheParametrosOk
+                    && copia.parametrosVersion != null
+                    && Number(copia.parametrosVersion) === Number(versiones.parametros);
+
+                if (parametrosAlDia) {
+                    comisionesData = normalizarComisiones(copia.comisiones);
+                } else {
+                    updateLoader("SINCRONIZANDO DB", "Descargando comisiones...");
+                    const snapParam = await getDoc(doc(db, "configuracion", "parametros"));
+                    if (snapParam.exists()) {
+                        comisionesData = normalizarComisiones(snapParam.data());
+                    }
                 }
 
                 deudasData = {};
@@ -479,7 +509,11 @@ async function cargarDatos() {
                     comisiones: comisionesData,
                     version_datos: verServidor,
                     clientesLastSync: resClientes.lastSync,
-                    clientesSchema: 'clientes_v1'
+                    clientesSchema: 'clientes_v1',
+                    preciosVersion: versiones ? Number(versiones.precios) : null,
+                    preciosCargados: true,
+                    parametrosVersion: versiones ? Number(versiones.parametros) : null,
+                    parametrosCargados: true
                 };
 
                 localStorage.setItem('vm_paquete_offline', JSON.stringify(paqueteOffline));

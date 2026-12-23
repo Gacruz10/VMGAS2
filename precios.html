@@ -285,7 +285,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-import { getFirestore, doc, getDoc, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs, writeBatch, increment } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -539,6 +539,10 @@ document.getElementById('btnGuardarLote').onclick = async () => {
     }
 
     if(!hayCambios) return window.showToast("No hay cambios nuevos para guardar.", "info");
+
+    // Avisa a index4 que los precios cambiaron: en la próxima apertura descarga
+    // la colección una vez y luego vuelve a usar la caché local.
+    batch.set(doc(db, "seguridad", "pin"), { version_precios: increment(1) }, { merge: true });
 
     window.toggleLoader(true, "IMPACTANDO EN FIREBASE...");
     try {
