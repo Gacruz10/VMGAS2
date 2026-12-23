@@ -61,7 +61,7 @@
     background: rgba(5,5,16,0.94);
     border-bottom: 1px solid var(--border);
     backdrop-filter: blur(14px);
-    padding: 8px 14px;
+    padding: 6px 14px;
   }
   body.light-mode .fixed-header { background: rgba(255,255,255,0.94); }
   .header-top {
@@ -83,26 +83,29 @@
     transition: .2s;
   }
   .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
-  .wrap { max-width: 1060px; margin: 0 auto; padding: 14px; }
-  .dashboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 10px 14px 14px; }
+  .dashboard { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
   .kpi {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-    padding: 9px 11px; text-align: center;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 8px; text-align: center; min-width: 0;
   }
-  .kpi label { display: block; color: var(--muted); font-size: 9px; letter-spacing: .6px; text-transform: uppercase; font-weight: 700; margin-bottom: 3px; }
-  .kpi .v { font-size: 1.05rem; font-weight: 800; }
+  .kpi label { display: block; color: var(--muted); font-size: 8px; letter-spacing: .5px; text-transform: uppercase; font-weight: 700; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .v { font-size: .95rem; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi .s { display: block; color: var(--muted); font-size: 8.5px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi.saldo { grid-column: span 2; }
   .kpi .v.ok { color: var(--ok); }
   .kpi .v.warn { color: var(--warn); }
   .kpi .v.accent { color: var(--accent); }
+  .kpi .v.bad { color: var(--danger); }
   .toolbar {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    justify-content: space-between; margin-bottom: 10px;
+    justify-content: space-between; margin-bottom: 8px;
   }
   .tabs { display: flex; gap: 3px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
   body.light-mode .tabs { background: #e2e8f0; }
   .tab {
     border: 0; background: transparent; color: var(--muted); cursor: pointer;
-    padding: 6px 13px; border-radius: 7px; font-size: 10px; font-weight: 800; letter-spacing: .5px;
+    padding: 5px 11px; border-radius: 7px; font-size: 9.5px; font-weight: 800; letter-spacing: .5px;
   }
   .tab.active { background: var(--accent); color: #fff; }
   .btn {
@@ -116,10 +119,10 @@
   .btn.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
   .btn.danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .search-row { display: flex; gap: 7px; margin-bottom: 12px; }
+  .search-row { display: flex; gap: 7px; margin-bottom: 0; flex: 1 1 220px; min-width: 0; }
   .search-row input {
-    flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text);
-    border-radius: 9px; padding: 9px 11px; font-family: inherit; font-size: 12px;
+    flex: 1; width: 100%; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 7px 10px; font-family: inherit; font-size: 11.5px;
   }
   .search-row input::placeholder { color: var(--muted); }
   .card {
@@ -128,6 +131,8 @@
   }
   .card.pending { border-left: 3px solid var(--warn); }
   .card.done { border-left: 3px solid var(--ok); }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft); }
+  .lote-cbx { width: 18px; height: 18px; accent-color: var(--accent); flex: 0 0 auto; cursor: pointer; }
   .card-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
   .card-who { flex: 1; min-width: 0; }
   .card-title { font-weight: 800; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -155,6 +160,14 @@
     border-radius: 7px; padding: 4px 7px; font-size: 10px; color: var(--text);
   }
   .chip b { color: var(--accent); }
+  .preview-line {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-top: 7px; padding: 5px 8px; border-radius: 7px;
+    background: var(--accent-soft); border: 1px solid rgba(168,85,247,.22);
+    font-size: 10px; color: var(--muted);
+  }
+  .preview-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .preview-line b { color: var(--accent); font-size: 12px; white-space: nowrap; }
   .note {
     margin-top: 8px; padding: 7px 9px; border-radius: 7px;
     background: var(--warn-soft); border: 1px solid rgba(245,158,11,.28);
@@ -284,6 +297,49 @@
     color: var(--text); font-size: 10px; line-height: 1.5;
   }
   .warning-box.show { display: block; }
+  /* Barra fija de selección múltiple (lote) */
+  .lote-bar {
+    display: none; position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+    z-index: 150; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+    background: rgba(10,10,24,0.97); border: 1px solid var(--accent); border-radius: 12px;
+    padding: 8px 12px; box-shadow: var(--shadow); max-width: calc(100vw - 16px);
+  }
+  body.light-mode .lote-bar { background: #fff; }
+  .lote-bar.show { display: flex; }
+  .lote-bar .lote-info { display: flex; flex-direction: column; gap: 1px; font-size: 10.5px; text-align: left; }
+  .lote-bar .lote-info b { font-size: 11.5px; color: var(--text); }
+  .lote-bar .lote-info span { color: var(--muted); }
+  .lote-bar .btn { padding: 7px 11px; }
+  body.lote-open { padding-bottom: 104px; }
+
+  /* Editor de lote */
+  .lote-item { border: 1px solid var(--border); border-radius: 9px; padding: 8px 9px; margin-bottom: 7px; background: var(--panel-strong); }
+  .lote-item-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11px; margin-bottom: 6px; }
+  .lote-item-head .who { font-weight: 800; }
+  .lote-item-head .meta { color: var(--muted); font-size: 10px; }
+  .lote-item-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 6px; }
+  .lote-item-row > div:first-child { flex: 1; min-width: 0; }
+  .lote-item-row label, .lote-qty label, .lote-grid label {
+    display: block; color: var(--muted); font-size: 8.5px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: .3px; margin-bottom: 2px;
+  }
+  .lote-item-row input, .lote-qty input, .lote-grid input {
+    width: 100%; min-width: 0; background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 5px 7px; font-family: inherit; font-size: 11px;
+  }
+  .lote-item-total { text-align: right; font-size: 10px; color: var(--muted); white-space: nowrap; line-height: 1.3; }
+  .lote-item-total b { color: var(--accent); font-size: 11.5px; }
+  .lote-qty { display: grid; grid-template-columns: 52px 1fr 1fr 1fr; gap: 5px; align-items: end; margin-bottom: 5px; }
+  .lote-qty .lbl { font-size: 9px; font-weight: 800; color: var(--accent); padding-bottom: 6px; white-space: nowrap; }
+  .lote-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  .lote-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lote-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lote-alert { display: none; margin-top: 7px; padding: 6px 8px; border-radius: 7px; font-size: 10px; font-weight: 700; text-align: center; line-height: 1.45; }
+  .lote-alert.show { display: block; }
+  .lote-alert.bad { color: var(--danger); background: var(--danger-soft); border: 1px solid rgba(255,71,87,.35); }
+  .lote-alert.good { color: var(--ok); background: var(--ok-soft); border: 1px solid rgba(45,212,191,.35); }
+  .lote-alert.info { color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(168,85,247,.3); }
+
   .toast-container { position: fixed; bottom: 20px; right: 16px; z-index: 500; display: grid; gap: 7px; }
   .toast {
     background: #111827; color: #fff; border: 1px solid var(--border);
@@ -308,8 +364,13 @@
     animation: spin .8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 820px) {
+    .dashboard { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .lote-grid.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   @media (max-width: 700px) {
-    .dashboard { grid-template-columns: repeat(2, 1fr); }
+    .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi.saldo { grid-column: span 2; }
     .grid { grid-template-columns: repeat(2, 1fr); }
     .form-grid, .form-grid.three { grid-template-columns: 1fr; }
     .qty-head { display: none; }
@@ -317,6 +378,7 @@
     .qty-row .qty-sub { grid-column: 1 / 4; text-align: right; }
     .pay-row-editor { grid-template-columns: 1fr 1fr 30px; }
     .pay-row-editor input[data-pay-field="referencia"] { grid-column: 1 / 3; }
+    .lote-grid, .lote-grid.five, .lote-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .page-title { font-size: .82rem; }
   }
 </style>
@@ -343,10 +405,11 @@
 
 <main class="wrap">
   <section class="dashboard">
-    <div class="kpi"><label>Pendientes</label><div class="v warn" id="kpiPend">0</div></div>
-    <div class="kpi"><label>Cargas a facturar</label><div class="v accent" id="kpiCargas">0</div></div>
-    <div class="kpi"><label>Envases comprados</label><div class="v accent" id="kpiEnvases">0</div></div>
-    <div class="kpi"><label>Conciliadas</label><div class="v ok" id="kpiHist">0</div></div>
+    <div class="kpi"><label>Pendientes</label><div class="v warn" id="kpiPend">0</div><span class="s" id="kpiPendEst">Estimado $ 0,00</span></div>
+    <div class="kpi"><label>Cargas a facturar</label><div class="v accent" id="kpiCargas">0</div><span class="s" id="kpiCargasSub">10 · 15 · 45 kg</span></div>
+    <div class="kpi"><label>Envases comprados</label><div class="v accent" id="kpiEnvases">0</div><span class="s" id="kpiEnvasesSub">10 · 15 · 45 kg</span></div>
+    <div class="kpi"><label>Conciliadas</label><div class="v ok" id="kpiHist">0</div><span class="s" id="kpiHistSub">Historial reciente</span></div>
+    <div class="kpi saldo"><label>Saldo acumulado</label><div class="v" id="kpiSaldo">$ 0,00</div><span class="s" id="kpiSaldoSub">Cuenta al día</span></div>
   </section>
 
   <section class="toolbar">
@@ -354,14 +417,22 @@
       <button class="tab active" data-tab="PENDIENTES">PENDIENTES</button>
       <button class="tab" data-tab="HISTORIAL">HISTORIAL</button>
     </div>
+    <div class="search-row">
+      <input id="search" type="text" placeholder="Buscar chofer, remito, factura, viaje o proveedor...">
+    </div>
   </section>
-
-  <div class="search-row">
-    <input id="search" type="text" placeholder="Buscar chofer, remito, factura, viaje o proveedor...">
-  </div>
 
   <div id="list"></div>
 </main>
+
+<div class="lote-bar" id="loteBar">
+  <div class="lote-info">
+    <b id="loteCount">0 seleccionados</b>
+    <span id="loteResumen">—</span>
+  </div>
+  <button type="button" class="btn" id="loteClear">LIMPIAR</button>
+  <button type="button" class="btn primary" id="loteBtn">CONCILIAR SELECCIONADOS</button>
+</div>
 
 <div class="modal" id="modal">
   <div class="modal-box">
@@ -386,7 +457,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
-  getFirestore, doc, getDoc, getDocs, collection, query, where, orderBy, limit,
+  getFirestore, doc, getDoc, setDoc, getDocs, collection, query, where, orderBy, limit,
   runTransaction, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
@@ -404,6 +475,7 @@ const db = getFirestore(app);
 
 const MAX_HISTORIAL = 100;
 const MAX_COMPRAS_FALLBACK = 400;
+const MAX_LOTE = 40; // tope por transacción (cada remito agrega ~7 escrituras)
 
 const $ = (id) => document.getElementById(id);
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -585,8 +657,11 @@ let defaults = {
   retencionPorTransf: 0
 };
 let editor = null;
+let loteEditor = null;
 let modalAction = null;
 let loadSeq = 0;
+let selected = new Set();        // ids de remitos pendientes marcados para conciliar en lote
+let saldoAcumulado = 0;          // saldo corriente con el proveedor (pagos - facturas; + a favor, - deuda)
 
 function normalizarCompra(id, d) {
   const tipoViaje = upper(d.tipoViaje ?? d.TIPO_VIAJE);
@@ -668,6 +743,14 @@ function normalizarConciliacion(id, d) {
     pagos,
     totalPagos: num(d.totalPagos),
     saldo: num(d.saldo),
+    saldoAnterior: d.saldoAnterior != null ? num(d.saldoAnterior) : null,
+    saldoAcumulado: d.saldoAcumulado != null ? num(d.saldoAcumulado) : null,
+    loteId: String(d.loteId ?? "").trim(),
+    loteSize: num(d.loteSize),
+    loteIds: Array.isArray(d.loteIds) ? d.loteIds.map(String) : [],
+    loteTotal: d.loteTotal != null ? num(d.loteTotal) : null,
+    lotePagos: d.lotePagos != null ? num(d.lotePagos) : null,
+    loteRetencion: d.loteRetencion != null ? num(d.loteRetencion) : null,
     estado: upper(d.estado) || "CONCILIADO",
     observacion: String(d.observacion ?? "").trim(),
     usuarioConciliacion: String(d.usuarioConciliacion ?? "").trim(),
@@ -708,11 +791,54 @@ async function fetchHistorial() {
   }
 }
 
+// Documento único con la cuenta corriente con el proveedor (equivalente a la
+// hoja DATOS del sistema viejo: SALDO_PROVEEDOR + RETENCION_LEY).
+const comprasCfgRef = () => doc(db, "configuracion", "compras");
+
+async function fetchConfigCompras() {
+  try {
+    const snap = await getDoc(comprasCfgRef());
+    return snap.exists() ? (snap.data() || {}) : null;
+  } catch (e) {
+    console.warn("No se pudo leer configuracion/compras:", e);
+    return null;
+  }
+}
+
+// Primera vez: el saldo acumulado se inicializa sumando los saldos de las
+// conciliaciones existentes y se guarda en configuracion/compras.
+async function inicializarSaldoProveedor(cfg, hs) {
+  if (cfg && cfg.saldoProveedor !== undefined && cfg.saldoProveedor !== null) {
+    return round2(num(cfg.saldoProveedor));
+  }
+  let suma = round2(hs.reduce((a, h) => a + num(h.saldo), 0));
+  if (hs.length >= MAX_HISTORIAL) {
+    try {
+      const snap = await getDocs(collection(db, "compras_conciliaciones"));
+      suma = round2(snap.docs.reduce((a, d) => a + num(d.data().saldo), 0));
+    } catch (e) {
+      console.warn("No se pudo sumar el historial completo para el saldo inicial:", e);
+    }
+  }
+  try {
+    await setDoc(comprasCfgRef(), {
+      saldoProveedor: suma,
+      retencionPorTransf: num(defaults.retencionPorTransf),
+      creado: serverTimestamp(),
+      actualizadoPor: usuarioActivo,
+      actualizadoTs: Date.now()
+    }, { merge: true });
+  } catch (e) {
+    console.warn("No se pudo guardar el saldo inicial del proveedor:", e);
+  }
+  return suma;
+}
+
 async function cargar() {
   const seq = ++loadSeq;
   setLoading(true, "LEYENDO COMPRAS Y CONCILIACIONES...");
   try {
-    const [cs, hs] = await Promise.all([fetchCompras(), fetchHistorial()]);
+    const [cs, hs, cfg] = await Promise.all([fetchCompras(), fetchHistorial(), fetchConfigCompras()]);
     if (seq !== loadSeq) return;
 
     compras = cs
@@ -730,6 +856,18 @@ async function cargar() {
         retencionPorTransf: ultima.retencionPorTransf
       };
     }
+    if (cfg && cfg.retencionPorTransf !== undefined && cfg.retencionPorTransf !== null) {
+      defaults.retencionPorTransf = num(cfg.retencionPorTransf);
+    }
+
+    saldoAcumulado = await inicializarSaldoProveedor(cfg, historial);
+    if (seq !== loadSeq) return;
+
+    // La selección solo conserva remitos que siguen pendientes.
+    const idsPend = new Set(compras.map((c) => c.id));
+    for (const id of [...selected]) {
+      if (!idsPend.has(id)) selected.delete(id);
+    }
 
     render();
   } catch (e) {
@@ -742,17 +880,51 @@ async function cargar() {
   }
 }
 
+function fmtSaldoCorto(n) {
+  const v = round2(n);
+  if (Math.abs(v) <= 0.01) return "$ 0,00";
+  return v > 0 ? `+$ ${fmtMoney(v)}` : `-$ ${fmtMoney(v)}`;
+}
+
+function fmtSaldo(n) {
+  const v = round2(n);
+  if (Math.abs(v) <= 0.01) return "cuenta al día ($ 0,00)";
+  return v > 0 ? `a favor +$ ${fmtMoney(v)}` : `deuda -$ ${fmtMoney(v)}`;
+}
+
+function estadoDeSaldo(saldoFactura, saldoAcumNuevo) {
+  const sf = Math.abs(round2(saldoFactura));
+  const sa = Math.abs(round2(saldoAcumNuevo));
+  return (sf <= 0.01 || sa <= 0.01) ? "CONCILIADO" : "CON_DIFERENCIA";
+}
+
+function saldoAnteriorPara(excluirSaldo = 0) {
+  return round2(saldoAcumulado - num(excluirSaldo));
+}
+
 function updateKPIs() {
   const cargas = compras.reduce((a, c) => a + c.lL10 + c.lL15 + c.lL45, 0);
   const envases = compras.reduce((a, c) => a + c.compraEnv10 + c.compraEnv15 + c.compraEnv45, 0);
+  const estimado = round2(compras.reduce((a, c) => a + calcularEstimadoCompra(c).total, 0));
   $("kpiPend").textContent = String(compras.length);
+  $("kpiPendEst").textContent = `Estimado $ ${fmtMoney(estimado)}`;
   $("kpiCargas").textContent = String(cargas);
   $("kpiEnvases").textContent = String(envases);
   $("kpiHist").textContent = String(historial.length);
+
+  const s = round2(saldoAcumulado);
+  const kSaldo = $("kpiSaldo");
+  kSaldo.textContent = fmtSaldoCorto(s);
+  kSaldo.className = "v" + (s > 0.01 ? " ok" : (s < -0.01 ? " bad" : ""));
+  $("kpiSaldoSub").textContent = Math.abs(s) <= 0.01
+    ? "Cuenta al día"
+    : (s > 0 ? "A favor (pagos > facturas)" : "Deuda (facturas > pagos)");
+  $("kpiSaldo").title = "Suma de los saldos de pagos anteriores (pagos - facturas). Positivo = a favor; negativo = deuda.";
 }
 
 function render() {
   updateKPIs();
+  updateLoteBar();
   const q = normText($("search").value);
 
   if (currentTab === "PENDIENTES") {
@@ -790,12 +962,18 @@ function renderPendientes(list) {
   cont.innerHTML = list.map((c) => {
     const cargas = c.lL10 + c.lL15 + c.lL45;
     const envases = c.compraEnv10 + c.compraEnv15 + c.compraEnv45;
+    const est = calcularEstimadoCompra(c);
+    const sel = selected.has(c.id);
+    const tieneRefPrecios = !!(defaults.precios.p10 || defaults.precios.p15 || defaults.precios.p45 ||
+      defaults.preciosEnvase.pe10 || defaults.preciosEnvase.pe15 || defaults.preciosEnvase.pe45);
+    const estTitle = `Estimado con la última conciliación: cargas 10kg $${fmtMoney(defaults.precios.p10)} · 15kg $${fmtMoney(defaults.precios.p15)} · 45kg $${fmtMoney(defaults.precios.p45)} · envases $${fmtMoney(defaults.preciosEnvase.pe10)}/$${fmtMoney(defaults.preciosEnvase.pe15)}/$${fmtMoney(defaults.preciosEnvase.pe45)} · IVA ${defaults.ivaPorc}% · Perc. ${defaults.percPorc}%`;
     const diff = c.diferencia
       ? `<div class="note">⚠️ La llegada se registró con diferencia${c.motivo ? `: ${esc(c.motivo)}` : "."}</div>`
       : "";
 
-    return `<div class="card pending">
+    return `<div class="card pending${sel ? " selected" : ""}" data-card-id="${esc(c.id)}">
       <div class="card-head">
+        <input type="checkbox" class="lote-cbx" data-lote-id="${esc(c.id)}" ${sel ? "checked" : ""} title="Seleccionar para conciliar en lote (pago compartido)" aria-label="Seleccionar remito ${esc(c.remito || c.id)}">
         <div class="card-who">
           <div class="card-title">🏭 ${esc(c.chofer || "S/D")} · Remito ${esc(c.remito || "S/N")}</div>
           <div class="card-sub">📅 ${esc(fechaVisual(c.fechaLlegada) || "—")} ${esc(c.horaLlegada || "")} · 🚚 ${esc(c.idViaje)}</div>
@@ -813,6 +991,12 @@ function renderPendientes(list) {
           <span class="chip">10 kg: <b>${c.lL10}</b> cargas / <b>${c.compraEnv10}</b> env.</span>
           <span class="chip">15 kg: <b>${c.lL15}</b> cargas / <b>${c.compraEnv15}</b> env.</span>
           <span class="chip">45 kg: <b>${c.lL45}</b> cargas / <b>${c.compraEnv45}</b> env.</span>
+        </div>
+        <div class="preview-line" title="${esc(estTitle)}">
+          <span>${tieneRefPrecios
+            ? `Total previsualizado (últimos precios) · cargas $ ${fmtMoney(est.subtotalCargas)} + envases $ ${fmtMoney(est.subtotalEnvases)} + IVA/perc.`
+            : "Total previsualizado: sin precios de referencia todavía (se toman de la última conciliación)"}</span>
+          <b>${tieneRefPrecios ? "$ " + fmtMoney(est.total) : "$ —"}</b>
         </div>
         ${diff}
         <div class="actions">
@@ -832,11 +1016,14 @@ function renderHistorial(list) {
 
   cont.innerHTML = list.map((h) => {
     const saldo = round2(h.saldo);
+    const cubierto = h.saldoAcumulado !== null && Math.abs(h.saldoAcumulado) <= 0.01 && Math.abs(saldo) > 0.01;
     const saldoTxt = Math.abs(saldo) <= 0.01
       ? `<span class="badge done">PAGO EXACTO</span>`
-      : (saldo < 0
-        ? `<span class="badge danger">DEUDA $ ${fmtMoney(saldo)}</span>`
-        : `<span class="badge info">A FAVOR $ ${fmtMoney(saldo)}</span>`);
+      : cubierto
+        ? `<span class="badge info" title="La diferencia de esta factura se cubrió con el saldo a favor anterior">CUBIERTO CON SALDO ANTERIOR</span>`
+        : (saldo < 0
+          ? `<span class="badge danger">DEUDA $ ${fmtMoney(saldo)}</span>`
+          : `<span class="badge info">A FAVOR $ ${fmtMoney(saldo)}</span>`);
 
     return `<div class="card done">
       <div class="card-head">
@@ -858,6 +1045,8 @@ function renderHistorial(list) {
           <span class="chip">Perc.: <b>$ ${fmtMoney(h.percepcion)}</b></span>
           <span class="chip">Retención: <b>$ ${fmtMoney(h.retencion)}</b></span>
           <span class="chip">Por: <b>${esc(h.usuarioConciliacion || "—")}</b></span>
+          ${h.loteSize > 1 ? `<span class="chip" title="Conciliado en un lote con pago único compartido">Lote: <b>${h.loteSize} remitos</b></span>` : ""}
+          ${h.saldoAcumulado !== null ? `<span class="chip" title="Saldo acumulado con el proveedor después de esta conciliación">Saldo acum.: <b>${esc(fmtSaldoCorto(h.saldoAcumulado))}</b></span>` : ""}
         </div>
         <div class="actions">
           <button class="btn" data-action="detalle" data-id="${esc(h.id)}">VER DETALLE</button>
@@ -902,6 +1091,141 @@ function calcular(data) {
     retencion,
     estado: Math.abs(saldo) <= 0.01 ? "CONCILIADO" : "CON_DIFERENCIA"
   };
+}
+
+// Total previsualizado de un remito pendiente, valuado con los precios e
+// impuestos de la última conciliación (se muestra antes de abrirlo/elegirlo).
+function calcularEstimadoCompra(c) {
+  return calcular({
+    cargas: { l10: c.lL10, l15: c.lL15, l45: c.lL45 },
+    envasesComprados: { e10: c.compraEnv10, e15: c.compraEnv15, e45: c.compraEnv45 },
+    precios: { ...defaults.precios },
+    preciosEnvase: { ...defaults.preciosEnvase },
+    ivaPorc: defaults.ivaPorc,
+    percPorc: defaults.percPorc,
+    pagos: [],
+    retencionPorTransf: defaults.retencionPorTransf
+  });
+}
+
+function detallePagosTexto(pagos) {
+  const arr = Array.isArray(pagos) ? pagos : [];
+  return arr.length
+    ? arr.map((p) => `${p.tipo === "DEPOSITO" ? "Depósito" : "Transf."} $${fmtMoney(p.monto)} (Op:${p.referencia})`).join(" | ")
+    : "Sin pagos";
+}
+
+// Genera los documentos de confinanzas de una compra (uno por concepto).
+function finDocsDeCompra(id, ts, opt) {
+  const docs = [];
+  const nuevo = (sufijo, rubro, subrubro, monto, detalle) => {
+    const finId = `CMP-${id}-${sufijo}`;
+    docs.push([finId, {
+      id: finId,
+      fecha: opt.fecha,
+      rubro,
+      subrubro,
+      detalle,
+      monto: round2(monto),
+      usuario: usuarioActivo,
+      tipo: "EGRESO",
+      origen: "COMPRA",
+      referencia: id,
+      conciliacionId: id,
+      proveedor: opt.proveedor,
+      remito: opt.remito,
+      factura: opt.factura,
+      timestamp: serverTimestamp(),
+      timestampMs: ts
+    }]);
+  };
+  const m = opt.montos || {};
+  if (m.gas > 0) nuevo("GAS", "GAS", "COMPRA GAS", m.gas, opt.detalleBase);
+  if (m.env > 0) nuevo("ENV", "GAS", "COMPRA ENVASES", m.env, opt.detalleEnv);
+  if (m.iva > 0) nuevo("IVA", "IMPUESTOS", "IVA INSCRIPTO", m.iva, opt.detalleIva);
+  if (m.perc > 0) nuevo("PER", "IMPUESTOS", "PERCEPCION IVA", m.perc, opt.detallePerc);
+  if (m.ret > 0) nuevo("RET", "CUENTA BANCARIA", "RETENCION TRANSFERENCIA", m.ret, opt.detalleRet);
+  return docs;
+}
+
+// Reparte los pagos compartidos de un lote entre los remitos, en orden.
+// - Cada remito recibe porciones (tipo, monto, referencia) hasta cubrir su total.
+// - El sobrante o faltante queda en el último remito (suma de saldos = pagos - facturas).
+// - La retención de cada transferencia real se asigna una sola vez, al remito
+//   que recibe su primera porción.
+function asignarPagosLote(items, pagos, retencionPorTransf) {
+  const asignaciones = items.map(() => []);
+  const retPorItem = items.map(() => 0);
+  const retRefsPorItem = items.map(() => []);
+  const lista = (Array.isArray(pagos) ? pagos : [])
+    .map((p) => ({
+      tipo: upper(p.tipo) === "TRANSFERENCIA" ? "TRANSFERENCIA" : "DEPOSITO",
+      monto: round2(num(p.monto)),
+      referencia: String(p.referencia || "").trim() || "S/N"
+    }))
+    .filter((p) => p.monto > 0);
+
+  let pi = 0;
+  let restante = lista.length ? lista[0].monto : 0;
+  const retAsignada = lista.map(() => false);
+
+  const entregar = (itemIdx, take) => {
+    const pago = lista[pi];
+    if (!pago || take <= 0.009) return;
+    asignaciones[itemIdx].push({ tipo: pago.tipo, monto: round2(take), referencia: pago.referencia });
+    if (pago.tipo === "TRANSFERENCIA" && !retAsignada[pi]) {
+      retAsignada[pi] = true;
+      retPorItem[itemIdx] = round2(retPorItem[itemIdx] + num(retencionPorTransf));
+      retRefsPorItem[itemIdx].push(pago.referencia);
+    }
+  };
+
+  for (let i = 0; i < items.length; i++) {
+    let need = round2(num(items[i].total));
+    while (need > 0.009 && pi < lista.length) {
+      const take = Math.min(need, restante);
+      if (take > 0.009) {
+        entregar(i, take);
+        restante = round2(restante - take);
+        need = round2(need - take);
+      }
+      if (restante <= 0.009) {
+        pi++;
+        restante = pi < lista.length ? lista[pi].monto : 0;
+      }
+    }
+    if (pi >= lista.length) break;
+  }
+
+  // Sobrante de pagos (pagó de más): se asigna al último remito.
+  const last = items.length - 1;
+  if (last >= 0 && pi < lista.length) {
+    if (restante > 0.009) entregar(last, restante);
+    if (!retAsignada[pi]) {
+      const pago = lista[pi];
+      if (pago && pago.tipo === "TRANSFERENCIA") {
+        retAsignada[pi] = true;
+        retPorItem[last] = round2(retPorItem[last] + num(retencionPorTransf));
+        retRefsPorItem[last].push(pago.referencia);
+      }
+    }
+    for (let j = pi + 1; j < lista.length; j++) {
+      const pago = lista[j];
+      asignaciones[last].push({ ...pago });
+      if (pago.tipo === "TRANSFERENCIA") {
+        retPorItem[last] = round2(retPorItem[last] + num(retencionPorTransf));
+        retRefsPorItem[last].push(pago.referencia);
+      }
+    }
+    pi = lista.length;
+  }
+
+  return asignaciones.map((pagosItem, i) => ({
+    pagos: pagosItem,
+    totalPagos: round2(pagosItem.reduce((a, p) => a + p.monto, 0)),
+    retencion: round2(retPorItem[i]),
+    retRefs: retRefsPorItem[i]
+  }));
 }
 
 function leerEditor() {
@@ -970,7 +1294,12 @@ function validarEditor(data, calc) {
   if (!data.pagos.length) throw new Error("Ingresá al menos un medio de pago.");
 
   const cambiosCantidad = cantidadesCambiaron(data);
-  if ((Math.abs(calc.saldo) > 0.01 || cambiosCantidad) && !data.observacion) {
+  const saldoAnt = saldoAnteriorPara(editor && editor.rectificar && editor.conc ? editor.conc.saldo : 0);
+  const saldoAcum = round2(saldoAnt + calc.saldo);
+  // Si la diferencia de la factura la cubre (o absorbe) el saldo anterior y la
+  // cuenta queda en cero, no es una diferencia pendiente que observar.
+  const difPendiente = Math.abs(calc.saldo) > 0.01 && Math.abs(saldoAcum) > 0.01;
+  if ((difPendiente || cambiosCantidad) && !data.observacion) {
     throw new Error("Indicá una observación: hay diferencia de pago o cambios de cantidad.");
   }
   if (editor.rectificar && !data.observacion) {
@@ -1046,6 +1375,7 @@ function openEditor(id, rectificar = false) {
       Llegada: <b>${esc(fechaVisual(src.fechaLlegada) || "—")} ${esc(src.horaLlegada || "")}</b><br>
       Remito registrado: <b>${cantCargas}</b> carga(s) · <b>${cantEnvases}</b> envase(s) comprado(s)
       ${rectificar ? `<br>Rectificando una conciliación existente. Se reemplazarán los asientos de finanzas.` : ""}
+      ${rectificar && conc.loteId ? `<br><span style="color:var(--warn)">⚠️ Este remito se concilió en un lote (${conc.loteSize || "?"} remitos). Al rectificar se recalculan sus pagos asignados y la retención.</span>` : ""}
     </div>
 
     <div class="form-grid">
@@ -1143,7 +1473,9 @@ function openEditor(id, rectificar = false) {
       <div class="total-line"><span>Percepción IVA</span><b id="edPercMonto">$ 0,00</b></div>
       <div class="total-line big"><span>Total factura</span><b id="edTotal">$ 0,00</b></div>
       <div class="total-line"><span>Pagos ingresados</span><b id="edPagos">$ 0,00</b></div>
-      <div class="total-line" id="edSaldoLine"><span>Saldo</span><b id="edSaldo">$ 0,00</b></div>
+      <div class="total-line" id="edSaldoLine"><span>Saldo de la factura (pagos - total)</span><b id="edSaldo">$ 0,00</b></div>
+      <div class="total-line"><span>Saldo anterior acumulado</span><b id="edSaldoAnt">$ 0,00</b></div>
+      <div class="total-line" id="edSaldoAcumLine"><span>Nuevo saldo acumulado</span><b id="edSaldoAcum">$ 0,00</b></div>
       <div class="total-line"><span>Retención transferencias</span><b id="edRetMonto">$ 0,00</b></div>
     </div>
   `;
@@ -1182,14 +1514,21 @@ function updateEditorTotals() {
   const c = calcular(data);
 
   const set = (id, val) => { const el = $(id); if (el) el.textContent = "$ " + fmtMoney(val); };
+  const setSaldo = (id, val) => { const el = $(id); if (el) el.textContent = fmtSaldoCorto(val); };
   set("edSubCargas", c.subtotalCargas);
   set("edSubEnvases", c.subtotalEnvases);
   set("edIvaMonto", c.iva);
   set("edPercMonto", c.percepcion);
   set("edTotal", c.total);
   set("edPagos", c.totalPagos);
-  set("edSaldo", c.saldo);
   set("edRetMonto", c.retencion);
+
+  const esRect = !!(editor.rectificar && editor.conc);
+  const saldoAnt = saldoAnteriorPara(esRect ? editor.conc.saldo : 0);
+  const saldoAcum = round2(saldoAnt + c.saldo);
+  setSaldo("edSaldo", c.saldo);
+  setSaldo("edSaldoAnt", saldoAnt);
+  setSaldo("edSaldoAcum", saldoAcum);
 
   const sub10 = $(`edSub10`);
   if (sub10) sub10.textContent = "$ " + fmtMoney(data.cargas.l10 * data.precios.p10 + data.envasesComprados.e10 * data.preciosEnvase.pe10);
@@ -1202,6 +1541,11 @@ function updateEditorTotals() {
   if (line) {
     line.classList.toggle("bad", c.saldo < -0.01);
     line.classList.toggle("good", c.saldo > 0.01);
+  }
+  const lineAcum = $("edSaldoAcumLine");
+  if (lineAcum) {
+    lineAcum.classList.toggle("bad", saldoAcum < -0.01);
+    lineAcum.classList.toggle("good", saldoAcum > 0.01);
   }
 
   const warning = $("edQtyWarning");
@@ -1241,6 +1585,22 @@ async function guardarConciliacion() {
         throw new Error("La conciliación cambió desde que la abriste. Cerrá y recargá el historial.");
       }
 
+      // Cuenta corriente con el proveedor: se lee dentro de la transacción para
+      // que el saldo acumulado quede consistente ante conciliaciones simultáneas.
+      const cfgRef = comprasCfgRef();
+      const cfgSnap = await tx.get(cfgRef);
+      const cfg = cfgSnap.exists() ? (cfgSnap.data() || {}) : {};
+      const saldoProv = (cfg.saldoProveedor !== undefined && cfg.saldoProveedor !== null)
+        ? round2(num(cfg.saldoProveedor))
+        : round2(saldoAcumulado);
+      const saldoAnterior = round2(saldoProv - (rectificar && old ? num(old.saldo) : 0));
+      const saldoFactura = c.saldo;
+      const saldoAcumNuevo = round2(saldoAnterior + saldoFactura);
+      const estadoFinal = estadoDeSaldo(saldoFactura, saldoAcumNuevo);
+      if ((Math.abs(saldoFactura) > 0.01 && Math.abs(saldoAcumNuevo) > 0.01) && !data.observacion) {
+        throw new Error("Indicá una observación: hay diferencia de pago.");
+      }
+
       const actual = {
         lL10: num(cc.lL10), lL15: num(cc.lL15), lL45: num(cc.lL45),
         compraEnv10: num(cc.compraEnv10), compraEnv15: num(cc.compraEnv15), compraEnv45: num(cc.compraEnv45)
@@ -1255,65 +1615,23 @@ async function guardarConciliacion() {
       const fechaHora = new Date(ts).toLocaleString("es-AR");
       const remito = String(cc.remito ?? "").trim() || "S/N";
       const proveedor = data.proveedor;
-      const detallePagos = data.pagos.length
-        ? data.pagos.map((p) => `${p.tipo === "DEPOSITO" ? "Depósito" : "Transf."} $${fmtMoney(p.monto)} (Op:${p.referencia})`).join(" | ")
-        : "Sin pagos";
+      const detallePagos = detallePagosTexto(data.pagos);
       const detalleBase = `Remito: ${remito} | Fac: ${data.factura} | ${proveedor} | ` +
         `Cargas 10kg ${data.cargas.l10} x $${fmtMoney(data.precios.p10)} · 15kg ${data.cargas.l15} x $${fmtMoney(data.precios.p15)} · 45kg ${data.cargas.l45} x $${fmtMoney(data.precios.p45)} | ` +
         `Envases 10kg ${data.envasesComprados.e10} x $${fmtMoney(data.preciosEnvase.pe10)} · 15kg ${data.envasesComprados.e15} x $${fmtMoney(data.preciosEnvase.pe15)} · 45kg ${data.envasesComprados.e45} x $${fmtMoney(data.preciosEnvase.pe45)} | ` +
-        `Pagos: ${detallePagos} | Saldo: $${fmtMoney(c.saldo)}`;
+        `Pagos: ${detallePagos} | Saldo factura: ${fmtSaldoCorto(saldoFactura)} | Saldo acumulado: ${fmtSaldoCorto(saldoAcumNuevo)}`;
 
-      const finDocs = [];
-      const nuevoFin = (sufijo, rubro, subrubro, monto, detalle) => {
-        const finId = `CMP-${id}-${sufijo}`;
-        finDocs.push([finId, {
-          id: finId,
-          fecha: data.fechaFactura,
-          rubro,
-          subrubro,
-          detalle,
-          monto: round2(monto),
-          usuario: usuarioActivo,
-          tipo: "EGRESO",
-          origen: "COMPRA",
-          referencia: id,
-          conciliacionId: id,
-          proveedor,
-          remito,
-          factura: data.factura,
-          timestamp: serverTimestamp(),
-          timestampMs: ts
-        }]);
-      };
-
-      if (c.subtotalCargas > 0) {
-        nuevoFin("GAS", "GAS", "COMPRA GAS", c.subtotalCargas, detalleBase);
-      }
-      if (c.subtotalEnvases > 0) {
-        nuevoFin(
-          "ENV", "GAS", "COMPRA ENVASES", c.subtotalEnvases,
-          `Remito: ${remito} | Fac: ${data.factura} | ${proveedor} | Envases comprados 10kg: ${data.envasesComprados.e10} · 15kg: ${data.envasesComprados.e15} · 45kg: ${data.envasesComprados.e45} | Pagos: ${detallePagos}`
-        );
-      }
-      if (c.iva > 0) {
-        nuevoFin(
-          "IVA", "IMPUESTOS", "IVA INSCRIPTO", c.iva,
-          `Remito: ${remito} | Fac: ${data.factura} | IVA ${data.ivaPorc}% sobre $${fmtMoney(c.subtotalCargas + c.subtotalEnvases)} | Total Fac: $${fmtMoney(c.total)}`
-        );
-      }
-      if (c.percepcion > 0) {
-        nuevoFin(
-          "PER", "IMPUESTOS", "PERCEPCION IVA", c.percepcion,
-          `Remito: ${remito} | Fac: ${data.factura} | Percepción ${data.percPorc}% sobre $${fmtMoney(c.subtotalCargas + c.subtotalEnvases)} | Total Fac: $${fmtMoney(c.total)}`
-        );
-      }
-      if (c.retencion > 0) {
-        const refs = data.pagos.filter((p) => p.tipo === "TRANSFERENCIA").map((p) => p.referencia).join(", ");
-        nuevoFin(
-          "RET", "CUENTA BANCARIA", "RETENCION TRANSFERENCIA", c.retencion,
-          `Remito: ${remito} | Fac: ${data.factura} | Retención $${fmtMoney(data.retencionPorTransf)} x ${c.cantTransf} transferencia(s) (${refs || "S/R"})`
-        );
-      }
+      const refsTransf = data.pagos.filter((p) => p.tipo === "TRANSFERENCIA").map((p) => p.referencia).join(", ");
+      const finDocs = finDocsDeCompra(id, ts, {
+        fecha: data.fechaFactura,
+        proveedor, remito, factura: data.factura,
+        detalleBase,
+        detalleEnv: `Remito: ${remito} | Fac: ${data.factura} | ${proveedor} | Envases comprados 10kg: ${data.envasesComprados.e10} · 15kg: ${data.envasesComprados.e15} · 45kg: ${data.envasesComprados.e45} | Pagos: ${detallePagos}`,
+        detalleIva: `Remito: ${remito} | Fac: ${data.factura} | IVA ${data.ivaPorc}% sobre $${fmtMoney(c.subtotalCargas + c.subtotalEnvases)} | Total Fac: $${fmtMoney(c.total)}`,
+        detallePerc: `Remito: ${remito} | Fac: ${data.factura} | Percepción ${data.percPorc}% sobre $${fmtMoney(c.subtotalCargas + c.subtotalEnvases)} | Total Fac: $${fmtMoney(c.total)}`,
+        detalleRet: `Remito: ${remito} | Fac: ${data.factura} | Retención $${fmtMoney(data.retencionPorTransf)} x ${c.cantTransf} transferencia(s) (${refsTransf || "S/R"})`,
+        montos: { gas: c.subtotalCargas, env: c.subtotalEnvases, iva: c.iva, perc: c.percepcion, ret: c.retencion }
+      });
 
       const nuevos = new Set(finDocs.map((x) => x[0]));
       const posibles = new Set([
@@ -1352,7 +1670,10 @@ async function guardarConciliacion() {
         total: c.total,
         pagos: data.pagos,
         factura: data.factura,
-        estado: c.estado
+        saldo: saldoFactura,
+        saldoAnterior,
+        saldoAcumulado: saldoAcumNuevo,
+        estado: estadoFinal
       };
       historial.push({
         accion: rectificar ? "RECTIFICAR" : "CONCILIAR",
@@ -1389,8 +1710,10 @@ async function guardarConciliacion() {
         total: c.total,
         pagos: data.pagos,
         totalPagos: c.totalPagos,
-        saldo: c.saldo,
-        estado: c.estado,
+        saldo: saldoFactura,
+        saldoAnterior,
+        saldoAcumulado: saldoAcumNuevo,
+        estado: estadoFinal,
         observacion: data.observacion,
         usuarioConciliacion: usuarioActivo,
         fechaConciliacion: fechaHora,
@@ -1418,7 +1741,7 @@ async function guardarConciliacion() {
 
       tx.update(ccargaRef, {
         conciliado: true,
-        estadoConciliacion: c.estado,
+        estadoConciliacion: estadoFinal,
         factura: data.factura,
         proveedor,
         fechaFactura: data.fechaFactura,
@@ -1441,8 +1764,9 @@ async function guardarConciliacion() {
         fechaConciliacion: fechaHora,
         conciliacionId: id,
         compraTotal: c.total,
-        compraSaldo: c.saldo,
-        compraEstado: c.estado,
+        compraSaldo: saldoFactura,
+        compraSaldoAcumulado: saldoAcumNuevo,
+        compraEstado: estadoFinal,
         lL10: data.cargas.l10,
         lL15: data.cargas.l15,
         lL45: data.cargas.l45,
@@ -1452,32 +1776,43 @@ async function guardarConciliacion() {
         conciliacionTs: ts
       });
 
+      // Cuenta corriente con el proveedor (saldo acumulado).
+      tx.set(cfgRef, {
+        saldoProveedor: saldoAcumNuevo,
+        retencionPorTransf: data.retencionPorTransf,
+        actualizadoPor: usuarioActivo,
+        actualizadoTs: ts,
+        actualizadoEn: serverTimestamp()
+      }, { merge: true });
+
       tx.set(doc(collection(db, "auditoria")), {
         tipo: rectificar ? "RECTIFICAR_COMPRA" : "CONCILIAR_COMPRA",
         idViaje: id,
         usuario: usuarioActivo,
         antes: snapshotAntes,
         despues: snapshotDespues,
+        saldoAnterior,
+        saldoAcumulado: saldoAcumNuevo,
         finIds,
         fecha_hora: serverTimestamp()
       });
 
-      if (Math.abs(c.saldo) > 0.01) {
+      if (Math.abs(saldoFactura) > 0.01 && Math.abs(saldoAcumNuevo) > 0.01) {
         tx.set(doc(collection(db, "alarmas")), {
           tipo: "COMPRA_CON_DIFERENCIA",
-          descripcion: `Compra ${id} / Factura ${data.factura}. Saldo ${c.saldo < 0 ? "deudor" : "a favor"}: $${fmtMoney(c.saldo)}. ${data.observacion}`,
+          descripcion: `Compra ${id} / Factura ${data.factura}. Saldo factura ${fmtSaldoCorto(saldoFactura)} · saldo acumulado ${fmtSaldoCorto(saldoAcumNuevo)}. ${data.observacion}`,
           usuario: usuarioActivo,
           pendiente: true,
           fecha_hora: serverTimestamp()
         });
       }
 
-      resultado = { id, estado: c.estado, saldo: c.saldo, total: c.total };
+      resultado = { id, estado: estadoFinal, saldo: saldoFactura, saldoAcumulado: saldoAcumNuevo, total: c.total };
     });
 
     closeModal();
     showToast(
-      `✅ Compra conciliada. Factura $${fmtMoney(resultado.total)} · estado ${resultado.estado}.`,
+      `✅ Compra conciliada. Factura $${fmtMoney(resultado.total)} · ${resultado.estado === "CONCILIADO" ? "conciliada" : "con diferencia"} · saldo acumulado ${fmtSaldo(resultado.saldoAcumulado)}.`,
       "success",
       5500
     );
@@ -1485,6 +1820,512 @@ async function guardarConciliacion() {
   } catch (e) {
     console.error(e);
     showToast("⛔ " + (e.message || e.code || "No se pudo conciliar la compra."), "error", 7000);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ---------------- Lote (varios remitos, un pago compartido) ----------------
+function updateLoteBar() {
+  const bar = $("loteBar");
+  if (!bar) return;
+  const show = currentTab === "PENDIENTES" && selected.size > 0;
+  bar.classList.toggle("show", show);
+  document.body.classList.toggle("lote-open", show);
+  if (!show) return;
+  const items = compras.filter((c) => selected.has(c.id));
+  const totalEst = round2(items.reduce((a, c) => a + calcularEstimadoCompra(c).total, 0));
+  $("loteCount").textContent = `${items.length} remito(s) seleccionado(s)`;
+  $("loteResumen").textContent = `Total estimado $ ${fmtMoney(totalEst)} · Saldo acumulado ${fmtSaldoCorto(saldoAcumulado)}`;
+  $("loteBtn").textContent = `CONCILIAR LOTE (${items.length})`;
+}
+
+function loteCambiosCantidad() {
+  if (!loteEditor) return false;
+  return loteEditor.items.some((it) => {
+    const c = it.cargas, e = it.envases, b = it.base;
+    return round2(c.l10) !== round2(b.lL10) || round2(c.l15) !== round2(b.lL15) || round2(c.l45) !== round2(b.lL45) ||
+      round2(e.e10) !== round2(b.compraEnv10) || round2(e.e15) !== round2(b.compraEnv15) || round2(e.e45) !== round2(b.compraEnv45);
+  });
+}
+
+function calcularLoteActual() {
+  if (!loteEditor) return null;
+  const L = loteEditor;
+  const saldoAnterior = round2(saldoAcumulado);
+  const items = L.items.map((it) => {
+    const data = {
+      cargas: { ...it.cargas },
+      envasesComprados: { ...it.envases },
+      precios: { ...L.precios },
+      preciosEnvase: { ...L.preciosEnvase },
+      ivaPorc: num(L.ivaPorc),
+      percPorc: num(L.percPorc),
+      pagos: [],
+      retencionPorTransf: num(L.retencionPorTransf)
+    };
+    const c = calcular(data);
+    return { it, data, c };
+  });
+  const totalFacturas = round2(items.reduce((a, x) => a + x.c.total, 0));
+  const pagos = L.pagos
+    .map((p) => ({
+      tipo: upper(p.tipo) === "TRANSFERENCIA" ? "TRANSFERENCIA" : "DEPOSITO",
+      monto: round2(num(p.monto)),
+      referencia: String(p.referencia || "").trim() || "S/N"
+    }))
+    .filter((p) => p.monto > 0);
+  const totalPagos = round2(pagos.reduce((a, p) => a + p.monto, 0));
+  const cantTransf = pagos.filter((p) => p.tipo === "TRANSFERENCIA").length;
+  const retencionTotal = round2(num(L.retencionPorTransf) * cantTransf);
+  const saldoFacturas = round2(totalPagos - totalFacturas);
+  const saldoAcumNuevo = round2(saldoAnterior + saldoFacturas);
+  return {
+    saldoAnterior, items, totalFacturas, pagos, totalPagos, cantTransf,
+    retencionTotal, saldoFacturas, saldoAcumNuevo,
+    estado: estadoDeSaldo(saldoFacturas, saldoAcumNuevo)
+  };
+}
+
+function openLoteEditor() {
+  const ids = [...selected];
+  const items = compras
+    .filter((c) => ids.includes(c.id))
+    .sort((a, b) => (a.timestampLlegadaMs || 0) - (b.timestampLlegadaMs || 0));
+  if (!items.length) return showToast("Seleccioná al menos un remito pendiente.", "error");
+  if (items.length > MAX_LOTE) {
+    return showToast(`Podés conciliar hasta ${MAX_LOTE} remitos por lote.`, "error", 5500);
+  }
+
+  loteEditor = {
+    items: items.map((c) => ({
+      id: c.id,
+      compra: c,
+      base: {
+        lL10: c.lL10, lL15: c.lL15, lL45: c.lL45,
+        compraEnv10: c.compraEnv10, compraEnv15: c.compraEnv15, compraEnv45: c.compraEnv45
+      },
+      factura: "",
+      cargas: { l10: c.lL10, l15: c.lL15, l45: c.lL45 },
+      envases: { e10: c.compraEnv10, e15: c.compraEnv15, e45: c.compraEnv45 }
+    })),
+    fechaFactura: isoFromDate(new Date()),
+    vencimiento: "",
+    proveedor: "PLANTA",
+    observacion: "",
+    precios: { ...defaults.precios },
+    preciosEnvase: { ...defaults.preciosEnvase },
+    ivaPorc: defaults.ivaPorc,
+    percPorc: defaults.percPorc,
+    retencionPorTransf: defaults.retencionPorTransf,
+    pagos: [{ tipo: "TRANSFERENCIA", monto: 0, referencia: "" }]
+  };
+
+  renderLoteEditor();
+}
+
+function loteItemHtml(it, i) {
+  const c = it.compra;
+  return `<div class="lote-item" data-lote-item="${i}">
+    <div class="lote-item-head">
+      <span class="who">🏭 ${esc(c.chofer || "S/D")} · Remito ${esc(c.remito || "S/N")}</span>
+      <span class="meta">${esc(fechaVisual(c.fechaLlegada) || "—")} ${esc(c.horaLlegada || "")} · Viaje ${esc(c.id)}</span>
+    </div>
+    <div class="lote-item-row">
+      <div>
+        <label>Factura Nº</label>
+        <input type="text" data-lote-field="factura" data-lote-index="${i}" value="${esc(it.factura)}" placeholder="Nº de factura">
+      </div>
+      <div class="lote-item-total" id="ltItemTotal-${i}">$ 0,00</div>
+    </div>
+    <div class="lote-qty">
+      <span class="lbl">Cargas</span>
+      <div><label>10 kg</label><input type="number" min="0" step="1" data-lote-field="l10" data-lote-index="${i}" value="${it.cargas.l10}"></div>
+      <div><label>15 kg</label><input type="number" min="0" step="1" data-lote-field="l15" data-lote-index="${i}" value="${it.cargas.l15}"></div>
+      <div><label>45 kg</label><input type="number" min="0" step="1" data-lote-field="l45" data-lote-index="${i}" value="${it.cargas.l45}"></div>
+    </div>
+    <div class="lote-qty">
+      <span class="lbl">Envases</span>
+      <div><label>10 kg</label><input type="number" min="0" step="1" data-lote-field="e10" data-lote-index="${i}" value="${it.envases.e10}"></div>
+      <div><label>15 kg</label><input type="number" min="0" step="1" data-lote-field="e15" data-lote-index="${i}" value="${it.envases.e15}"></div>
+      <div><label>45 kg</label><input type="number" min="0" step="1" data-lote-field="e45" data-lote-index="${i}" value="${it.envases.e45}"></div>
+    </div>
+  </div>`;
+}
+
+function renderLoteEditor() {
+  const L = loteEditor;
+  if (!L) return;
+  const body = `
+    <div class="summary-box" style="margin-bottom:8px">
+      <b>Pago único compartido</b> para <b>${L.items.length}</b> remito(s). Cargá una factura por remito y los medios de pago una sola vez.
+      El saldo a favor o la deuda anterior se suma automáticamente a la cuenta del proveedor.
+    </div>
+
+    <div class="lote-grid">
+      <div><label>Fecha de factura</label><input type="date" data-lote-shared="fechaFactura" value="${esc(L.fechaFactura)}"></div>
+      <div><label>Vencimiento (opcional)</label><input type="date" data-lote-shared="vencimiento" value="${esc(L.vencimiento)}"></div>
+      <div><label>Proveedor</label><input type="text" data-lote-shared="proveedor" value="${esc(L.proveedor)}" placeholder="Planta / proveedor"></div>
+    </div>
+
+    <div class="lote-grid five">
+      <div><label>Precio carga 10 kg</label><input type="number" min="0" step="0.01" data-lote-shared="precios.p10" value="${L.precios.p10}"></div>
+      <div><label>Precio carga 15 kg</label><input type="number" min="0" step="0.01" data-lote-shared="precios.p15" value="${L.precios.p15}"></div>
+      <div><label>Precio carga 45 kg</label><input type="number" min="0" step="0.01" data-lote-shared="precios.p45" value="${L.precios.p45}"></div>
+      <div><label>IVA inscripto (%)</label><input type="number" min="0" max="100" step="0.01" data-lote-shared="ivaPorc" value="${L.ivaPorc}"></div>
+      <div><label>Percepción IVA (%)</label><input type="number" min="0" max="100" step="0.01" data-lote-shared="percPorc" value="${L.percPorc}"></div>
+    </div>
+
+    <div class="lote-grid four">
+      <div><label>Precio envase 10 kg</label><input type="number" min="0" step="0.01" data-lote-shared="preciosEnvase.pe10" value="${L.preciosEnvase.pe10}"></div>
+      <div><label>Precio envase 15 kg</label><input type="number" min="0" step="0.01" data-lote-shared="preciosEnvase.pe15" value="${L.preciosEnvase.pe15}"></div>
+      <div><label>Precio envase 45 kg</label><input type="number" min="0" step="0.01" data-lote-shared="preciosEnvase.pe45" value="${L.preciosEnvase.pe45}"></div>
+      <div><label>Retención por transf. ($)</label><input type="number" min="0" step="0.01" data-lote-shared="retencionPorTransf" value="${L.retencionPorTransf}"></div>
+    </div>
+
+    ${L.items.map(loteItemHtml).join("")}
+
+    <div class="form-row">
+      <div class="pay-head">
+        <label>Medios de pago compartidos</label>
+        <div class="add-pay-row">
+          <button type="button" class="btn" data-lote-add-pay="DEPOSITO">+ DEPÓSITO</button>
+          <button type="button" class="btn" data-lote-add-pay="TRANSFERENCIA">+ TRANSFERENCIA</button>
+        </div>
+      </div>
+      <div class="pay-list" id="lotePayList"></div>
+    </div>
+
+    <div class="form-row">
+      <label>Observación / diferencia</label>
+      <textarea data-lote-shared="observacion" placeholder="Obligatoria si queda una diferencia sin cubrir o si cambian cantidades.">${esc(L.observacion)}</textarea>
+    </div>
+
+    <div class="summary-box" style="margin-bottom:0">
+      <div class="total-line"><span>Total facturas del lote</span><b id="ltTotal">$ 0,00</b></div>
+      <div class="total-line"><span>Saldo anterior acumulado</span><b id="ltSaldoAnt">$ 0,00</b></div>
+      <div class="total-line"><span>Pagos ingresados</span><b id="ltPagos">$ 0,00</b></div>
+      <div class="total-line"><span>Retención transferencias del lote</span><b id="ltRet">$ 0,00</b></div>
+      <div class="total-line big"><span>Nuevo saldo acumulado</span><b id="ltNuevo">$ 0,00</b></div>
+      <div class="lote-alert" id="ltAlerta"></div>
+    </div>
+  `;
+
+  openModal("Conciliar remitos en lote", body, "CONCILIAR LOTE", () => guardarLote());
+  renderLotePagos();
+  updateLoteTotals();
+}
+
+function renderLotePagos() {
+  const cont = $("lotePayList");
+  if (!cont || !loteEditor) return;
+  cont.innerHTML = loteEditor.pagos.map((p, i) => `
+    <div class="pay-row-editor">
+      <select data-lote-pay-field="tipo" data-lote-pay-index="${i}">
+        <option value="DEPOSITO" ${upper(p.tipo) === "DEPOSITO" ? "selected" : ""}>DEPÓSITO</option>
+        <option value="TRANSFERENCIA" ${upper(p.tipo) === "TRANSFERENCIA" ? "selected" : ""}>TRANSFERENCIA</option>
+      </select>
+      <input type="number" min="0" step="0.01" placeholder="Monto" value="${p.monto > 0 ? p.monto : ""}" data-lote-pay-field="monto" data-lote-pay-index="${i}">
+      <input type="text" placeholder="Nº operación / referencia" value="${esc(p.referencia || "")}" data-lote-pay-field="referencia" data-lote-pay-index="${i}">
+      <button type="button" data-lote-rm-pay="${i}" title="Quitar">×</button>
+    </div>
+  `).join("");
+  updateLoteTotals();
+}
+
+function updateLoteTotals() {
+  if (!loteEditor) return;
+  const x = calcularLoteActual();
+  if (!x) return;
+
+  x.items.forEach(({ c }, i) => {
+    const el = $(`ltItemTotal-${i}`);
+    if (el) el.innerHTML = `Cargas $ ${fmtMoney(c.subtotalCargas)} · Envases $ ${fmtMoney(c.subtotalEnvases)}<br><b>Total $ ${fmtMoney(c.total)}</b>`;
+  });
+
+  const setTxt = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+  setTxt("ltTotal", "$ " + fmtMoney(x.totalFacturas));
+  setTxt("ltSaldoAnt", fmtSaldoCorto(x.saldoAnterior));
+  setTxt("ltPagos", "$ " + fmtMoney(x.totalPagos));
+  setTxt("ltRet", "$ " + fmtMoney(x.retencionTotal) + (x.cantTransf ? ` (${x.cantTransf} transf.)` : ""));
+  setTxt("ltNuevo", fmtSaldoCorto(x.saldoAcumNuevo));
+  const nEl = $("ltNuevo");
+  if (nEl) nEl.style.color = x.saldoAcumNuevo < -0.01 ? "var(--danger)" : (x.saldoAcumNuevo > 0.01 ? "var(--ok)" : "var(--accent)");
+
+  const alerta = $("ltAlerta");
+  if (alerta) {
+    alerta.className = "lote-alert";
+    if (x.totalFacturas <= 0) {
+      alerta.classList.add("show", "info");
+      alerta.textContent = "Completá precios y cantidades para ver el total del lote.";
+    } else if (Math.abs(x.saldoAcumNuevo) <= 0.01) {
+      alerta.classList.add("show", "good");
+      alerta.textContent = (x.saldoFacturas < -0.01)
+        ? "✅ El saldo a favor anterior cubre la diferencia: la cuenta queda en $ 0,00."
+        : "✅ PAGO EXACTO. La cuenta con el proveedor queda en $ 0,00.";
+    } else if (x.saldoAcumNuevo < 0) {
+      alerta.classList.add("show", "bad");
+      alerta.textContent = `⚠️ PAGO INCOMPLETO. Nuevo saldo acumulado: deuda -$ ${fmtMoney(x.saldoAcumNuevo)}.`;
+    } else {
+      alerta.classList.add("show", "good");
+      alerta.textContent = `✅ SALDO A FAVOR. Nuevo saldo acumulado: +$ ${fmtMoney(x.saldoAcumNuevo)}.`;
+    }
+  }
+}
+
+async function guardarLote() {
+  const L = loteEditor;
+  const x = calcularLoteActual();
+  if (!L || !x) return showToast("No hay remitos seleccionados.", "error");
+
+  if (!L.fechaFactura) throw new Error("Ingresá la fecha de factura.");
+  if (num(L.ivaPorc) < 0 || num(L.ivaPorc) > 100) throw new Error("El IVA debe estar entre 0 y 100 %.");
+  if (num(L.percPorc) < 0 || num(L.percPorc) > 100) throw new Error("La percepción debe estar entre 0 y 100 %.");
+  if (num(L.retencionPorTransf) < 0) throw new Error("La retención no puede ser negativa.");
+  for (const [k, v] of Object.entries(L.precios)) if (num(v) < 0) throw new Error(`El precio de carga ${k} no puede ser negativo.`);
+  for (const [k, v] of Object.entries(L.preciosEnvase)) if (num(v) < 0) throw new Error(`El precio de envase ${k} no puede ser negativo.`);
+
+  for (const { it, c } of x.items) {
+    const ref = it.compra.remito || it.id;
+    if (!String(it.factura || "").trim()) throw new Error(`Ingresá el número de factura del remito ${ref}.`);
+    for (const [k, v] of Object.entries(it.cargas)) if (v < 0) throw new Error(`Las cargas ${k} del remito ${ref} no pueden ser negativas.`);
+    for (const [k, v] of Object.entries(it.envases)) if (v < 0) throw new Error(`Los envases ${k} del remito ${ref} no pueden ser negativos.`);
+    if (c.total <= 0) throw new Error(`El remito ${ref} no tiene cargas ni envases con precio.`);
+  }
+  if (!x.pagos.length) throw new Error("Ingresá al menos un medio de pago.");
+
+  const obs = String(L.observacion || "").trim();
+  const cambiosCant = loteCambiosCantidad();
+  const difPendiente = Math.abs(x.saldoFacturas) > 0.01 && Math.abs(x.saldoAcumNuevo) > 0.01;
+  if ((difPendiente || cambiosCant) && !obs) {
+    throw new Error("Indicá una observación: hay diferencia de pago o cambios de cantidad.");
+  }
+
+  setLoading(true, "CONCILIANDO LOTE...");
+  try {
+    let resultado = null;
+    await runTransaction(db, async (tx) => {
+      const cfgRef = comprasCfgRef();
+      const cfgSnap = await tx.get(cfgRef);
+      const cfg = cfgSnap.exists() ? (cfgSnap.data() || {}) : {};
+      const saldoProv = (cfg.saldoProveedor !== undefined && cfg.saldoProveedor !== null)
+        ? round2(num(cfg.saldoProveedor))
+        : round2(saldoAcumulado);
+
+      // Lecturas: ccarga y conciliación de cada remito (todas antes de escribir).
+      const leidos = [];
+      for (const { it, c } of x.items) {
+        const ccargaRef = doc(db, "ccarga", it.id);
+        const concRef = doc(db, "compras_conciliaciones", it.id);
+        const ccargaSnap = await tx.get(ccargaRef);
+        if (!ccargaSnap.exists()) throw new Error(`El remito ${it.id} ya no existe.`);
+        const cc = ccargaSnap.data();
+        if (upper(cc.tipoViaje) !== "COMPRA") throw new Error(`El viaje ${it.id} no es una compra.`);
+        const concSnap = await tx.get(concRef);
+        if (concSnap.exists()) throw new Error(`El remito ${it.id} ya fue conciliado por otro usuario. Recargá la lista.`);
+        const actual = {
+          lL10: num(cc.lL10), lL15: num(cc.lL15), lL45: num(cc.lL45),
+          compraEnv10: num(cc.compraEnv10), compraEnv15: num(cc.compraEnv15), compraEnv45: num(cc.compraEnv45)
+        };
+        for (const key of Object.keys(it.base)) {
+          if (round2(actual[key]) !== round2(it.base[key])) {
+            throw new Error(`Las cantidades del remito ${it.id} cambiaron desde que abriste el lote. Cerrá y recargá.`);
+          }
+        }
+        leidos.push({ it, c, ccargaRef, concRef, cc });
+      }
+
+      const saldoAnterior = round2(saldoProv);
+      const saldoFacturas = round2(x.totalPagos - x.totalFacturas);
+      const saldoAcumNuevo = round2(saldoAnterior + saldoFacturas);
+      if ((Math.abs(saldoFacturas) > 0.01 && Math.abs(saldoAcumNuevo) > 0.01) && !obs) {
+        throw new Error("Indicá una observación: hay diferencia de pago.");
+      }
+
+      const ts = Date.now();
+      const fechaHora = new Date(ts).toLocaleString("es-AR");
+      const loteId = `LOTE-${ts}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const ids = leidos.map((z) => z.it.id);
+      const proveedor = String(L.proveedor || "").trim() || "PLANTA";
+      const detallePagos = detallePagosTexto(x.pagos);
+      const reparto = asignarPagosLote(x.items.map((z) => ({ total: z.c.total })), x.pagos, L.retencionPorTransf);
+      const retencionTotal = round2(reparto.reduce((a, r) => a + r.retencion, 0));
+
+      leidos.forEach(({ it, c, ccargaRef, concRef, cc }, i) => {
+        const id = it.id;
+        const remito = String(cc.remito ?? "").trim() || "S/N";
+        const factura = String(it.factura || "").trim();
+        const r = reparto[i];
+        const pagosAsignados = r.pagos;
+        const totalPagosItem = r.totalPagos;
+        const saldoItem = round2(totalPagosItem - c.total);
+        const retItem = r.retencion;
+        const estadoItem = estadoDeSaldo(saldoItem, saldoAcumNuevo);
+        const data = {
+          proveedor, factura,
+          fechaFactura: L.fechaFactura,
+          vencimiento: L.vencimiento,
+          observacion: obs,
+          cargas: { ...it.cargas },
+          envasesComprados: { ...it.envases },
+          precios: { ...L.precios },
+          preciosEnvase: { ...L.preciosEnvase },
+          ivaPorc: num(L.ivaPorc),
+          percPorc: num(L.percPorc),
+          retencionPorTransf: num(L.retencionPorTransf)
+        };
+        const detalleBase = `Remito: ${remito} | Fac: ${factura} | ${proveedor} | Lote ${loteId} (${leidos.length} remitos) | ` +
+          `Cargas 10kg ${data.cargas.l10} x $${fmtMoney(data.precios.p10)} · 15kg ${data.cargas.l15} x $${fmtMoney(data.precios.p15)} · 45kg ${data.cargas.l45} x $${fmtMoney(data.precios.p45)} | ` +
+          `Envases 10kg ${data.envasesComprados.e10} x $${fmtMoney(data.preciosEnvase.pe10)} · 15kg ${data.envasesComprados.e15} x $${fmtMoney(data.preciosEnvase.pe15)} · 45kg ${data.envasesComprados.e45} x $${fmtMoney(data.preciosEnvase.pe45)} | ` +
+          `Pagos lote: ${detallePagos} | Saldo factura: ${fmtSaldoCorto(saldoItem)} | Saldo acumulado: ${fmtSaldoCorto(saldoAcumNuevo)}`;
+        const refsRet = r.retRefs.join(", ");
+        const finDocs = finDocsDeCompra(id, ts, {
+          fecha: data.fechaFactura, proveedor, remito, factura,
+          detalleBase,
+          detalleEnv: `Remito: ${remito} | Fac: ${factura} | ${proveedor} | Envases comprados 10kg: ${data.envasesComprados.e10} · 15kg: ${data.envasesComprados.e15} · 45kg: ${data.envasesComprados.e45} | Pagos lote: ${detallePagos}`,
+          detalleIva: `Remito: ${remito} | Fac: ${factura} | IVA ${data.ivaPorc}% sobre $${fmtMoney(c.subtotalCargas + c.subtotalEnvases)} | Total Fac: $${fmtMoney(c.total)}`,
+          detallePerc: `Remito: ${remito} | Fac: ${factura} | Percepción ${data.percPorc}% sobre $${fmtMoney(c.subtotalCargas + c.subtotalEnvases)} | Total Fac: $${fmtMoney(c.total)}`,
+          detalleRet: `Remito: ${remito} | Fac: ${factura} | Retención lote $${fmtMoney(data.retencionPorTransf)} x ${r.retRefs.length} transferencia(s) (${refsRet || "S/R"}) | Lote ${loteId}`,
+          montos: { gas: c.subtotalCargas, env: c.subtotalEnvases, iva: c.iva, perc: c.percepcion, ret: retItem }
+        });
+        const finIds = finDocs.map((f) => f[0]);
+        finDocs.forEach(([fid, payload]) => tx.set(doc(db, "confinanzas", fid), payload));
+
+        const snapshotDespues = {
+          cargas: data.cargas, envasesComprados: data.envasesComprados,
+          precios: data.precios, preciosEnvase: data.preciosEnvase,
+          ivaPorc: data.ivaPorc, percPorc: data.percPorc,
+          retencion: retItem, total: c.total, pagos: pagosAsignados,
+          factura, saldo: saldoItem, saldoAnterior, saldoAcumulado: saldoAcumNuevo, estado: estadoItem
+        };
+
+        tx.set(concRef, {
+          idViaje: id,
+          chofer: String(cc.chofer ?? "").trim(),
+          fechaLlegada: String(cc.fechaLlegada ?? cc.FECHA_LLEGADA ?? "").trim(),
+          horaLlegada: String(cc.horaLlegada ?? cc.HORA_LLEGADA ?? "").trim(),
+          proveedor, remito, factura,
+          fechaFactura: data.fechaFactura,
+          vencimiento: data.vencimiento,
+          cargas: data.cargas,
+          envasesComprados: data.envasesComprados,
+          precios: data.precios,
+          preciosEnvase: data.preciosEnvase,
+          ivaPorc: data.ivaPorc, percPorc: data.percPorc,
+          retencionPorTransf: data.retencionPorTransf,
+          subtotalCargas: c.subtotalCargas, subtotalEnvases: c.subtotalEnvases,
+          iva: c.iva, percepcion: c.percepcion, retencion: retItem,
+          total: c.total,
+          pagos: pagosAsignados,
+          totalPagos: totalPagosItem,
+          saldo: saldoItem,
+          saldoAnterior, saldoAcumulado: saldoAcumNuevo,
+          estado: estadoItem,
+          observacion: obs,
+          usuarioConciliacion: usuarioActivo,
+          fechaConciliacion: fechaHora,
+          creado: serverTimestamp(), creadoPor: usuarioActivo,
+          actualizadoPor: usuarioActivo, actualizadoTs: ts, timestampMs: ts,
+          finIds,
+          loteId, loteSize: leidos.length, loteIds: ids,
+          loteTotal: x.totalFacturas, lotePagos: x.totalPagos, loteRetencion: retencionTotal,
+          ccargaAntes: {
+            lL10: it.base.lL10, lL15: it.base.lL15, lL45: it.base.lL45,
+            compraEnv10: it.base.compraEnv10, compraEnv15: it.base.compraEnv15, compraEnv45: it.base.compraEnv45,
+            lV10: num(cc.lV10), lV15: num(cc.lV15), lV45: num(cc.lV45)
+          },
+          ccargaDespues: {
+            lL10: data.cargas.l10, lL15: data.cargas.l15, lL45: data.cargas.l45,
+            compraEnv10: data.envasesComprados.e10, compraEnv15: data.envasesComprados.e15, compraEnv45: data.envasesComprados.e45,
+            lV10: num(cc.lV10), lV15: num(cc.lV15), lV45: num(cc.lV45)
+          },
+          historial: [{
+            accion: "CONCILIAR_LOTE", usuario: usuarioActivo, ts,
+            antes: null, despues: snapshotDespues, motivo: obs
+          }]
+        });
+
+        const pagosDepo = pagosAsignados.filter((p) => p.tipo === "DEPOSITO");
+        const pagosTransf = pagosAsignados.filter((p) => p.tipo === "TRANSFERENCIA");
+        tx.update(ccargaRef, {
+          conciliado: true,
+          estadoConciliacion: estadoItem,
+          factura,
+          proveedor,
+          fechaFactura: data.fechaFactura,
+          vencimiento: data.vencimiento,
+          precio10: data.precios.p10, precio15: data.precios.p15, precio45: data.precios.p45,
+          precioEnv10: data.preciosEnvase.pe10, precioEnv15: data.preciosEnvase.pe15, precioEnv45: data.preciosEnvase.pe45,
+          ivaPorc: data.ivaPorc, percPorc: data.percPorc,
+          retencionPorTransf: data.retencionPorTransf,
+          retencion: retItem,
+          pagoDeposito: round2(pagosDepo.reduce((a, p) => a + p.monto, 0)),
+          pagoTransf: round2(pagosTransf.reduce((a, p) => a + p.monto, 0)),
+          opDepo: pagosDepo.map((p) => `D:$${fmtMoney(p.monto)}(${p.referencia})`).join(" | "),
+          opTransf: pagosTransf.map((p) => `T:$${fmtMoney(p.monto)}(${p.referencia})`).join(" | "),
+          usuarioConciliacion: usuarioActivo,
+          fechaConciliacion: fechaHora,
+          conciliacionId: id,
+          compraTotal: c.total,
+          compraSaldo: saldoItem,
+          compraSaldoAcumulado: saldoAcumNuevo,
+          compraEstado: estadoItem,
+          lL10: data.cargas.l10, lL15: data.cargas.l15, lL45: data.cargas.l45,
+          compraEnv10: data.envasesComprados.e10, compraEnv15: data.envasesComprados.e15, compraEnv45: data.envasesComprados.e45,
+          conciliacionTs: ts,
+          loteId, loteSize: leidos.length
+        });
+      });
+
+      // Cuenta corriente con el proveedor (saldo acumulado).
+      tx.set(cfgRef, {
+        saldoProveedor: saldoAcumNuevo,
+        retencionPorTransf: num(L.retencionPorTransf),
+        actualizadoPor: usuarioActivo,
+        actualizadoTs: ts,
+        actualizadoEn: serverTimestamp()
+      }, { merge: true });
+
+      tx.set(doc(collection(db, "auditoria")), {
+        tipo: "CONCILIAR_COMPRA_LOTE",
+        loteId,
+        ids,
+        usuario: usuarioActivo,
+        proveedor,
+        totalFacturas: x.totalFacturas,
+        pagos: x.pagos,
+        retencion: retencionTotal,
+        saldoAnterior,
+        saldoFacturas,
+        saldoAcumulado: saldoAcumNuevo,
+        observacion: obs,
+        fecha_hora: serverTimestamp()
+      });
+
+      if (Math.abs(saldoFacturas) > 0.01 && Math.abs(saldoAcumNuevo) > 0.01) {
+        tx.set(doc(collection(db, "alarmas")), {
+          tipo: "COMPRA_CON_DIFERENCIA",
+          descripcion: `Lote ${leidos.length} remito(s) (${ids.join(", ")}) / Facturas $${fmtMoney(x.totalFacturas)}. Saldo lote ${fmtSaldoCorto(saldoFacturas)} · saldo acumulado ${fmtSaldoCorto(saldoAcumNuevo)}. ${obs}`,
+          usuario: usuarioActivo,
+          pendiente: true,
+          fecha_hora: serverTimestamp()
+        });
+      }
+
+      resultado = { n: leidos.length, estado: estadoDeSaldo(saldoFacturas, saldoAcumNuevo), saldo: saldoFacturas, saldoAcumulado: saldoAcumNuevo, total: x.totalFacturas };
+    });
+
+    selected.clear();
+    closeModal();
+    showToast(
+      `✅ Lote de ${resultado.n} remito(s) conciliado. Facturas $${fmtMoney(resultado.total)} · saldo acumulado ${fmtSaldo(resultado.saldoAcumulado)}.`,
+      "success",
+      6000
+    );
+    await cargar();
+  } catch (e) {
+    console.error(e);
+    showToast("⛔ " + (e.message || e.code || "No se pudo conciliar el lote."), "error", 7000);
   } finally {
     setLoading(false);
   }
@@ -1505,9 +2346,10 @@ function openDetalle(id) {
       `).join("")
     : "Sin movimientos de auditoría.";
 
+  const cubierto = h.saldoAcumulado !== null && Math.abs(h.saldoAcumulado) <= 0.01 && Math.abs(h.saldo) > 0.01;
   const saldoTexto = Math.abs(h.saldo) <= 0.01
     ? "PAGO EXACTO"
-    : (h.saldo < 0 ? `DEUDA $ ${fmtMoney(h.saldo)}` : `A FAVOR $ ${fmtMoney(h.saldo)}`);
+    : (h.saldo < 0 ? `DEUDA $ ${fmtMoney(h.saldo)}` : `A FAVOR $ ${fmtMoney(h.saldo)}`) + (cubierto ? " (cubierto)" : "");
 
   const body = `
     <div class="summary-box">
@@ -1520,7 +2362,13 @@ function openDetalle(id) {
       <div><span>Total factura</span><b>$ ${fmtMoney(h.total)}</b></div>
       <div><span>Estado</span><b>${badgeEstado(h.estado)}</b></div>
       <div><span>Pagos</span><b>$ ${fmtMoney(h.totalPagos)}</b></div>
-      <div><span>Saldo</span><b style="color:${Math.abs(h.saldo) <= 0.01 ? "var(--ok)" : "var(--danger)"}">${saldoTexto}</b></div>
+      <div><span>Saldo factura</span><b style="color:${Math.abs(h.saldo) <= 0.01 ? "var(--ok)" : "var(--danger)"}">${saldoTexto}</b></div>
+      ${h.saldoAcumulado !== null ? `
+      <div><span>Saldo anterior</span><b>${esc(fmtSaldoCorto(h.saldoAnterior ?? 0))}</b></div>
+      <div><span>Saldo acumulado</span><b style="color:${Math.abs(h.saldoAcumulado) <= 0.01 ? "var(--ok)" : (h.saldoAcumulado < 0 ? "var(--danger)" : "var(--ok)")}">${esc(fmtSaldo(h.saldoAcumulado))}</b></div>` : ""}
+      ${h.loteSize > 1 ? `
+      <div><span>Lote</span><b>${h.loteSize} remitos · pago único $ ${fmtMoney(h.lotePagos ?? h.totalPagos)}</b></div>
+      <div><span>Retención del lote</span><b>$ ${fmtMoney(h.loteRetencion ?? h.retencion)}</b></div>` : ""}
     </div>
 
     <table class="detail-table">
@@ -1547,6 +2395,7 @@ function openDetalle(id) {
 
     <div class="summary-box">
       <b>Pagos</b>
+      ${h.loteSize > 1 ? `<div style="font-size:10px;color:var(--muted);margin:2px 0 4px;">Pago compartido del lote (${h.loteSize} remitos, total $ ${fmtMoney(h.lotePagos ?? h.totalPagos)}). A este remito le corresponden:</div>` : ""}
       ${pagos}
     </div>
 
@@ -1583,6 +2432,7 @@ function closeModal() {
   $("modalBody").innerHTML = "";
   modalAction = null;
   editor = null;
+  loteEditor = null;
 }
 
 // ---------------- UI ----------------
@@ -1609,13 +2459,58 @@ function wireUI() {
     else if (btn.dataset.action === "rectificar") openEditor(id, true);
   });
 
+  // Selección múltiple de remitos pendientes para conciliar en lote.
+  $("list").addEventListener("change", (e) => {
+    const cb = e.target.closest(".lote-cbx");
+    if (!cb) return;
+    const id = cb.dataset.loteId;
+    if (cb.checked) selected.add(id); else selected.delete(id);
+    cb.closest(".card")?.classList.toggle("selected", cb.checked);
+    updateLoteBar();
+  });
+
+  $("loteClear").onclick = () => {
+    selected.clear();
+    render();
+  };
+  $("loteBtn").onclick = () => openLoteEditor();
+
   $("modalClose").onclick = closeModal;
   $("modalCancel").onclick = closeModal;
   $("modal").addEventListener("click", (e) => {
     if (e.target.id === "modal") closeModal();
   });
 
-  $("modalBody").addEventListener("input", (e) => {
+  const onModalField = (e) => {
+    if (loteEditor) {
+      const lp = e.target.closest("[data-lote-pay-field]");
+      if (lp) {
+        const i = Number(lp.dataset.lotePayIndex);
+        const field = lp.dataset.lotePayField;
+        if (loteEditor.pagos[i]) loteEditor.pagos[i][field] = field === "monto" ? num(lp.value) : lp.value;
+      }
+      const sh = e.target.closest("[data-lote-shared]");
+      if (sh) {
+        const parts = sh.dataset.loteShared.split(".");
+        const val = sh.value;
+        if (parts.length === 2) loteEditor[parts[0]][parts[1]] = num(val);
+        else if (["ivaPorc", "percPorc", "retencionPorTransf"].includes(parts[0])) loteEditor[parts[0]] = num(val);
+        else loteEditor[parts[0]] = val;
+      }
+      const fld = e.target.closest("[data-lote-field]");
+      if (fld) {
+        const i = Number(fld.dataset.loteIndex);
+        const f = fld.dataset.loteField;
+        const it = loteEditor.items[i];
+        if (it) {
+          if (f === "factura") it.factura = fld.value;
+          else if (f[0] === "l") it.cargas["l" + f.slice(1)] = num(fld.value);
+          else if (f[0] === "e") it.envases["e" + f.slice(1)] = num(fld.value);
+        }
+      }
+      updateLoteTotals();
+      return;
+    }
     const pay = e.target.closest("[data-pay-field]");
     if (pay && editor) {
       const i = Number(pay.dataset.payIndex);
@@ -1625,21 +2520,27 @@ function wireUI() {
       }
     }
     updateEditorTotals();
-  });
+  };
 
-  $("modalBody").addEventListener("change", (e) => {
-    const pay = e.target.closest("[data-pay-field]");
-    if (pay && editor) {
-      const i = Number(pay.dataset.payIndex);
-      const field = pay.dataset.payField;
-      if (editor.pagos[i]) {
-        editor.pagos[i][field] = field === "monto" ? num(pay.value) : pay.value;
-      }
-    }
-    updateEditorTotals();
-  });
+  $("modalBody").addEventListener("input", onModalField);
+  $("modalBody").addEventListener("change", onModalField);
 
   $("modalBody").addEventListener("click", (e) => {
+    if (loteEditor) {
+      const ladd = e.target.closest("[data-lote-add-pay]");
+      if (ladd) {
+        loteEditor.pagos.push({ tipo: ladd.dataset.loteAddPay, monto: 0, referencia: "" });
+        renderLotePagos();
+        return;
+      }
+      const lrm = e.target.closest("[data-lote-rm-pay]");
+      if (lrm) {
+        loteEditor.pagos.splice(Number(lrm.dataset.loteRmPay), 1);
+        if (!loteEditor.pagos.length) loteEditor.pagos.push({ tipo: "TRANSFERENCIA", monto: 0, referencia: "" });
+        renderLotePagos();
+        return;
+      }
+    }
     const add = e.target.closest("[data-add-pay]");
     if (add && editor) {
       editor.pagos.push({ tipo: add.dataset.addPay, monto: 0, referencia: "" });
