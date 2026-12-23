@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "dependencies": {
-    "firebase": "^10.8.1"
+    "firebase": "^10.8.1",
+    "firebase-admin": "^12.7.0"
   }
 }

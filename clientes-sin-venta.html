@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<title>Clientes sin venta · VMGAS</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050510;
+    --panel: rgba(255,255,255,0.04);
+    --panel-strong: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.11);
+    --text: #ffffff;
+    --muted: #9ca3af;
+    --accent: #FFD700;
+    --accent-soft: rgba(255,215,0,0.12);
+    --ok: #2dd4bf;
+    --ok-soft: rgba(45,212,191,0.13);
+    --warn: #f59e0b;
+    --warn-soft: rgba(245,158,11,0.13);
+    --orange: #fb923c;
+    --orange-soft: rgba(251,146,60,0.14);
+    --danger: #ff4757;
+    --danger-soft: rgba(255,71,87,0.14);
+    --wa: #25d366;
+    --wa-soft: rgba(37,211,102,0.14);
+    --shadow: 0 10px 34px rgba(0,0,0,0.35);
+  }
+  body.light-mode {
+    --bg: #eef2f7;
+    --panel: #ffffff;
+    --panel-strong: #f8fafc;
+    --border: #d7dee8;
+    --text: #111827;
+    --muted: #64748b;
+    --accent: #b8860b;
+    --accent-soft: rgba(184,134,11,0.10);
+    --ok: #0f766e;
+    --ok-soft: rgba(15,118,110,0.10);
+    --warn: #b45309;
+    --warn-soft: rgba(180,83,9,0.10);
+    --orange: #c2410c;
+    --orange-soft: rgba(194,65,12,0.10);
+    --danger: #dc2626;
+    --danger-soft: rgba(220,38,38,0.09);
+    --wa: #128c4a;
+    --wa-soft: rgba(18,140,74,0.10);
+    --shadow: 0 10px 26px rgba(15,23,42,0.10);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding-bottom: 30px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    background-image: radial-gradient(circle at 10% 0%, rgba(76,29,149,0.18), transparent 40%),
+                      radial-gradient(circle at 95% 10%, rgba(255,215,0,0.06), transparent 35%);
+    background-attachment: fixed;
+  }
+  body.light-mode { background-image: none; }
+  .fixed-header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(5,5,16,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 8px 12px;
+  }
+  body.light-mode .fixed-header { background: rgba(255,255,255,0.95); }
+  .header-top {
+    max-width: 760px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .page-title {
+    margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: .6px;
+    text-transform: uppercase; text-align: center; flex: 1;
+    background: linear-gradient(to right, var(--text), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .btn-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); cursor: pointer; font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none;
+  }
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 10px 12px 0; }
+  .info-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; font-size: 11px; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .info-bar b { color: var(--text); }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    border-radius: 8px; padding: 7px 11px; font-family: inherit; font-size: 10.5px;
+    font-weight: 800; letter-spacing: .3px; cursor: pointer; transition: .15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .search-wrap { position: relative; margin-bottom: 8px; }
+  .search-wrap input {
+    width: 100%; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 11px; padding: 12px 42px 12px 13px; font-family: inherit; font-size: 15px; outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-clear {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; border: none; border-radius: 50%;
+    background: transparent; color: var(--muted); font-size: 22px; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .search-clear:hover { color: var(--text); background: var(--panel-strong); }
+  .search-clear[hidden] { display: none; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .chip-filter {
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    border-radius: 999px; padding: 7px 11px; font-family: inherit; font-size: 11px;
+    font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .chip-filter.active { background: var(--accent); border-color: var(--accent); color: #111; }
+  .filters select {
+    margin-left: auto; background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    border-radius: 9px; padding: 7px 9px; font-family: inherit; font-size: 12px; font-weight: 600; max-width: 46%;
+  }
+  .card {
+    border: 1px solid var(--border); border-left: 5px solid var(--warn);
+    border-radius: 13px; background: var(--panel); padding: 11px 12px 12px;
+    margin-bottom: 9px; box-shadow: var(--shadow);
+  }
+  .card.t15 { border-left-color: var(--orange); }
+  .card.t22 { border-left-color: var(--danger); }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card-name { font-size: 16px; font-weight: 800; line-height: 1.2; min-width: 0; overflow-wrap: anywhere; }
+  .days {
+    flex: 0 0 auto; border-radius: 999px; padding: 4px 9px;
+    font-size: 11px; font-weight: 800; white-space: nowrap;
+    background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(245,158,11,.35);
+  }
+  .card.t15 .days { background: var(--orange-soft); color: var(--orange); border-color: rgba(251,146,60,.4); }
+  .card.t22 .days { background: var(--danger-soft); color: var(--danger); border-color: rgba(255,71,87,.4); }
+  .card-addr { margin-top: 5px; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .card-addr .zona { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+  .card-meta { margin-top: 5px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .card-meta b { color: var(--text); font-weight: 700; }
+  .card-extra { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .mini-chip {
+    font-size: 10.5px; font-weight: 700; border-radius: 7px; padding: 4px 7px;
+    border: 1px solid var(--border); background: var(--panel-strong); color: var(--text);
+  }
+  .mini-chip.deuda { background: var(--danger-soft); border-color: rgba(255,71,87,.35); color: var(--danger); }
+  .card-actions { display: grid; grid-template-columns: 1.25fr 1fr 0.9fr; gap: 6px; margin-top: 10px; }
+  .card-actions.two { grid-template-columns: 1.25fr 1fr; }
+  .card-actions.one { grid-template-columns: 1fr; }
+  .act {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 10px 6px; border-radius: 9px; font-size: 12px; font-weight: 800;
+    text-decoration: none; text-align: center; white-space: nowrap;
+    border: 1px solid var(--border); background: var(--panel-strong); color: var(--text);
+  }
+  .act.maps { background: var(--accent); border-color: var(--accent); color: #111; }
+  body.light-mode .act.maps { color: #fff; }
+  .act.wa { background: var(--wa-soft); border-color: var(--wa); color: var(--wa); }
+  .act.call { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .empty {
+    text-align: center; padding: 38px 16px; color: var(--muted);
+    border: 1px dashed var(--border); border-radius: 12px; font-size: 13px; line-height: 1.55;
+  }
+  .empty b { color: var(--text); }
+  .foot-note { margin: 14px 2px 0; color: var(--muted); font-size: 10.5px; line-height: 1.5; text-align: center; }
+  .toast-container { position: fixed; bottom: 16px; right: 12px; z-index: 500; display: grid; gap: 7px; }
+  .toast {
+    background: #111827; color: #fff; border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 9px;
+    padding: 10px 12px; font-size: 12px; max-width: min(340px, 86vw);
+    box-shadow: var(--shadow); opacity: 0; transform: translateY(8px); transition: .22s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { border-left-color: var(--danger); }
+  .toast.success { border-left-color: var(--ok); }
+  .loading-overlay {
+    display: none; position: fixed; inset: 0; z-index: 600;
+    background: rgba(0,0,0,0.62); backdrop-filter: blur(3px);
+    align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .5px;
+  }
+  .loading-overlay.active { display: flex; }
+  .loader {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.16); border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 420px) {
+    .card-actions { grid-template-columns: 1fr 1fr; }
+    .card-actions .act.maps { grid-column: 1 / -1; }
+    .page-title { font-size: .9rem; }
+    .filters select { margin-left: 0; max-width: 100%; flex: 1 1 100%; }
+  }
+</style>
+  <script src="vm-core.js?v=20261104"></script>
+</head>
+<body>
+  <script>
+    /* VM_THEME_BOOT: un solo tema para todas las pantallas */
+    (function () {
+      var t = localStorage.getItem('vm_theme');
+      if (t !== 'light' && t !== 'dark') { t = 'light'; localStorage.setItem('vm_theme', t); }
+      document.body.classList.add(t === 'dark' ? 'dark' : 'light-mode');
+      if (t !== 'dark') document.body.classList.add('tema-claro');
+    })();
+  </script>
+
+<header class="fixed-header">
+  <div class="header-top">
+    <button class="btn-icon" id="btnVolver" title="Volver">←</button>
+    <h1 class="page-title">Clientes sin venta</h1>
+    <button class="btn-icon" id="btnTheme" title="Tema">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="info-bar">
+    <span id="infoText">Cargando resumen...</span>
+    <button type="button" class="btn" id="btnRefresh" style="display:none" title="Recalcular el resumen ahora">↻ ACTUALIZAR AHORA</button>
+  </div>
+
+  <div class="search-wrap">
+    <input id="search" type="text" autocomplete="off" placeholder="Buscar nombre, dirección o zona...">
+    <button type="button" id="searchClear" class="search-clear" title="Borrar búsqueda" aria-label="Borrar búsqueda" hidden>×</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <button type="button" class="chip-filter active" data-filtro="todos">Todos</button>
+    <button type="button" class="chip-filter" data-filtro="7">7 a 14 días</button>
+    <button type="button" class="chip-filter" data-filtro="15">15 a 21 días</button>
+    <button type="button" class="chip-filter" data-filtro="22">22 a 28 días</button>
+    <select id="zonaSel" aria-label="Filtrar por zona" style="display:none"><option value="">Todas las zonas</option></select>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="foot-note" id="footNote">
+    Solo se muestran clientes con operaciones en las últimas 4 semanas que no tuvieron operaciones en los últimos 7 días.
+    El resumen se actualiza automáticamente todas las noches.
+  </div>
+</main>
+
+<div class="toast-container" id="toast-container"></div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader"></div>
+  <div id="loaderText">CARGANDO...</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
+  authDomain: "vmgaslr.firebaseapp.com",
+  projectId: "vmgaslr",
+  storageBucket: "vmgaslr.firebasestorage.app",
+  messagingSenderId: "75859850089",
+  appId: "1:75859850089:web:fc551c770bbf4ae25803f8"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const CACHE_KEY = "vm_clientes_sin_venta_v1";
+const RES_DOC = () => doc(db, "resumenes", "clientes_sin_venta");
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[c]));
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+function fmtMoney(n) {
+  return Math.abs(Number(n) || 0).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function toMs(v) {
+  if (!v) return 0;
+  if (typeof v === "number") return v;
+  if (typeof v.toMillis === "function") return v.toMillis();
+  if (typeof v.toDate === "function") return v.toDate().getTime();
+  if (typeof v.seconds === "number") return v.seconds * 1000;
+  if (typeof v === "string") { const n = Number(v); if (Number.isFinite(n)) return n; const d = new Date(v); return Number.isNaN(d.getTime()) ? 0 : d.getTime(); }
+  return 0;
+}
+function fmtTs(ms) {
+  const v = toMs(ms);
+  if (!v) return "—";
+  return new Date(v).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function showToast(msg, type = "info", ms = 4500) {
+  const c = $("toast-container");
+  if (!c) return;
+  const t = document.createElement("div");
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  requestAnimationFrame(() => t.classList.add("show"));
+  setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 250); }, ms);
+}
+function setLoading(show, text = "CARGANDO...") {
+  const o = $("loadingOverlay");
+  if (!o) return;
+  if (text) $("loaderText").textContent = text;
+  o.classList.toggle("active", !!show);
+}
+
+// ---------------- Sesión ----------------
+const k = VM.tokenActual();
+function expulsar() { VM.expulsar(); }
+window.volver = () => VM.irInicio(k);
+
+let usuarioActivo = "SISTEMA";
+let permisos = { FORMULARIO: false, CLIENTES: false, TABLERO: false, USUARIOS: false };
+
+async function validarSesion() {
+  try {
+    document.body.style.opacity = 1;
+    const data = await VM.validarToken(k);
+    if (!data || !data.usuario) throw new Error("Sesión inválida.");
+    VM.iniciarSesion(k);
+    usuarioActivo = data.usuario || "SISTEMA";
+    const u = await VM.usuario(data.usuario);
+    if (!u) throw new Error("Usuario no encontrado.");
+    const si = (v) => v === true || v === "true";
+    permisos = {
+      FORMULARIO: si(u.FORMULARIO),
+      CLIENTES: si(u.CLIENTES),
+      TABLERO: si(u.TABLERO),
+      USUARIOS: si(u.USUARIOS)
+    };
+    if (!(permisos.FORMULARIO || permisos.CLIENTES || permisos.TABLERO || permisos.USUARIOS)) {
+      throw new Error("No tenés permiso para ver este listado.");
+    }
+    if (permisos.CLIENTES || permisos.TABLERO || permisos.USUARIOS) {
+      $("btnRefresh").style.display = "inline-flex";
+    }
+    await cargarResumen();
+  } catch (e) {
+    console.error(e);
+    showToast("⛔ " + (e.message || "Acceso denegado."), "error", 5000);
+    setTimeout(expulsar, 1800);
+  }
+}
+
+// ---------------- Estado ----------------
+let resumen = null;       // { generadoMs, totalSinVenta, clientes: [...] }
+let soloCache = false;
+const filtro = { dias: "todos", zona: "", texto: "" };
+
+// ---------------- Carga (1 lectura) ----------------
+function normalizarResumen(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const clientes = Array.isArray(raw.clientes) ? raw.clientes : [];
+  return {
+    generadoMs: toMs(raw.generadoMs || raw.generadoEn),
+    fechaHoy: String(raw.fechaHoy || ""),
+    desde: String(raw.desde || ""),
+    hasta: String(raw.hasta || ""),
+    diasVentana: Number(raw.diasVentana) || 28,
+    diasRecientes: Number(raw.diasRecientes) || 7,
+    totalClientesVentana: Number(raw.totalClientesVentana) || 0,
+    totalOperaciones: Number(raw.totalOperaciones) || 0,
+    totalSinVenta: clientes.length,
+    zonas: Array.isArray(raw.zonas) ? raw.zonas : [...new Set(clientes.map((c) => c.zona).filter(Boolean))].sort(),
+    clientes: clientes.map((c) => ({
+      clienteId: String(c.clienteId || ""),
+      nombre: String(c.nombre || "(sin nombre)"),
+      direccion: String(c.direccion || ""),
+      zona: String(c.zona || ""),
+      categoria: String(c.categoria || ""),
+      telefono: String(c.telefono || ""),
+      ubicacion: String(c.ubicacion || ""),
+      ultimaFecha: String(c.ultimaFecha || ""),
+      ultimaMs: toMs(c.ultimaMs),
+      diasSinVenta: Number(c.diasSinVenta) || 0,
+      usuarioId: String(c.usuarioId || ""),
+      usuarioNombre: String(c.usuarioNombre || ""),
+      operaciones4s: Number(c.operaciones4s) || 0,
+      deuda: Number(c.deuda) || 0,
+      env10: Number(c.env10) || 0,
+      env15: Number(c.env15) || 0,
+      env45: Number(c.env45) || 0
+    }))
+  };
+}
+
+function leerCache() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    return raw && raw.resumen ? normalizarResumen(raw.resumen) : null;
+  } catch (e) { return null; }
+}
+function guardarCache(r) {
+  try {
+    const copia = { ...r };
+    delete copia.generadoEn; // por si viene como Timestamp
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ guardadoMs: Date.now(), resumen: copia }));
+  } catch (e) { /* sin caché */ }
+}
+
+async function cargarResumen() {
+  // 1) Copia local primero (apertura instantánea / sin señal).
+  const cache = leerCache();
+  if (cache && !resumen) {
+    resumen = cache;
+    render();
+  }
+
+  // 2) Una sola lectura del documento resumen.
+  try {
+    const snap = await getDoc(RES_DOC());
+    if (snap.exists()) {
+      resumen = normalizarResumen(snap.data());
+      soloCache = false;
+      guardarCache(resumen);
+      render();
+    } else if (!resumen) {
+      soloCache = false;
+      render();
+    } else {
+      soloCache = true;
+      render();
+    }
+  } catch (e) {
+    console.warn("No se pudo leer el resumen:", e);
+    if (resumen) {
+      soloCache = true;
+      render();
+      showToast("Sin conexión: mostrando la copia guardada.", "info", 4000);
+    } else {
+      $("infoText").textContent = "No se pudo leer el resumen.";
+      showToast("Error leyendo el resumen: " + (e.message || e.code || "sin conexión"), "error", 5500);
+    }
+  }
+}
+
+async function actualizarAhora() {
+  if (!(permisos.CLIENTES || permisos.TABLERO || permisos.USUARIOS)) return;
+  const btn = $("btnRefresh");
+  btn.disabled = true;
+  btn.textContent = "ACTUALIZANDO...";
+  setLoading(true, "RECALCULANDO CLIENTES SIN VENTA...");
+  try {
+    const res = await fetch("/api/resumen-clientes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: k })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.ok) throw new Error(json.error || ("Error " + res.status));
+    showToast(`Resumen actualizado: ${json.totalSinVenta} cliente(s) sin venta.`, "success", 4500);
+    await cargarResumen();
+  } catch (e) {
+    console.error(e);
+    showToast("⛔ " + (e.message || "No se pudo actualizar el resumen."), "error", 6000);
+  } finally {
+    setLoading(false);
+    btn.disabled = false;
+    btn.textContent = "↻ ACTUALIZAR AHORA";
+  }
+}
+
+// ---------------- Render ----------------
+function tierDe(dias) {
+  return dias >= 22 ? "t22" : (dias >= 15 ? "t15" : "t7");
+}
+function cumpleFiltroDias(c, f) {
+  if (f === "todos") return true;
+  if (f === "7") return c.diasSinVenta >= 7 && c.diasSinVenta <= 14;
+  if (f === "15") return c.diasSinVenta >= 15 && c.diasSinVenta <= 21;
+  if (f === "22") return c.diasSinVenta >= 22;
+  return true;
+}
+
+function linkMaps(c) {
+  if (c.ubicacion) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.ubicacion)}`;
+  }
+  // Sin coordenadas: buscar por dirección (la zona sola no alcanza para Maps).
+  if (!c.direccion) return "";
+  const texto = [c.direccion, c.zona].filter(Boolean).join(", ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(texto)}`;
+}
+
+// Normaliza un teléfono argentino para WhatsApp (549 + 10 dígitos).
+// Acepta "3827 456789", "3827 15 456789", "03827 456789", "+54 9 3827 ...", etc.
+function telWhatsApp(tel) {
+  let d = String(tel || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("54")) {
+    if (d.length === 12) return "549" + d.slice(2);
+    return d;
+  }
+  d = d.replace(/^0+/, "");
+  // Sacar el "15" de celular si está justo después del código de área (2, 3 o 4 dígitos).
+  for (const areaLen of [4, 3, 2]) {
+    if (d.length >= areaLen + 4 && d.slice(areaLen, areaLen + 2) === "15") {
+      d = d.slice(0, areaLen) + d.slice(areaLen + 2);
+      break;
+    }
+  }
+  if (d.length === 11 && d.startsWith("9")) return "54" + d;
+  if (d.length === 10) return "549" + d;
+  if (d.length > 10) return "549" + d.slice(-10);
+  return "";
+}
+function linkWhatsApp(c) {
+  const num = telWhatsApp(c.telefono);
+  if (!num) return "";
+  const msg = `Hola ${c.nombre}, hace ${c.diasSinVenta} días que no te visitamos. ¿Necesitás reposición de garrafas?`;
+  return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+}
+function linkLlamar(c) {
+  const num = telWhatsApp(c.telefono);
+  if (!num) return "";
+  return `tel:+${num}`;
+}
+
+function render() {
+  const info = $("infoText");
+  const cont = $("list");
+  const zonaSel = $("zonaSel");
+  const filtrosBar = $("filters");
+
+  if (!resumen) {
+    info.textContent = "Todavía no hay resumen generado.";
+    filtrosBar.style.display = "none";
+    cont.innerHTML = `<div class="empty">
+      <b>Todavía no se generó el resumen.</b><br>
+      Se actualiza automáticamente todas las noches (03:00).<br>
+      Si sos administrador podés generarlo ahora con el botón de arriba.
+    </div>`;
+    return;
+  }
+
+  const clientes = resumen.clientes || [];
+  const gen = fmtTs(resumen.generadoMs);
+  info.innerHTML = `Actualizado: <b>${esc(gen)}</b> · <b>${clientes.length}</b> sin venta de ${resumen.totalClientesVentana} con ventas en ${resumen.diasVentana} días` +
+    (soloCache ? ` · <span style="color:var(--warn)">copia guardada</span>` : "");
+
+  // Zonas
+  const zonas = resumen.zonas || [];
+  if (zonas.length) {
+    const actual = filtro.zona;
+    zonaSel.innerHTML = `<option value="">Todas las zonas</option>` +
+      zonas.map((z) => `<option value="${esc(z)}"${z === actual ? " selected" : ""}>${esc(z)}</option>`).join("");
+    zonaSel.style.display = "";
+  } else {
+    zonaSel.style.display = "none";
+  }
+
+  // Contadores de los chips por rango de días
+  const cuenta = { todos: clientes.length, 7: 0, 15: 0, 22: 0 };
+  clientes.forEach((c) => {
+    if (c.diasSinVenta >= 7 && c.diasSinVenta <= 14) cuenta["7"]++;
+    else if (c.diasSinVenta >= 15 && c.diasSinVenta <= 21) cuenta["15"]++;
+    else if (c.diasSinVenta >= 22) cuenta["22"]++;
+  });
+  const etiquetas = { todos: "Todos", 7: "7 a 14 días", 15: "15 a 21 días", 22: "22 a 28 días" };
+  document.querySelectorAll(".chip-filter").forEach((b) => {
+    const f = b.dataset.filtro;
+    b.textContent = `${etiquetas[f]} (${cuenta[f] || 0})`;
+    b.classList.toggle("active", f === filtro.dias);
+  });
+
+  const q = norm(filtro.texto);
+  const visibles = clientes.filter((c) => {
+    if (!cumpleFiltroDias(c, filtro.dias)) return false;
+    if (filtro.zona && c.zona !== filtro.zona) return false;
+    if (!q) return true;
+    return norm([c.nombre, c.direccion, c.zona, c.categoria, c.usuarioId, c.usuarioNombre, c.telefono].join(" ")).includes(q);
+  });
+
+  if (!clientes.length) {
+    cont.innerHTML = `<div class="empty">✅ <b>Todo al día.</b><br>Todos los clientes con ventas en las últimas 4 semanas tuvieron operaciones en los últimos 7 días.</div>`;
+    return;
+  }
+  if (!visibles.length) {
+    cont.innerHTML = `<div class="empty">No hay clientes con esos filtros.<br>Probá con “Todos” o borrá la búsqueda.</div>`;
+    return;
+  }
+
+  cont.innerHTML = visibles.map((c) => {
+    const maps = linkMaps(c);
+    const wa = linkWhatsApp(c);
+    const call = linkLlamar(c);
+    const vend = c.usuarioId || c.usuarioNombre || "—";
+    const vendTitle = c.usuarioNombre && c.usuarioId ? c.usuarioNombre : "";
+    const extras = [];
+    if (c.deuda > 0.009) extras.push(`<span class="mini-chip deuda">💰 Debe $ ${fmtMoney(c.deuda)}</span>`);
+    const envs = [];
+    if (c.env10 > 0) envs.push(`${c.env10}×10`);
+    if (c.env15 > 0) envs.push(`${c.env15}×15`);
+    if (c.env45 > 0) envs.push(`${c.env45}×45`);
+    if (envs.length) extras.push(`<span class="mini-chip">📦 Envases: ${esc(envs.join(" · "))}</span>`);
+    if (c.categoria) extras.push(`<span class="mini-chip">${esc(c.categoria)}</span>`);
+
+    const acciones = [];
+    if (maps) acciones.push(`<a class="act maps" href="${esc(maps)}" target="_blank" rel="noopener" title="Abrir ubicación en Google Maps">🗺️ Maps</a>`);
+    if (wa) acciones.push(`<a class="act wa" href="${esc(wa)}" target="_blank" rel="noopener" title="Enviar mensaje por WhatsApp">💬 WhatsApp</a>`);
+    if (call) acciones.push(`<a class="act call" href="${esc(call)}" title="Llamar por teléfono">📞 Llamar</a>`);
+    const accCls = acciones.length === 1 ? "one" : (acciones.length === 2 ? "two" : "");
+
+    return `<div class="card ${tierDe(c.diasSinVenta)}">
+      <div class="card-top">
+        <div class="card-name">${esc(c.nombre)}</div>
+        <span class="days">Hace ${c.diasSinVenta} día${c.diasSinVenta === 1 ? "" : "s"}</span>
+      </div>
+      <div class="card-addr">📍 ${esc(c.direccion || "Sin dirección")}${c.zona ? ` <span class="zona">· ${esc(c.zona)}</span>` : ""}</div>
+      <div class="card-meta">Última venta: <b>${esc(c.ultimaFecha || "—")}</b> · Vendió: <b title="${esc(vendTitle)}">${esc(vend)}</b>${c.telefono ? ` · Tel: ${esc(c.telefono)}` : ""}</div>
+      ${extras.length ? `<div class="card-extra">${extras.join("")}</div>` : ""}
+      ${acciones.length ? `<div class="card-actions ${accCls}">${acciones.join("")}</div>` : `<div class="card-meta" style="margin-top:8px;">⚠️ Sin teléfono ni dirección cargados en la ficha.</div>`}
+    </div>`;
+  }).join("");
+}
+
+// ---------------- UI ----------------
+function wireUI() {
+  $("btnVolver").onclick = () => window.volver();
+  $("btnTheme").onclick = VM.alternarTema;
+
+  const search = $("search");
+  const clear = $("searchClear");
+  const syncClear = () => { clear.hidden = !search.value; };
+  search.addEventListener("input", () => {
+    filtro.texto = search.value;
+    syncClear();
+    render();
+  });
+  clear.addEventListener("click", () => {
+    search.value = "";
+    filtro.texto = "";
+    syncClear();
+    render();
+    search.focus();
+  });
+  search.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && search.value) {
+      e.preventDefault();
+      search.value = "";
+      filtro.texto = "";
+      syncClear();
+      render();
+    }
+  });
+
+  document.querySelectorAll(".chip-filter").forEach((btn) => {
+    btn.onclick = () => {
+      filtro.dias = btn.dataset.filtro;
+      render();
+    };
+  });
+  $("zonaSel").addEventListener("change", (e) => {
+    filtro.zona = e.target.value;
+    render();
+  });
+  $("btnRefresh").onclick = actualizarAhora;
+
+  $("btnTheme").textContent = document.body.classList.contains("light-mode") ? "☀️" : "🌙";
+}
+
+if (!k) {
+  expulsar();
+} else {
+  sessionStorage.setItem("k", k);
+  sessionStorage.setItem("vm_token", k);
+  if (window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+  VM.aplicarTema();
+  wireUI();
+  validarSesion();
+}
+</script>
+</body>
+</html>
