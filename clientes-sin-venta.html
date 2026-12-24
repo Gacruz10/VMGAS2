@@ -545,7 +545,7 @@ function telWhatsApp(tel) {
 function linkWhatsApp(c) {
   const num = telWhatsApp(c.telefono);
   if (!num) return "";
-  const msg = `Hola ${c.nombre}, hace ${c.diasSinVenta} días que no te visitamos. ¿Necesitás reposición de garrafas?`;
+  const msg = `Hola!, hace días que no le visitamos. ¿Cómo estamos con el Gas?`;
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 function linkLlamar(c) {
