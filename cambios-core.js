@@ -271,10 +271,14 @@
       const comision = calcularComision(garrNuevas, esRetiroPlanta, comisiones);
       const pfx = pfxDeCategoria(mov.clienteCategoria);
 
+      // La transferencia revisada/acreditada no vuelve a quedar pendiente al
+      // aprobar un cambio de precio; si no estaba revisada, depende del monto nuevo.
+      const trfSiguePendiente = round2(transferencia) > 0 && !(trfRevisadaMov && !trfRevertidaMov);
       const movUpdates = {
         'E$': efectivo,
         'T$': transferencia,
         'TOTAL': round2(efectivo + transferencia),
+        'TRF_PENDIENTE': trfSiguePendiente,
         'garrafas': JSON.stringify(garrNuevas),
         'COMISION_TOTAL': round2(comision.total),
         'COMISION_DETALLE': comision.detalle,
@@ -469,7 +473,7 @@
         revisadoFecha: mov.FECHA || ''
       };
 
-      tx.update(movRef, { GASTO_REVISION: revision });
+      tx.update(movRef, { GASTO_REVISION: revision, GASTO_PENDIENTE: false });
       tx.set(auditRef, {
         tipo: 'GASTO_PRECLASIFICADO',
         movId,

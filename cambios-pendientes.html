@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cambios Pendientes · VM Gas</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-  <script src="vm-core.js?v=20261104"></script>
-  <script src="cambios-core.js?v=20261211"></script>
+  <script src="vm-core.js?v=20261226"></script>
+  <script src="cambios-core.js?v=20261227"></script>
   <style>
     :root {
       --glass: rgba(0, 0, 0, 0.6);
@@ -312,6 +312,7 @@ let sesionUsuario = 'SISTEMA';
 let movimientos = [];
 let catalogoCategorias = {};
 let pcEstado = null;
+let gastosPeriodoCargado = false; // modo "Todos": recién ahí se consulta el período completo
 
 function num(v) { return VMC() ? VMC().num(v) : Number(v) || 0; }
 function round2(n) { return VMC() ? VMC().round2(n) : Math.round((Number(n) || 0) * 100) / 100; }
@@ -352,7 +353,21 @@ window.volver = () => {
 $('btnBack').onclick = () => window.volver();
 $('btnRefresh').onclick = () => cargarDatos();
 $('selPeriodo').onchange = () => cargarDatos();
-$('selGastosModo').onchange = () => renderGastos();
+$('selGastosModo').onchange = async () => {
+  const sel = $('selGastosModo');
+  if (sel.value === 'todos' && !gastosPeriodoCargado) {
+    toggleLoader(true, 'CARGANDO GASTOS DEL PERÍODO...');
+    try {
+      await cargarGastosDelPeriodo();
+    } catch (e) {
+      console.error(e);
+      showToast('Error cargando gastos del período: ' + (e.message || e), 'error');
+    } finally {
+      toggleLoader(false);
+    }
+  }
+  renderGastos();
+};
 
 if (!k) {
   expulsar();
@@ -409,27 +424,67 @@ function esGastoMov(m) {
   return tipo.includes('GAST') || tipo.includes('EGRESO') || num(m.GASTO_TOTAL) > 0;
 }
 
+// Modo "Todos" (incluir gastos ya clasificados): única consulta que recorre el
+// período completo. Solo se ejecuta si se elige explícitamente ese modo.
+async function cargarGastosDelPeriodo() {
+  const dias = Number($('selPeriodo').value) || 30;
+  const fechas = ultimasFechas(dias);
+  const chunks = [];
+  for (let i = 0; i < fechas.length; i += 30) chunks.push(fechas.slice(i, i + 30));
+  const snaps = await Promise.all(chunks.map(ch =>
+    getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', ch)))
+  ));
+  const porId = new Map(movimientos.map(m => [m.id, m]));
+  snaps.forEach(snap => snap.forEach(d => {
+    if (!porId.has(d.id)) porId.set(d.id, { ...d.data(), id: d.id });
+  }));
+  movimientos = [...porId.values()];
+  gastosPeriodoCargado = true;
+}
+
 async function cargarDatos() {
   if (!k) return;
   try {
-    toggleLoader(true, 'CARGANDO MOVIMIENTOS...');
+    toggleLoader(true, 'CARGANDO PENDIENTES...');
+    gastosPeriodoCargado = false;
     const dias = Number($('selPeriodo').value) || 30;
     $('periodoInfo').textContent = `${dias} días`;
 
-    const fechas = ultimasFechas(dias);
-    const chunks = [];
-    for (let i = 0; i < fechas.length; i += 30) chunks.push(fechas.slice(i, i + 30));
-
-    const [catSnap, ...snaps] = await Promise.all([
+    // Se consulta la marca de migración (configuracion/banderas). Si no existe,
+    // se usa la consulta anterior por período en vez de mostrar listas vacías.
+    const [catSnap, bandSnap] = await Promise.all([
       getDoc(doc(db, 'configuracion', 'categorias_finanzas')).catch(() => null),
-      ...chunks.map(ch => getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', ch))))
+      getDoc(doc(db, 'configuracion', 'banderas')).catch(() => null)
     ]);
-
     catalogoCategorias = catSnap && catSnap.exists() ? (catSnap.data().rubros || {}) : {};
-    movimientos = [];
-    snaps.forEach(snap => {
-      snap.forEach(d => movimientos.push({ ...d.data(), id: d.id }));
-    });
+    const banderasActivas = !!(bandSnap && bandSnap.exists() && Number((bandSnap.data() || {}).version_banderas || 0) >= 1);
+
+    if (banderasActivas) {
+      // Solo pendientes (banderas), sin recorrer todos los movimientos del período:
+      //  - cambios de precio con PRECIO_CAMBIO.estado == 'PENDIENTE'
+      //  - gastos sin clasificar con GASTO_PENDIENTE == true
+      const [precioSnap, gastoSnap] = await Promise.all([
+        getDocs(query(collection(db, 'movimientos'), where('PRECIO_CAMBIO.estado', '==', 'PENDIENTE')))
+          .catch(e => { console.warn('No se pudieron leer cambios de precio pendientes:', e); return null; }),
+        getDocs(query(collection(db, 'movimientos'), where('GASTO_PENDIENTE', '==', true)))
+          .catch(e => { console.warn('No se pudieron leer gastos pendientes:', e); return null; })
+      ]);
+      const porId = new Map();
+      [precioSnap, gastoSnap].forEach(snap => {
+        if (!snap) return;
+        snap.forEach(d => {
+          if (!porId.has(d.id)) porId.set(d.id, { ...d.data(), id: d.id });
+        });
+      });
+      movimientos = [...porId.values()];
+      if ($('selGastosModo').value === 'todos') await cargarGastosDelPeriodo();
+    } else {
+      console.warn('Cambios pendientes: banderas sin migrar; usando la consulta anterior por período.');
+      showToast('⚠️ Banderas sin migrar: usando consulta anterior.', 'warning');
+      movimientos = [];
+      gastosPeriodoCargado = false;
+      await cargarGastosDelPeriodo();
+    }
 
     renderPrecios();
     renderGastos();
@@ -545,8 +600,14 @@ async function rechazarCambio(mov) {
       { db, doc, runTransaction, collection, serverTimestamp },
       { movId: mov.id, usuario: sesionUsuario, motivo }
     );
+    // Actualización local: el cambio ya no está pendiente. Sin recargar todo el período.
+    const movLoc = movimientos.find(m => m.id === mov.id);
+    if (movLoc) movLoc.PRECIO_CAMBIO = { ...(movLoc.PRECIO_CAMBIO || {}), estado: 'RECHAZADO' };
+    else movimientos = movimientos.filter(m => m.id !== mov.id);
+    renderPrecios();
+    if (gastosPeriodoCargado) renderGastos();
+    toggleLoader(false);
     showToast('Cambio de precio rechazado.', 'success');
-    await cargarDatos();
   } catch (e) {
     toggleLoader(false);
     showToast('No se pudo rechazar: ' + (e.message || e), 'error');
@@ -672,6 +733,13 @@ $('pcConfirmar').addEventListener('click', async () => {
     );
     $('pcModal').classList.remove('active');
     pcEstado = null;
+    // Actualización local: el cambio ya fue resuelto. Sin recargar todo el período.
+    const movLoc = movimientos.find(m => m.id === movId);
+    if (movLoc) movLoc.PRECIO_CAMBIO = { ...(movLoc.PRECIO_CAMBIO || {}), estado: 'APROBADO', modo };
+    else movimientos = movimientos.filter(m => m.id !== movId);
+    renderPrecios();
+    if (gastosPeriodoCargado) renderGastos();
+    toggleLoader(false);
     showToast(
       r.comisionPagada
         ? 'Precio aprobado. La comisión ya estaba pagada: revisala manualmente.'
@@ -680,7 +748,6 @@ $('pcConfirmar').addEventListener('click', async () => {
             : 'Precio aprobado, cliente actualizado y comisión recalculada.'),
       r.comisionPagada ? 'warning' : 'success'
     );
-    await cargarDatos();
   } catch (e) {
     toggleLoader(false);
     $('pcConfirmar').disabled = false;
@@ -801,12 +868,20 @@ $('listaGastos').addEventListener('click', async (e) => {
   try {
     btn.disabled = true;
     toggleLoader(true, 'GUARDANDO CLASIFICACIÓN...');
-    await VMC().guardarRevisionGasto(
+    const revision = await VMC().guardarRevisionGasto(
       { db, doc, runTransaction, collection, serverTimestamp },
       { movId, ...data, usuario: sesionUsuario }
     );
     await guardarEnCatalogo(data.rubro, data.subrubro);
-    await cargarDatos();
+    // Actualización local: refleja la clasificación guardada sin recargar el período.
+    const mov = movimientos.find(m => m.id === movId);
+    if (mov) {
+      mov.GASTO_REVISION = revision || { estado: 'CLASIFICADO', ...data };
+      mov.GASTO_PENDIENTE = false;
+    }
+    toggleLoader(false);
+    btn.disabled = false;
+    renderGastos();
     showToast('Gasto preclasificado. Se aplicará al cerrar el arqueo.', 'success');
   } catch (err) {
     toggleLoader(false);
@@ -833,12 +908,7 @@ async function guardarEnCatalogo(rubro, subrubro) {
   }
 }
 
-// Refresco al volver a la pestaña, salvo que haya un modal abierto.
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !$('pcModal').classList.contains('active') && $('mainUI').style.display !== 'none') {
-    cargarDatos();
-  }
-});
+// Sin refresco automático al volver a la pestaña: para actualizar se usa el botón ACTUALIZAR.
 </script>
 </body>
 </html>

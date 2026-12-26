@@ -161,7 +161,7 @@ td.pend{background:rgba(232,130,12,.18)!important;font-weight:700}
 .cell-in{width:100%;min-width:90px;padding:3px 6px;min-height:28px;font-size:13px}
 #editHint{font-size:12px}
 </style>
-  <script src="vm-core.js?v=20261104"></script>
+  <script src="vm-core.js?v=20261226"></script>
 </head>
 <body>
   <script>
@@ -182,6 +182,7 @@ td.pend{background:rgba(232,130,12,.18)!important;font-weight:700}
     <input type="date" id="fDesde" aria-label="Desde">
     <input type="date" id="fHasta" aria-label="Hasta">
     <button class="primary" id="btnBuscar">Buscar</button>
+    <button id="btnRefrescar" class="ghost" title="Actualizar datos (recarga el rango)">↻</button>
     <button id="btnTheme" class="ghost" title="Tema">🌙</button>
     <button id="btnVolver" class="ghost" title="Volver">⬅</button>
   </div>
@@ -463,7 +464,7 @@ async function cargar() {
   loader(true);
   try {
     const [uSnap, tSnap, tAbSnap, cSnap] = await Promise.all([
-      getDocs(collection(db, 'usuarios')),
+      VM.usuariosSnapshot(),
       getDocs(query(collection(db, 'turnos'), where('timestampAperturaMs', '>=', ini - 2 * 86400000), where('timestampAperturaMs', '<=', fin))),
       getDocs(query(collection(db, 'turnos'), where('estado', '==', 'ABIERTO'))),
       getDocs(query(collection(db, 'ccarga'), where('timestampMs', '>=', ini), where('timestampMs', '<=', fin)))
@@ -695,21 +696,6 @@ async function cargar() {
   } finally {
     loader(false);
   }
-}
-
-function refrescarSiCorresponde() {
-  if (!sesionLista || autoRefreshBusy) return;
-  if (document.visibilityState !== 'visible') return;
-  if (S.pend.size > 0 || S.editMode || S.sel.size > 0) return;
-  const ficha = $('fichaModal');
-  if (ficha && ficha.classList.contains('show')) return;
-  const ahora = Date.now();
-  if (ahora - lastAutoRefresh < 15000) return;
-  lastAutoRefresh = ahora;
-  autoRefreshBusy = true;
-  cargar()
-    .catch(e => console.error('Auto actualización:', e))
-    .finally(() => { autoRefreshBusy = false; });
 }
 
 // ---------- Filtros ----------
@@ -1022,6 +1008,36 @@ const EDIT_MAP = {
   garrafas: { f: 'garrafas', t: 'txt', l: 'DETALLE GARRAFAS' }
 };
 
+// Recalcula las banderas de consulta dirigida según cómo queda el documento
+// después de una edición en Treeview (T$, gasto, tipo, etc.).
+function banderasMovimiento(raw, datos) {
+  const r = raw || {};
+  const d = datos || {};
+  const valor = (key) => {
+    if (Object.prototype.hasOwnProperty.call(d, key)) {
+      const v = d[key];
+      if (v && typeof v === 'object') return undefined; // deleteField()
+      return v;
+    }
+    return r[key];
+  };
+  const texto = (v) => String(v ?? '').trim();
+  const arqueoId = texto(valor('ARQUEO_ID'));
+  const arqueado = !!arqueoId && arqueoId.toUpperCase() !== 'S/D';
+  const montoT = num(valor('T$'));
+  const trfEstado = texto(valor('TRF_ESTADO')).toUpperCase();
+  const verificado = texto(valor('VERIFICADO_BANCO'));
+  const trfRevisada = trfEstado === 'ACREDITADA' || /^OK\b/i.test(verificado);
+  const trfPendiente = montoT > 0 && !trfRevisada;
+  const tipo = texto(valor('TIPO')).toUpperCase();
+  const esGastoDoc = tipo.includes('GAST') || tipo.includes('EGRESO');
+  const gastoMonto = Math.abs(num(valor('GASTO_TOTAL')));
+  const gr = valor('GASTO_REVISION');
+  const clasificado = !!(gr && typeof gr === 'object' && String(gr.estado || '').toUpperCase() === 'CLASIFICADO');
+  const gastoPendiente = !arqueado && (esGastoDoc || gastoMonto > 0) && !clasificado;
+  return { ARQUEADO: arqueado, TRF_PENDIENTE: trfPendiente, GASTO_PENDIENTE: gastoPendiente };
+}
+
 function setPend(id, k, raw) {
   const meta = EDIT_MAP[k], c = colByKey(k), v = S.byId.get(id);
   const texto = String(raw ?? '').trim();
@@ -1113,7 +1129,11 @@ function guardarPendientes() {
         if (ALT_VIN[r.f]) d[ALT_VIN[r.f]] = valor(r);
       });
       const batch = writeBatch(db);
-      porDoc.forEach((datos, id) => batch.update(doc(db, 'movimientos', id), datos));
+      porDoc.forEach((datos, id) => {
+        const raw = (S.byId.get(id) || {}).raw || {};
+        Object.assign(datos, banderasMovimiento(raw, datos));
+        batch.update(doc(db, 'movimientos', id), datos);
+      });
       batch.set(doc(collection(db, 'auditoria')), {
         tipo: 'EDITAR_PLANILLA', usuario: S.usuarioSesion, pinTipo, motivo,
         cambios: filas.map(r => ({ movId: r.id, campo: r.f, antes: r.antes, despues: r.despues })),
@@ -1276,6 +1296,8 @@ function guardarCambios() {
         datos[c.k] = c.despues;
         if (ALT_VIN[c.k]) datos[ALT_VIN[c.k]] = c.despues;
       });
+      const rawMov = (S.actual && S.actual.raw) || {};
+      Object.assign(datos, banderasMovimiento(rawMov, datos));
       const batch = writeBatch(db);
       batch.update(doc(db, 'movimientos', movId), datos);
       batch.set(doc(collection(db, 'auditoria')), {
@@ -1381,6 +1403,7 @@ function setView(v) {
 $('btnTheme').addEventListener('click', VM.alternarTema);
 $('btnVolver').addEventListener('click', () => location.href = `inicio.html?k=${encodeURIComponent(TOKEN)}`);
 $('btnBuscar').addEventListener('click', cargar);
+$('btnRefrescar').addEventListener('click', cargar);
 $('btnFiltros').addEventListener('click', () => $('panelFiltros').classList.toggle('open'));
 $('fQ').addEventListener('input', e => { S.f.q = e.target.value.trim(); renderAll(); });
 $('fTipo').addEventListener('change', e => { S.f.tipo = e.target.value; renderAll(); });
@@ -1433,10 +1456,7 @@ document.addEventListener('click', e => {
   if (venta) abrirFicha(venta.dataset.venta);
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') refrescarSiCorresponde();
-});
-window.addEventListener('focus', refrescarSiCorresponde);
+// Sin auto-refresco al cambiar de pestaña/enfocar: para actualizar se usa ↻ o Buscar.
 
 // ---------- Arranque ----------
 (async function init() {

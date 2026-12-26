@@ -226,7 +226,7 @@
     .loading-text { color: var(--accent); font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; transition: color 0.3s; }
     .loading-text.success-mode { color: var(--success); }
   </style>
-  <script src="vm-core.js?v=20261104"></script>
+  <script src="vm-core.js?v=20261226"></script>
 </head>
 <body>
   <script>
@@ -467,6 +467,7 @@ window.borrarUsuario = async function(btn, username) {
         try {
             window.toggleLoader(true, "ELIMINANDO...");
             await deleteDoc(doc(db, "usuarios", username));
+            VM.limpiarCacheUsuarios();
             window.showToast(`Usuario ${username} fulminado.`, "success");
             cargar(); 
         } catch (e) {
@@ -482,7 +483,7 @@ async function cargar() {
   grid.innerHTML = '';
 
   try {
-    const querySnapshot = await getDocs(collection(db, "usuarios"));
+    const querySnapshot = await VM.usuariosSnapshot({ forzar: true });
     loadedUsers = [];
     
     querySnapshot.forEach((docSnap) => {
@@ -571,6 +572,7 @@ async function guardar() {
     
     // Disparamos el lote entero en una sola petición de red
     await batch.commit();
+    VM.limpiarCacheUsuarios();
     
     window.toggleLoader(true, "¡PERMISOS ACTUALIZADOS!", true);
     setTimeout(() => {

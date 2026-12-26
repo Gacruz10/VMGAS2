@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-    <script src="vm-core.js?v=20261113"></script>
+    <script src="vm-core.js?v=20261226"></script>
     <script src="clientes-sync.js?v=20261222"></script>
 
     <style>
@@ -793,7 +793,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, doc, getDoc, collection, getDocs, query, where, orderBy, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, collection, getDocs, query, where, orderBy, limit, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCesmFFsn7LvgmcFMWFfi6F5_Zvco79ucM",
@@ -941,26 +941,50 @@
         async function cargarDatos() {
             const desdeBase = new Date(state.start.getFullYear(), state.start.getMonth(), state.start.getDate());
             desdeBase.setMonth(desdeBase.getMonth() - 6);
+            const isoStart = isoKey(state.start);
+            const isoEnd = isoKey(state.end);
 
-            const [movs, confSnap, cargaSnap, cliRes, usrSnap, turnoSnap, patSnap] = await Promise.all([
+            const [movs, confSnap, cliRes, usrSnap, turnoSnap, patSnap] = await Promise.all([
                 fetchMovimientos(desdeBase, state.end),
-                getDocs(collection(db, 'confinanzas')),
-                getDocs(collection(db, 'ccarga')),
+                // Finanzas: solo los asientos del rango visible (fecha YYYY-MM-DD).
+                getDocs(query(collection(db, 'confinanzas'), where('fecha', '>=', isoStart), where('fecha', '<=', isoEnd))),
                 VMClientesSync.sincronizar(
                     { db, collection, query, where, orderBy, getDocs, doc, getDoc, Timestamp },
                     { schema: 'clientes_v1' }
                 ),
-                getDocs(collection(db, 'usuarios')),
-                getDocs(collection(db, 'turnos')),
+                VM.usuariosSnapshot(),
+                getDocs(query(collection(db, 'turnos'), orderBy('timestampAperturaMs', 'desc'), limit(1))),
                 getDoc(doc(db, 'patrimonio', 'totales'))
             ]);
 
+            // Viajes (ccarga): solo los necesarios:
+            // - los del rango y los posteriores al último turno (stock teórico),
+            // - los viajes abiertos (flota en ruta), estén o no en el rango,
+            // - las compras (remitos pendientes).
+            const turnos = turnoSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const ultimoTurno = turnos[0] || null;
+            const ultimoTurnoMs = ultimoTurno
+                ? (String(ultimoTurno.estado || '').toUpperCase() === 'ABIERTO'
+                    ? num(ultimoTurno.timestampAperturaMs)
+                    : (num(ultimoTurno.timestampCierreMs) || num(ultimoTurno.timestampAperturaMs)))
+                : 0;
+            const desdeCargaMs = Math.min(state.startMs, ultimoTurnoMs || state.startMs);
+            const [cargaSnap, activasSnap, comprasSnap] = await Promise.all([
+                getDocs(query(collection(db, 'ccarga'), where('timestampMs', '>=', desdeCargaMs))),
+                getDocs(query(collection(db, 'ccarga'), where('estado', 'in', ['EN_RUTA', 'COMPRA_EN_RUTA']))),
+                getDocs(query(collection(db, 'ccarga'), where('tipoViaje', '==', 'COMPRA')))
+            ]);
+            const cargasMap = new Map();
+            [cargaSnap, activasSnap, comprasSnap].forEach(snap => snap.forEach(d => {
+                if (!cargasMap.has(d.id)) cargasMap.set(d.id, { id: d.id, ...d.data() });
+            }));
+
             state.movs = movs;
             state.conf = confSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-            state.cargas = cargaSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.cargas = [...cargasMap.values()];
             state.clientes = cliRes.clientes.map(c => ({ ...c, id: c.id || c.id_cliente }));
             state.usuarios = usrSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-            state.turnos = turnoSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            state.turnos = turnos;
             state.patrimonio = patSnap.exists() ? patSnap.data() : {};
 
             state.userMap = {};
@@ -1594,7 +1618,14 @@
         }
 
         // ---------------- CONTROLES ----------------
+        let recargaTimer = null;
+        function programarRecarga() {
+            clearTimeout(recargaTimer);
+            recargaTimer = setTimeout(() => { recargaTimer = null; invalidateCacheAndReload(); }, 350);
+        }
+
         function invalidateCacheAndReload() {
+            if (recargaTimer) { clearTimeout(recargaTimer); recargaTimer = null; }
             if (!state.fpStart || !state.fpEnd) return;
             const a = state.fpStart.selectedDates[0] || parseDateAny($('dash-start').value);
             const b = state.fpEnd.selectedDates[0] || parseDateAny($('dash-end').value);
@@ -1614,14 +1645,16 @@
             if (btnElement) btnElement.classList.add('active');
             if (!state.fpStart || !state.fpEnd) return;
             const hoy = new Date();
+            // setDate(fecha, false): actualiza el calendario SIN disparar onChange,
+            // así se hace una sola carga al final (antes se disparaban 3).
             if (modo === 'hoy') {
-                state.fpStart.setDate(hoy); state.fpEnd.setDate(hoy);
+                state.fpStart.setDate(hoy, false); state.fpEnd.setDate(hoy, false);
             } else if (modo === '7d') {
                 const pasado = new Date(); pasado.setDate(hoy.getDate() - 6);
-                state.fpStart.setDate(pasado); state.fpEnd.setDate(hoy);
+                state.fpStart.setDate(pasado, false); state.fpEnd.setDate(hoy, false);
             } else {
                 const primero = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-                state.fpStart.setDate(primero); state.fpEnd.setDate(hoy);
+                state.fpStart.setDate(primero, false); state.fpEnd.setDate(hoy, false);
             }
             invalidateCacheAndReload();
         }
@@ -1689,11 +1722,11 @@
 
             state.fpStart = flatpickr('#dash-start', {
                 defaultDate: firstDay, dateFormat: 'Y-m-d', locale: 'es', theme: 'dark',
-                onChange: () => { if (state.fpEnd) invalidateCacheAndReload(); }
+                onChange: () => { if (state.fpEnd) programarRecarga(); }
             });
             state.fpEnd = flatpickr('#dash-end', {
                 defaultDate: today, dateFormat: 'Y-m-d', locale: 'es', theme: 'dark',
-                onChange: () => { if (state.fpStart) invalidateCacheAndReload(); }
+                onChange: () => { if (state.fpStart) programarRecarga(); }
             });
 
             Chart.defaults.color = '#a0a0b0';

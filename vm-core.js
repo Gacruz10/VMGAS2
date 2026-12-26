@@ -11,6 +11,8 @@
   var THEME_KEY = 'vm_theme';
   var TOKEN_CACHE_KEY = 'vm_token_cache_v1';
   var USER_CACHE_KEY = 'vm_user_cache_v1';
+  var USERS_LIST_CACHE_KEY = 'vm_usuarios_lista_cache_v1';
+  var USERS_LIST_TTL_MS = 30 * 60 * 1000; // lista completa de usuarios: 30 min
   var ACTIVITY_KEY = 'vm_last_activity';
   var TIMEOUT_MS = 20 * 60 * 1000;       // permanencia máxima sin actividad
   var RECHECK_MS = 10 * 60 * 1000;       // revalidar token online cada 10 min
@@ -180,6 +182,71 @@
     }
   }
 
+  // Lista completa de una colección por REST (para catálogos chicos como "usuarios").
+  // Se cachea en localStorage para no releerla en cada pantalla.
+  async function fsList(coleccion) {
+    var out = [];
+    var pageToken = '';
+    for (var guard = 0; guard < 20; guard++) {
+      var url = 'https://firestore.googleapis.com/v1/projects/' + FS_PROJECT +
+        '/databases/(default)/documents/' + encodeURIComponent(coleccion) +
+        '?pageSize=300&key=' + FS_KEY +
+        (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+      var res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Firestore ' + res.status);
+      var json = await res.json();
+      var docs = json.documents || [];
+      docs.forEach(function (d) {
+        var partes = String(d.name || '').split('/');
+        out.push({ id: partes[partes.length - 1], data: decodificarDoc(d) });
+      });
+      pageToken = json.nextPageToken || '';
+      if (!pageToken) break;
+    }
+    return out;
+  }
+
+  async function usuariosLista(opciones) {
+    var opts = opciones || {};
+    var ttl = Number(opts.recheckMs) || USERS_LIST_TTL_MS;
+    var ahora = Date.now();
+    var cache = readJSON(lget, USERS_LIST_CACHE_KEY);
+    if (!opts.forzar && cache && Array.isArray(cache.docs) &&
+        (ahora - Number(cache.checkedAt || 0)) < ttl) {
+      return cache.docs;
+    }
+    try {
+      var docs = await fsList('usuarios');
+      lset(USERS_LIST_CACHE_KEY, JSON.stringify({ docs: docs, checkedAt: ahora }));
+      return docs;
+    } catch (e) {
+      if (cache && Array.isArray(cache.docs)) return cache.docs;
+      throw e;
+    }
+  }
+
+  /**
+   * Devuelve un objeto con la misma forma que un QuerySnapshot de Firestore
+   * ({ docs, size, empty, forEach }), pero cacheado 30 minutos en localStorage.
+   * Reemplaza a getDocs(collection(db, 'usuarios')) en las pantallas de lectura.
+   */
+  async function usuariosSnapshot(opciones) {
+    var docs = await usuariosLista(opciones);
+    var snapDocs = docs.map(function (d) {
+      return { id: d.id, data: function () { return d.data; } };
+    });
+    return {
+      docs: snapDocs,
+      size: snapDocs.length,
+      empty: snapDocs.length === 0,
+      forEach: function (cb) { snapDocs.forEach(cb); }
+    };
+  }
+
+  function limpiarCacheUsuarios() {
+    try { localStorage.removeItem(USERS_LIST_CACHE_KEY); } catch (e) {}
+  }
+
   // ---------- token / navegación ----------
   function tokenActual() {
     var params = new URLSearchParams(window.location.search);
@@ -279,6 +346,8 @@
     tokenActual: tokenActual,
     validarToken: validarToken,
     usuario: usuario,
+    usuariosSnapshot: usuariosSnapshot,
+    limpiarCacheUsuarios: limpiarCacheUsuarios,
     iniciarSesion: iniciarSesion,
     irInicio: irInicio,
     expulsar: expulsar,
