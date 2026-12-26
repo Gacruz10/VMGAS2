@@ -228,7 +228,7 @@
     .footer { color: #555 !important; }
   }
 </style>
-<script src="vm-core.js?v=20261226"></script>
+<script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
 <script>
@@ -479,7 +479,10 @@ async function init() {
   $('main').classList.remove('hidden');
   await cargarTurnoAbierto();
   await cargar();
-  // Sin auto-refresco: para actualizar se usa el botón "Actualizar".
+
+  setInterval(() => { if (document.visibilityState === 'visible' && !S.cargando && !$('modal').classList.contains('show')) cargar(true); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - S.lastAuto > 20000) cargar(true); });
+  window.addEventListener('focus', () => { if (Date.now() - S.lastAuto > 20000) cargar(true); });
 }
 
 async function cargarTurnoAbierto() {
@@ -525,7 +528,7 @@ async function cargar(silencioso = false) {
   try {
     const [movs, finanzas] = await Promise.all([
       cargarMovimientos(desde, hasta, startMs, endMs),
-      cargarFinanzas(desde, hasta, startDay, endDay)
+      cargarFinanzas(startDay, endDay)
     ]);
     procesar(movs, finanzas);
     render();
@@ -560,14 +563,8 @@ async function cargarMovimientos(desde, hasta, startMs, endMs) {
   });
 }
 
-async function cargarFinanzas(desdeISO, hastaISO, startMs, endMs) {
-  // Solo los asientos del rango visible (fecha en formato YYYY-MM-DD), en vez de
-  // descargar toda la colección confinanzas en cada actualización.
-  const snap = await getDocs(query(
-    collection(db, 'confinanzas'),
-    where('fecha', '>=', desdeISO),
-    where('fecha', '<=', hastaISO)
-  ));
+async function cargarFinanzas(startMs, endMs) {
+  const snap = await getDocs(collection(db, 'confinanzas'));
   return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => {
     const ms = parseFecha(f.fecha || f.FECHA) || num(f.timestampMs) || num(f.TIMESTAMP_MS);
     return ms && ms >= startMs && ms <= endMs;

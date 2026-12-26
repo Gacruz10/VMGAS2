@@ -1,0 +1,3045 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe técnico VMGAS / VMGAS2</title>
+<style>
+:root {
+  --paper: #f3eee3;
+  --paper-2: #fffdf8;
+  --ink: #17201f;
+  --muted: #5d6864;
+  --line: #d9d1c1;
+  --line-soft: #e7e0d2;
+  --accent: #c2410c;
+  --accent-dark: #8a2c0d;
+  --teal: #0f766e;
+  --teal-dark: #0b4f4a;
+  --gold: #a16207;
+  --cover: #0d1716;
+  --cover-2: #13211f;
+  --code: #0f1b2a;
+  --code-ink: #dce7ee;
+  --shadow: 0 24px 70px rgba(20, 30, 28, .14);
+  --sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: #f4c7a8; color: #2a1208; }
+a { color: var(--teal-dark); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+
+/* ---------- cover ---------- */
+.cover {
+  position: relative;
+  min-height: 92vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 90px 32px 120px;
+  color: #f8f4ea;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(194, 65, 12, .38), transparent 34%),
+    radial-gradient(circle at 82% 72%, rgba(15, 118, 110, .34), transparent 38%),
+    linear-gradient(135deg, var(--cover) 0%, #101d1b 48%, #0b1413 100%);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 78%);
+  pointer-events: none;
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  width: 620px; height: 620px;
+  right: -180px; bottom: -260px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 215, 160, .16);
+  box-shadow: 0 0 0 70px rgba(255, 215, 160, .025), 0 0 0 140px rgba(255, 215, 160, .02);
+  pointer-events: none;
+}
+.cover-inner { position: relative; z-index: 1; width: min(1120px, 100%); }
+.eyebrow {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .24em;
+  text-transform: uppercase;
+  color: #f3b27c;
+  margin-bottom: 22px;
+  display: flex; align-items: center; gap: 12px;
+}
+.eyebrow::before { content: ""; width: 38px; height: 1px; background: #f3b27c; display: inline-block; }
+.cover h1 {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: clamp(52px, 9vw, 108px);
+  line-height: .92;
+  letter-spacing: -.055em;
+  font-weight: 800;
+  color: #fffaf0;
+  max-width: 980px;
+}
+.cover h1 span { color: #f3b27c; }
+.subtitle {
+  margin: 24px 0 0;
+  max-width: 780px;
+  font-size: clamp(19px, 2.4vw, 28px);
+  line-height: 1.35;
+  color: #d9e2dc;
+  font-family: var(--sans);
+  font-weight: 300;
+}
+.cover-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 46px 0 28px;
+  max-width: 1060px;
+}
+.meta-card {
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.045);
+  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  padding: 15px 16px;
+}
+.meta-card .k {
+  display: block;
+  font-family: var(--sans);
+  font-size: 9px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #a9bbb4;
+  margin-bottom: 6px;
+}
+.meta-card .v { display: block; font-family: var(--sans); font-size: 13px; line-height: 1.35; color: #f4f0e7; font-weight: 600; }
+.status-line {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--sans); font-size: 12px; font-weight: 700;
+  letter-spacing: .04em; color: #f6d7b8;
+  border: 1px solid rgba(243, 178, 124, .35);
+  background: rgba(243, 178, 124, .08);
+  padding: 8px 13px; border-radius: 999px;
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f3b27c; box-shadow: 0 0 0 4px rgba(243,178,124,.12); }
+.cover-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: var(--sans); font-size: 12px; font-weight: 800; letter-spacing: .05em;
+  text-transform: uppercase; text-decoration: none; border-radius: 6px;
+  padding: 12px 16px; border: 1px solid transparent; cursor: pointer;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn.primary { background: #f3b27c; color: #22120a; }
+.btn.primary:hover { background: #ffd0a8; color: #22120a; }
+.btn.ghost { background: transparent; color: #f4f0e7; border-color: rgba(255,255,255,.26); }
+.btn.ghost:hover { border-color: #f3b27c; color: #f3b27c; }
+.cover-note {
+  margin: 30px 0 0; max-width: 780px; color: #a9bbb4;
+  font-family: var(--sans); font-size: 12px; line-height: 1.6;
+}
+
+/* ---------- topbar ---------- */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 80;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: 11px 24px; color: #f4f0e7;
+  background: rgba(13, 23, 22, .88);
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  backdrop-filter: blur(14px);
+  transform: translateY(-105%);
+  transition: transform .25s ease;
+}
+.topbar.visible { transform: translateY(0); }
+.topbar-title { font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #f3b27c; }
+.topbar-actions { display: flex; gap: 8px; }
+.mini-btn {
+  font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: #e9e3d7; background: transparent;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 4px; padding: 6px 9px; cursor: pointer;
+}
+.mini-btn:hover { border-color: #f3b27c; color: #f3b27c; }
+.progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 90; background: linear-gradient(90deg, #f3b27c, #c2410c, #0f766e); }
+
+/* ---------- layout ---------- */
+.layout {
+  width: min(1500px, 100%);
+  margin: 0 auto;
+  padding: 0 30px 90px;
+  display: grid;
+  grid-template-columns: 292px minmax(0, 1fr);
+  gap: 42px;
+  align-items: start;
+}
+.toc {
+  position: sticky; top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 42px 0 24px;
+  scrollbar-width: thin;
+}
+.toc-title {
+  font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--muted); margin: 0 0 14px 12px;
+}
+.toc nav { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.toc-link {
+  display: block; padding: 7px 12px; margin-left: -1px;
+  border-left: 2px solid transparent;
+  font-family: var(--sans); font-size: 11.5px; line-height: 1.35;
+  color: #55615d; text-decoration: none; transition: .15s ease;
+}
+.toc-link:hover { color: var(--accent); border-left-color: #e7a87c; background: rgba(194,65,12,.04); }
+.toc-link.active { color: var(--accent-dark); border-left-color: var(--accent); font-weight: 700; background: rgba(194,65,12,.055); }
+.toc-foot {
+  margin: 22px 12px 0; padding-top: 14px; border-top: 1px solid var(--line);
+  font-family: var(--sans); font-size: 10px; line-height: 1.5; color: var(--muted);
+}
+
+/* ---------- content ---------- */
+.content {
+  position: relative;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  padding: 58px 66px 70px;
+  margin-top: -64px;
+  border-radius: 3px;
+}
+.content > p:first-of-type { font-size: 1.06em; }
+h2 {
+  font-family: var(--sans);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -.025em;
+  color: var(--ink);
+  margin: 54px 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  scroll-margin-top: 90px;
+}
+h2:first-of-type { margin-top: 24px; }
+h3 {
+  font-family: var(--sans);
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: var(--accent-dark);
+  margin: 34px 0 12px;
+  scroll-margin-top: 90px;
+}
+h4 {
+  font-family: var(--sans);
+  font-size: 13px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: 25px 0 8px;
+  scroll-margin-top: 90px;
+}
+.anchor {
+  opacity: 0; margin-left: 10px; font-family: var(--sans); font-size: .55em;
+  color: var(--accent); text-decoration: none; vertical-align: middle;
+  transition: opacity .15s ease;
+}
+h2:hover .anchor, h3:hover .anchor { opacity: .7; }
+p { margin: 0 0 15px; max-width: 82ch; }
+strong { color: #0d1514; }
+em { color: #3a4a46; }
+ul, ol { margin: 0 0 18px; padding-left: 1.55rem; max-width: 82ch; }
+li { margin: 5px 0; padding-left: 2px; }
+li::marker { color: var(--accent); }
+.report-list { list-style: square; }
+.report-list li::marker { color: var(--teal); }
+li.task { list-style: none; display: flex; gap: 10px; align-items: flex-start; margin-left: -1.35rem; }
+li.task .box { color: var(--accent); font-size: 1.05em; line-height: 1.35; flex: 0 0 auto; }
+li.task.done .box { color: var(--teal); }
+li.task.done span:last-child { color: var(--muted); text-decoration: line-through; }
+hr { border: 0; height: 1px; background: var(--line); margin: 42px 0; }
+blockquote {
+  margin: 26px 0;
+  padding: 20px 24px;
+  background: #fff4e7;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  color: #4b3829;
+  font-size: .98em;
+  box-shadow: 0 1px 0 rgba(194,65,12,.06);
+}
+blockquote p { margin: 0; max-width: none; }
+blockquote strong { color: #6b2b0d; }
+
+/* inline code */
+code {
+  font-family: var(--mono); font-size: .84em;
+  background: #eee7d9; color: #8a2c0d;
+  padding: .12em .36em; border-radius: 3px;
+  border: 1px solid #e3d9c7;
+  white-space: nowrap;
+}
+/* code blocks */
+.code-wrap { position: relative; margin: 22px 0 26px; }
+.code-label {
+  position: absolute; top: 0; right: 0; z-index: 2;
+  font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .14em;
+  color: #9fb4c0; background: #172536; border-bottom-left-radius: 6px;
+  padding: 5px 9px;
+}
+pre {
+  margin: 0; padding: 24px 22px 20px;
+  background: var(--code); color: var(--code-ink);
+  border-radius: 8px; overflow-x: auto;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.62;
+  border: 1px solid #213449;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 10px 25px rgba(15,27,42,.15);
+}
+pre code { background: none; border: 0; color: inherit; padding: 0; white-space: pre; font-size: inherit; }
+
+/* tables */
+.table-wrap {
+  margin: 22px 0 28px; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: 5px;
+  background: #fffefa;
+}
+table { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 12.5px; line-height: 1.45; }
+thead th {
+  background: #1b2a27; color: #faf6ec; text-align: left;
+  padding: 10px 12px; font-weight: 700; font-size: 11px;
+  letter-spacing: .04em; vertical-align: bottom; border-right: 1px solid rgba(255,255,255,.08);
+}
+thead th:last-child { border-right: 0; }
+tbody td { padding: 9px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+tbody tr:nth-child(even) { background: #faf6ed; }
+tbody tr:hover { background: #fff4e7; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody td strong { color: #15201e; }
+td code, th code { white-space: normal; }
+
+/* misc */
+.content a { text-decoration-thickness: 1px; }
+.content a:hover { text-decoration-thickness: 2px; }
+.content > blockquote:first-of-type { margin-top: 10px; }
+.content > hr:first-of-type { display: none; }
+footer {
+  margin-top: 54px; padding-top: 22px; border-top: 1px solid var(--line);
+  font-family: var(--sans); font-size: 11px; line-height: 1.65; color: var(--muted);
+}
+footer strong { color: var(--ink); }
+.backtop {
+  position: fixed; right: 22px; bottom: 22px; z-index: 70;
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--paper-2); color: var(--ink);
+  font-size: 18px; cursor: pointer; box-shadow: 0 8px 24px rgba(20,30,28,.15);
+  opacity: 0; visibility: hidden; transform: translateY(8px); transition: .2s ease;
+}
+.backtop.show { opacity: 1; visibility: visible; transform: translateY(0); }
+.backtop:hover { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 1120px) {
+  .layout { grid-template-columns: 1fr; padding: 0 22px 70px; gap: 0; }
+  .toc { position: static; max-height: none; padding: 26px 0 0; }
+  .toc nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-left: 0; gap: 2px 12px; }
+  .toc-link { border-left: 0; border-bottom: 1px solid var(--line-soft); padding: 8px 4px; }
+  .toc-link.active { border-left: 0; border-bottom-color: var(--accent); }
+  .content { margin-top: 18px; padding: 42px 38px 55px; }
+  .cover { min-height: auto; padding: 76px 26px 96px; }
+  .cover-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  body { font-size: 16px; }
+  .cover { padding: 62px 20px 78px; }
+  .cover h1 { font-size: clamp(42px, 16vw, 68px); }
+  .cover-meta { grid-template-columns: 1fr; gap: 9px; margin-top: 30px; }
+  .toc nav { grid-template-columns: 1fr; }
+  .content { padding: 30px 20px 42px; }
+  h2 { font-size: 25px; margin-top: 42px; }
+  h3 { font-size: 18px; }
+  table { font-size: 11.5px; }
+  thead th, tbody td { padding: 8px 9px; }
+  pre { font-size: 11px; padding: 20px 14px; }
+  .topbar { padding: 9px 14px; }
+  .topbar-title { font-size: 9px; }
+  .backtop { right: 14px; bottom: 14px; }
+}
+
+@media print {
+  @page { margin: 17mm 15mm; }
+  html { scroll-padding-top: 0; }
+  body { background: #fff; color: #000; font-size: 10.5pt; }
+  .cover {
+    min-height: auto; padding: 0 0 18px; margin-bottom: 22px;
+    background: #fff !important; color: #000;
+    border-bottom: 2px solid #000; display: block;
+  }
+  .cover::before, .cover::after, .topbar, .toc, .backtop, .progress, .cover-actions, .status-line, .eyebrow { display: none !important; }
+  .cover h1 { color: #000; font-size: 34pt; }
+  .cover h1 span { color: #000; }
+  .subtitle { color: #333; font-size: 14pt; margin-top: 8px; }
+  .cover-meta { display: none; }
+  .cover-note { color: #444; }
+  .layout { display: block; width: 100%; padding: 0; }
+  .content { box-shadow: none; border: 0; margin: 0; padding: 0; background: #fff; }
+  h2 { page-break-before: always; font-size: 20pt; border-bottom: 1.5px solid #000; }
+  h2:first-of-type { page-break-before: auto; }
+  h3 { color: #000; font-size: 13pt; }
+  h4 { color: #333; }
+  p, li, td, th { color: #000; }
+  .table-wrap, pre, blockquote { page-break-inside: avoid; }
+  .table-wrap { overflow: visible; border-color: #aaa; }
+  thead th { background: #eee !important; color: #000; border: 1px solid #999; }
+  tbody td { border-bottom: 1px solid #ccc; }
+  pre { background: #f4f4f4; color: #000; border: 1px solid #999; box-shadow: none; }
+  pre code { color: #000; }
+  code { background: #eee; color: #000; border-color: #ccc; }
+  blockquote { background: #f7f7f7; border-left-color: #000; color: #000; box-shadow: none; }
+  a { color: #000; text-decoration: none; }
+  .anchor { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="topbar" id="topbar">
+  <div class="topbar-title">Informe VMGAS / VMGAS2</div>
+  <div class="topbar-actions">
+    <a class="mini-btn" href="INFORME_VMGAS.txt" download>Texto</a>
+    <button class="mini-btn" onclick="window.print()">Imprimir</button>
+  </div>
+</div>
+
+<header class="cover">
+  <div class="cover-inner">
+    <div class="eyebrow">Traspaso técnico · 27/10/2026</div>
+    <h1>VMGAS <span>/</span> VMGAS2</h1>
+    <p class="subtitle">Migración de Apps Script + Firestore híbrido a Firebase directo. Estado real, contratos, cambios, riesgos y próximos pasos.</p>
+    <div class="cover-meta">
+      <div class="meta-card"><span class="k">Repositorio destino</span><span class="v">Gacruz10/VMGAS2<br>rama main</span></div>
+      <div class="meta-card"><span class="k">Referencia legacy</span><span class="v">Gacruz10/VMGAS<br>rama main</span></div>
+      <div class="meta-card"><span class="k">Proyecto Firebase</span><span class="v">vmgaslr<br>Firestore + SDK 10.8.1</span></div>
+      <div class="meta-card"><span class="k">Estado</span><span class="v">12 operativos<br>1 parcial · 7 pendientes</span></div>
+    </div>
+    <div class="status-line"><span class="status-dot"></span> Migración en curso · documentación de traspaso</div>
+    <div class="cover-actions">
+      <a class="btn primary" href="#s-0-resumen-para-otra-ia-contexto-minimo">Leer el informe</a>
+      <a class="btn ghost" href="INFORME_VMGAS.txt" download>Descargar texto</a>
+      <button class="btn ghost" onclick="window.print()">Imprimir / PDF</button>
+    </div>
+    <p class="cover-note">Documento autocontenido, sin dependencias externas. Se puede abrir sin servidor. Las rutas, líneas y contratos citados corresponden a los archivos locales al 27/10/2026. Los puntos que dependen de reglas de Firestore o datos reales se marcan como pendientes de validación.</p>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="toc" aria-label="Contenido">
+    <div class="toc-title">Contenido</div>
+    <nav>
+      <a class="toc-link" href="#s-0-resumen-para-otra-ia-contexto-minimo">0. Resumen para otra IA: contexto mínimo</a>
+<a class="toc-link" href="#s-1-resumen-ejecutivo">1. Resumen ejecutivo</a>
+<a class="toc-link" href="#s-2-ubicacion-repositorios-y-entorno">2. Ubicación, repositorios y entorno</a>
+<a class="toc-link" href="#s-3-arquitectura">3. Arquitectura</a>
+<a class="toc-link" href="#s-4-inventario-de-archivos">4. Inventario de archivos</a>
+<a class="toc-link" href="#s-5-estado-de-migracion-por-modulo">5. Estado de migración por módulo</a>
+<a class="toc-link" href="#s-6-arqueo-de-caja-modulo-nuevo">6. Arqueo de caja (módulo nuevo)</a>
+<a class="toc-link" href="#s-7-control-de-finanzas">7. Control de finanzas</a>
+<a class="toc-link" href="#s-8-modelo-de-datos-y-contratos">8. Modelo de datos y contratos</a>
+<a class="toc-link" href="#s-9-seguridad-permisos-y-hallazgos">9. Seguridad, permisos y hallazgos</a>
+<a class="toc-link" href="#s-10-cambios-en-html-js-detalle">10. Cambios en HTML/JS (detalle)</a>
+<a class="toc-link" href="#s-11-pruebas-y-validacion">11. Pruebas y validación</a>
+<a class="toc-link" href="#s-12-deuda-tecnica-y-roadmap">12. Deuda técnica y roadmap</a>
+<a class="toc-link" href="#s-13-preguntas-abiertas">13. Preguntas abiertas</a>
+<a class="toc-link" href="#s-14-guia-de-traspaso-para-otra-ia-desarrollador">14. Guía de traspaso para otra IA/desarrollador</a>
+<a class="toc-link" href="#s-15-glosario">15. Glosario</a>
+<a class="toc-link" href="#anexo-a-mapa-de-endpoints-legacy-a-firestore">Anexo A. Mapa de endpoints legacy a Firestore</a>
+<a class="toc-link" href="#anexo-b-inventario-legacy-completo">Anexo B. Inventario legacy completo</a>
+<a class="toc-link" href="#anexo-c-checklist-de-aceptacion">Anexo C. Checklist de aceptación</a>
+<a class="toc-link" href="#cierre">Cierre</a>
+    </nav>
+    <div class="toc-foot">
+      <strong>Archivos:</strong><br>
+      INFORME_VMGAS.html<br>
+      INFORME_VMGAS.txt<br><br>
+      <strong>Repos:</strong><br>
+      VMGAS2 · VMGAS
+    </div>
+  </aside>
+  <main class="content" id="contenido">
+    <blockquote><p><strong>Cómo leer este informe.</strong> Si sos otra IA o un desarrollador que retoma el trabajo: leé primero el capítulo 0 y el 1. Después usá el capítulo 2 para ubicar los archivos, el 5 para saber qué está hecho y qué falta, y el 9 para entender los riesgos antes de tocar Firestore. Los contratos de datos están en el capítulo 8 y la hoja de ruta en el 12. Todo lo que se afirma sobre el estado actual fue verificado en los archivos locales; lo que depende de datos reales o de reglas de Firestore se marca explícitamente como pendiente de validar.</p></blockquote>
+<hr>
+<h2 id="s-0-resumen-para-otra-ia-contexto-minimo">0. Resumen para otra IA: contexto mínimo<a class="anchor" href="#s-0-resumen-para-otra-ia-contexto-minimo" aria-label="Enlace a esta sección">#</a></h2>
+<p>VMGAS es un sistema de gestión de venta y distribución de garrafas de gas. Nació como una aplicación de Google Apps Script con páginas HTML que llamaban a un Web App (<code>SCRIPT_URL</code>) y usaba Firestore y Google Sheets como almacenamiento híbrido. VMGAS2 es la migración de ese sistema a una aplicación web estática multipágina, con lectura y escritura directa desde el navegador a Firestore mediante el SDK de Firebase, más dos funciones serverless de Vercel para el login y una API de clientes que todavía es un stub.</p>
+<p>El objetivo funcional es conservar las pantallas y la experiencia de usuario de VMGAS módulo por módulo, pero reemplazando las llamadas a Apps Script por operaciones directas a Firestore. La migración mantiene los nombres de campos históricos de <code>movimientos</code> para no romper los datos existentes y respeta los formatos de fecha legacy: <code>movimientos.FECHA</code> en <code>dd/mm/yyyy</code> y <code>confinanzas.fecha</code> en <code>YYYY-MM-DD</code>.</p>
+<p><strong>Hecho y verificable en el repositorio:</strong></p>
+<ul class="report-list">
+<li>Login contra <code>/api/login</code>, con token en <code>tokens/{k}</code> y expiración de 4 horas.</li>
+<li><code>inicio.html</code> con permisos, alarmas y navegación.</li>
+<li>Módulos migrados a Firestore directo: clientes, precios, usuarios, control de carga, control de stock, treeview, arqueo y control de finanzas.</li>
+<li><code>index4.html</code> reducido a formulario; la lógica de ventas se movió a <code>app.js</code>, con transacción idempotente y cola offline en <code>localStorage</code>.</li>
+<li><code>arqueo.html</code> nuevo: cierre por chofer y día, contrato <code>arqueos</code>, doble impacto en <code>confinanzas</code> y alarma por diferencia.</li>
+<li><code>controlfinanzas.html</code> migrado: lectura total de <code>confinanzas</code>, normalización legacy, árbol, multipago, impuesto Ley 25413, PDF, PIN transaccional y auditoría.</li>
+<li><code>MIGRACION.md</code> con convenciones y contratos.</li>
+</ul>
+<p><strong>Pendiente o parcial:</strong></p>
+<ul class="report-list">
+<li><code>alarmas.html</code> conserva el alta y la consulta de vencimientos contra Apps Script.</li>
+<li><code>app.js</code> conserva la subida de audio contra Apps Script, aunque <code>AUDIO_HABILITADO</code> está en <code>false</code>.</li>
+<li>Faltan <code>controlcomisiones.html</code>, <code>controltransferencias.html</code>, <code>controlremitos.html</code>, <code>flota.html</code>, <code>tablero.html</code>, <code>micaja.html</code> e <code>index_recepcion.html</code>.</li>
+<li>No hay reglas de Firestore, <code>firebase.json</code>, <code>vercel.json</code>, <code>.env.example</code>, <code>sw.js</code> ni <code>site.webmanifest</code> en el repositorio.</li>
+<li><code>arqueo.html</code>, <code>controlfinanzas.html</code> y <code>MIGRACION.md</code> están sin trackear en Git.</li>
+</ul>
+<p><strong>Riesgo principal:</strong> la seguridad actual se apoya en validar un documento <code>tokens/{k}</code> desde el navegador y, en algunos módulos, en ocultar tiles o chequear permisos en <code>sessionStorage</code>. No hay Firebase Authentication ni reglas versionadas. Sin reglas, o con reglas abiertas, cualquier persona con la configuración pública de Firebase podría leer o escribir colecciones sensibles. Si las reglas están cerradas, en cambio, las escrituras directas fallarán. Es la primera decisión que hay que resolver antes de seguir agregando módulos.</p>
+<p><strong>Próximos cinco pasos recomendados:</strong></p>
+<ol>
+<li>Commitear <code>MIGRACION.md</code>, <code>arqueo.html</code> y <code>controlfinanzas.html</code>.</li>
+<li>Definir el modelo de seguridad (Firebase Auth + reglas, o API con Admin SDK) y versionar las reglas.</li>
+<li>Validar <code>arqueo</code> y <code>controlfinanzas</code> con datos reales y un token válido.</li>
+<li>Corregir el acceso directo sin permiso en <code>administrativo.html</code> y <code>arqueo.html</code>.</li>
+<li>Recién después continuar con los módulos pendientes, empezando por comisiones y transferencias.</li>
+</ol>
+<hr>
+<h2 id="s-1-resumen-ejecutivo">1. Resumen ejecutivo<a class="anchor" href="#s-1-resumen-ejecutivo" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-1-1-que-se-esta-migrando">1.1 Qué se está migrando<a class="anchor" href="#s-1-1-que-se-esta-migrando" aria-label="Enlace a esta sección">#</a></h3>
+<p>La migración no es un simple cambio de hosting. Cambia el modelo de ejecución:</p>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Aspecto</th>
+<th>VMGAS legacy</th>
+<th>VMGAS2</th>
+</tr></thead><tbody>
+<tr>
+<td>Backend principal</td>
+<td>Google Apps Script (<code>Codigo.cg</code>, ~6.610 líneas, 275 KB)</td>
+<td>Sin backend para la mayoría de las operaciones; Firestore directo</td>
+</tr>
+<tr>
+<td>Autenticación</td>
+<td>Lectura de <code>usuarios/{usuario}</code> y comparación de <code>clave</code> en el navegador</td>
+<td><code>POST /api/login</code>; token en <code>tokens/{k}</code></td>
+</tr>
+<tr>
+<td>Datos operativos</td>
+<td>Firestore + Google Sheets + Drive</td>
+<td>Firestore</td>
+</tr>
+<tr>
+<td>Voz</td>
+<td><code>upload_audio</code> en Apps Script + Drive</td>
+<td>Igual, pero desactivada por defecto</td>
+</tr>
+<tr>
+<td>Páginas</td>
+<td>HTML con lógica inline y llamadas al Web App</td>
+<td>HTML estático con SDK modular de Firebase</td>
+</tr>
+<tr>
+<td>Configuración</td>
+<td><code>config.js</code> / <code>config2.js</code> con <code>SCRIPT_URL</code></td>
+<td><code>firebaseConfig</code> repetido en cada HTML</td>
+</tr>
+<tr>
+<td>Despliegue</td>
+<td>Google Apps Script + hosting de archivos</td>
+<td>Vercel (estático + <code>/api</code>)</td>
+</tr>
+</tbody></table></div>
+<p>La decisión central fue <strong>leer y escribir Firestore directamente desde el navegador</strong> para los módulos nuevos, usando <code>writeBatch</code> y <code>runTransaction</code>, en lugar de crear una API intermedia para cada operación. Esto reduce latencia y permite trabajar con la cola offline de ventas, pero traslada la responsabilidad de autorización a las reglas de Firestore, que hoy no están en el repositorio.</p>
+<h3 id="s-1-2-que-esta-terminado">1.2 Qué está terminado<a class="anchor" href="#s-1-2-que-esta-terminado" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><strong>Login y sesión:</strong> <code>index.html</code> llama a <code>/api/login</code>; el servidor valida la clave y crea el token. <code>inicio.html</code> lee el token, la expiración y los permisos del usuario.</li>
+<li><strong>Módulos administrativos:</strong> clientes, precios, usuarios, control de carga y control de stock ya no llaman a Apps Script.</li>
+<li><strong>Auditoría:</strong> <code>treeview.html</code> se amplió a una vista de trazabilidad con edición, eliminación, PIN, papelera y auditoría.</li>
+<li><strong>Arqueo:</strong> módulo nuevo, con agrupación por chofer y día, cálculo de efectivo/transferencias/gastos, cierre transaccional, doble impacto en finanzas y alarma.</li>
+<li><strong>Finanzas:</strong> <code>controlfinanzas.html</code> fue reescrito para Firestore directo, conservando la UI, agregando normalización de datos legacy, multipago, impuesto, PDF, PIN transaccional y auditoría.</li>
+<li><strong>Ventas:</strong> <code>index4.html</code> quedó como formulario; <code>app.js</code> contiene la lógica, la transacción de venta, la cola offline y la sincronización.</li>
+</ul>
+<h3 id="s-1-3-que-falta">1.3 Qué falta<a class="anchor" href="#s-1-3-que-falta" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>Siete módulos legacy no existen en VMGAS2: comisiones, transferencias, remitos, flota, tablero, micaja y recepción de flotantes.</li>
+<li><code>alarmas.html</code> está migrado a medias: la lista de alarmas es Firestore, pero el alta y la consulta de vencimientos siguen usando Apps Script.</li>
+<li>No hay pruebas end-to-end con datos reales: falta un token válido, las reglas de Firestore no se conocen y <code>confinanzas</code> está vacía.</li>
+<li>No hay lint, build ni tests automatizados; Node/npm no están disponibles en el PATH de esta máquina.</li>
+<li>La configuración de Firebase está duplicada y no hay archivo de reglas ni de entorno.</li>
+</ul>
+<h3 id="s-1-4-evaluacion-de-riesgo">1.4 Evaluación de riesgo<a class="anchor" href="#s-1-4-evaluacion-de-riesgo" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Riesgo</th>
+<th>Severidad</th>
+<th>Estado</th>
+</tr></thead><tbody>
+<tr>
+<td>Reglas de Firestore desconocidas o abiertas</td>
+<td>Crítica</td>
+<td>Sin resolver</td>
+</tr>
+<tr>
+<td><code>arqueo</code> y <code>administrativo</code> no validan <code>FINANZAS</code></td>
+<td>Alta</td>
+<td>Detectado, sin corregir</td>
+</tr>
+<tr>
+<td>PIN maestro se puede fijar si el campo está vacío</td>
+<td>Alta</td>
+<td>Detectado, sin corregir</td>
+</tr>
+<tr>
+<td><code>index4</code> pierde el token al recargar</td>
+<td>Alta</td>
+<td>Detectado, sin corregir</td>
+</tr>
+<tr>
+<td><code>controlfinanzas</code> lee toda la colección</td>
+<td>Media</td>
+<td>Aceptable por ahora, revisar escala</td>
+</tr>
+<tr>
+<td>Impuestos y registros de arqueo no se recalculan al editar/eliminar</td>
+<td>Media</td>
+<td>Documentado, revisar negocio</td>
+</tr>
+<tr>
+<td>Enlaces a módulos inexistentes</td>
+<td>Media</td>
+<td>Detectado</td>
+</tr>
+<tr>
+<td>Apps Script residual en alarmas y audio</td>
+<td>Media</td>
+<td>Parcial</td>
+</tr>
+<tr>
+<td>Configuración duplicada</td>
+<td>Baja/Media</td>
+<td>Deuda técnica</td>
+</tr>
+<tr>
+<td>PWA rota por falta de <code>sw.js</code> y manifest</td>
+<td>Baja</td>
+<td>Detectado</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="s-2-ubicacion-repositorios-y-entorno">2. Ubicación, repositorios y entorno<a class="anchor" href="#s-2-ubicacion-repositorios-y-entorno" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-2-1-rutas-locales">2.1 Rutas locales<a class="anchor" href="#s-2-1-rutas-locales" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Elemento</th>
+<th>Ruta</th>
+</tr></thead><tbody>
+<tr>
+<td>Raíz de trabajo</td>
+<td><code>C:\Users\Alexis\Documents\Proyecto predeterminado</code></td>
+</tr>
+<tr>
+<td>Repositorio destino</td>
+<td><code>C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2</code></td>
+</tr>
+<tr>
+<td>Repositorio de referencia legacy</td>
+<td><code>C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS</code></td>
+</tr>
+<tr>
+<td>Informe HTML</td>
+<td><code>C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2\INFORME_VMGAS.html</code></td>
+</tr>
+<tr>
+<td>Informe texto</td>
+<td><code>C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2\INFORME_VMGAS.txt</code></td>
+</tr>
+<tr>
+<td>Documento de trabajo</td>
+<td><code>C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2\MIGRACION.md</code></td>
+</tr>
+</tbody></table></div>
+<h3 id="s-2-2-git">2.2 Git<a class="anchor" href="#s-2-2-git" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Dato</th>
+<th>VMGAS2</th>
+<th>VMGAS</th>
+</tr></thead><tbody>
+<tr>
+<td>Remoto</td>
+<td><code>https://github.com/Gacruz10/VMGAS2.git</code></td>
+<td><code>https://github.com/Gacruz10/VMGAS.git</code></td>
+</tr>
+<tr>
+<td>Rama</td>
+<td><code>main</code></td>
+<td><code>main</code></td>
+</tr>
+<tr>
+<td>Último commit local</td>
+<td><code>f3806d5 Add files via upload</code></td>
+<td><code>f8f0d19 Add files via upload</code></td>
+</tr>
+<tr>
+<td>Estado</td>
+<td>3 archivos sin trackear</td>
+<td>limpio</td>
+</tr>
+<tr>
+<td>Archivos sin trackear</td>
+<td><code>MIGRACION.md</code>, <code>arqueo.html</code>, <code>controlfinanzas.html</code></td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<p><strong>Acción inmediata:</strong> los tres archivos sin trackear contienen el trabajo más importante de esta etapa. Si se pierde la máquina, no están en GitHub. Antes de seguir:</p>
+<div class="code-wrap"><div class="code-label">BASH</div><pre><code>cd C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2
+git add MIGRACION.md arqueo.html controlfinanzas.html
+git commit -m "Migracion de arqueo y control de finanzas a Firestore"
+git push origin main</code></pre></div>
+<p>No ejecuté ese commit porque el pedido era producir el informe, no publicar cambios.</p>
+<h3 id="s-2-3-firebase-y-vercel">2.3 Firebase y Vercel<a class="anchor" href="#s-2-3-firebase-y-vercel" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><strong>Proyecto:</strong> <code>vmgaslr</code>.</li>
+<li><strong>Configuración pública:</strong> <code>apiKey</code>, <code>authDomain</code>, <code>projectId</code>, <code>storageBucket</code>, <code>messagingSenderId</code>, <code>appId</code> están hardcodeados en casi todos los HTML y en <code>app.js</code>.</li>
+<li><strong>SDK:</strong> Firebase JS modular 10.8.1, importado desde <code>https://www.gstatic.com/firebasejs/10.8.1/...</code>.</li>
+<li><strong>Vercel:</strong> <code>api/login.js</code> y <code>api/clientes.js</code> son funciones serverless ESM. <code>package.json</code> solo declara <code>firebase ^10.8.1</code>; no hay script de build.</li>
+<li><strong>Variables de entorno esperadas por <code>api/login.js</code>:</strong> <code>FIREBASE_API_KEY</code>, <code>FIREBASE_AUTH_DOMAIN</code>, <code>FIREBASE_PROJECT_ID</code>, <code>FIREBASE_STORAGE_BUCKET</code>, <code>FIREBASE_MESSAGING_SENDER_ID</code>, <code>FIREBASE_APP_ID</code>.</li>
+<li><strong>No hay</strong> <code>.env</code>, <code>.env.example</code>, <code>firebase.json</code>, <code>firestore.rules</code>, <code>firestore.indexes.json</code>, <code>vercel.json</code> ni documentación de despliegue.</li>
+</ul>
+<h3 id="s-2-4-limitaciones-del-entorno-de-trabajo">2.4 Limitaciones del entorno de trabajo<a class="anchor" href="#s-2-4-limitaciones-del-entorno-de-trabajo" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>Node y npm no están en el PATH. No se puede correr <code>npm install</code>, un bundler, ESLint ni tests de Node.</li>
+<li>No hay una sesión de Firebase Authentication; las páginas usan el token de Firestore.</li>
+<li>No hay un token válido disponible para probar el flujo completo.</li>
+<li><code>confinanzas</code> no tiene documentos, según verificación por REST.</li>
+<li>Las reglas de Firestore no están en el repositorio y no se pudieron inspeccionar.</li>
+</ul>
+<p>Estas limitaciones no impiden leer el código ni validar la UI con datos mock, pero sí impiden afirmar que la migración funciona end-to-end.</p>
+<hr>
+<h2 id="s-3-arquitectura">3. Arquitectura<a class="anchor" href="#s-3-arquitectura" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-3-1-vmgas-legacy">3.1 VMGAS legacy<a class="anchor" href="#s-3-1-vmgas-legacy" aria-label="Enlace a esta sección">#</a></h3>
+<p>VMGAS es un sistema híbrido:</p>
+<ul class="report-list">
+<li><strong>Páginas HTML</strong> con CSS y JavaScript inline, muchas veces con la lógica de negocio en el propio HTML.</li>
+<li><strong>Google Apps Script</strong> (<code>Codigo.cg</code>) como backend principal: recibe <code>GET</code>/<code>POST</code>, valida <code>k</code> y <code>api_key</code>, y ejecuta acciones como <code>listclientes</code>, <code>saveprecios</code>, <code>getpendingtrips</code>, <code>savestock</code>, <code>getfinancetree</code>, <code>saveexpense</code>, <code>savearqueo</code>, <code>guardarregistro</code>, <code>upload_audio</code>, etc.</li>
+<li><strong>Firestore</strong> usado ya en algunas pantallas para tokens, usuarios, seguridad y datos operativos.</li>
+<li><strong>Google Sheets</strong> usado por varias funciones del backend legacy, por ejemplo <code>guardarArqueo</code> escribe en las hojas <code>ARQUEOS</code>, <code>CONFINANZAS</code> y <code>BD1</code>.</li>
+<li><strong>Google Drive</strong> para audios.</li>
+</ul>
+<p>El acoplamiento era alto: el frontend conocía acciones, nombres de campos y formatos del backend; el backend conocía la estructura de las planillas. Migrar implicó reemplazar ese contrato por contratos de colecciones Firestore.</p>
+<h3 id="s-3-2-vmgas2">3.2 VMGAS2<a class="anchor" href="#s-3-2-vmgas2" aria-label="Enlace a esta sección">#</a></h3>
+<p>VMGAS2 es una aplicación estática multipágina:</p>
+<div class="code-wrap"><div class="code-label">TEXT</div><pre><code>Navegador
+  |
+  +-- index.html ---------&gt; POST /api/login ---------&gt; Firestore tokens
+  |
+  +-- inicio.html --------&gt; Firestore tokens / usuarios / alarmas / seguridad
+  |
+  +-- modulos/*.html -----&gt; Firestore (lectura y escritura directa)
+  |     |-- clientes, precios, usuarios
+  |     |-- controlcarga, controlstock, treeview
+  |     |-- arqueo, controlfinanzas
+  |     `-- alarmas (parcial: pagos por Apps Script)
+  |
+  +-- index4.html --------&gt; app.js
+        |-- Firestore movimientos / clientes / precios / configuracion
+        |-- localStorage cola_ventas (offline)
+        `-- Apps Script upload_audio (desactivado)</code></pre></div>
+<p>Cada HTML es una unidad independiente: importa Firebase, define su configuración, valida el token y renderiza su UI. No hay un bundle compartido ni un router. <code>style.css</code> se comparte solo en algunas pantallas; la mayoría tiene CSS inline.</p>
+<h3 id="s-3-3-flujo-de-una-venta-index4-html-app-js">3.3 Flujo de una venta (<code>index4.html</code> + <code>app.js</code>)<a class="anchor" href="#s-3-3-flujo-de-una-venta-index4-html-app-js" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><code>app.js</code> toma <code>k</code> de la URL (<code>?k=...</code>), no de <code>sessionStorage</code>.</li>
+<li>Valida el token contra <code>tokens/{k}</code> y su <code>expira</code>.</li>
+<li>Carga clientes, precios y configuración; guarda un paquete offline en <code>localStorage</code>.</li>
+<li>El formulario calcula totales, comisiones, envases, deudas y medios de pago.</li>
+<li>Al guardar, construye un <code>payload</code> con nombres legacy: <code>TIPO</code>, <code>FECHA</code> (<code>dd/mm/yyyy</code>), <code>HORA</code>, <code>C$</code>, <code>N</code>, <code>E$</code>, <code>T$</code>, <code>TOTAL</code>, <code>G</code>, <code>GASTO_TOTAL</code>, <code>COMISION_TOTAL</code>, <code>ID_CLIENTE</code>, etc.</li>
+<li><code>enviarVentaFirestore</code> abre una transacción, usa <code>movimientos/{N}</code> como idempotencia y actualiza el cliente en la misma transacción.</li>
+<li>Si no hay red, guarda el payload en <code>localStorage</code> (<code>cola_ventas</code>) y lo sincroniza al volver online.</li>
+<li>Si el audio estuviera habilitado, sube el archivo a Apps Script y agrega la URL al campo <code>G</code>/<code>AUDIO_URL</code>.</li>
+</ol>
+<h3 id="s-3-4-flujo-de-arqueo">3.4 Flujo de arqueo<a class="anchor" href="#s-3-4-flujo-de-arqueo" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><code>arqueo.html</code> valida <code>tokens/{k}</code>.</li>
+<li>Lee <code>usuarios</code>, <code>ccarga</code> con estados <code>EN_RUTA</code>/<code>COMPRA_EN_RUTA</code> y <code>movimientos</code> por ventanas de fechas.</li>
+<li>Descarta movimientos que ya tienen <code>ARQUEO_ID</code>.</li>
+<li>Agrupa por <code>USUARIO</code> + <code>FECHA</code> y luego por chofer.</li>
+<li>Calcula efectivo, transferencias y gastos por grupo.</li>
+<li>El auditor elige días, ingresa el efectivo real, justifica diferencias y confirma.</li>
+<li>Un <code>writeBatch</code> crea un documento en <code>arqueos</code> por día, actualiza cada movimiento con <code>ARQUEO_ID</code>/<code>ARQUEO_FECHA</code>/<code>ARQUEO_TS</code>, crea un ingreso en <code>confinanzas</code> con id = <code>idCierre</code> y, si corresponde, una alarma.</li>
+</ol>
+<h3 id="s-3-5-flujo-de-finanzas">3.5 Flujo de finanzas<a class="anchor" href="#s-3-5-flujo-de-finanzas" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><code>controlfinanzas.html</code> valida <code>tokens/{k}</code> y el permiso <code>CONFINANZAS</code> contra <code>usuarios/{usuario}</code>.</li>
+<li>Lee toda la colección <code>confinanzas</code>.</li>
+<li>Normaliza documentos legacy: campos en mayúsculas, fechas <code>dd/mm/yyyy</code>, montos con signo.</li>
+<li>Filtra por rango de fechas en el navegador, arma árbol rubro/subrubro y calcula dashboard.</li>
+<li>Al crear, escribe el documento principal y, por cada transferencia, un egreso por impuesto Ley 25413 (0,6%).</li>
+<li>Al editar o eliminar, abre una transacción: valida PIN dinámico o maestro, rota el dinámico, registra <code>historialPin</code>, <code>auditoria</code> y <code>alarmas</code>, y aplica el cambio.</li>
+</ol>
+<h3 id="s-3-6-por-que-firestore-directo">3.6 Por qué Firestore directo<a class="anchor" href="#s-3-6-por-que-firestore-directo" aria-label="Enlace a esta sección">#</a></h3>
+<p>Ventajas:</p>
+<ul class="report-list">
+<li>Menos latencia y menos código de backend.</li>
+<li>Aprovecha el SDK offline de Firestore y la cola propia de ventas.</li>
+<li>Permite que cada módulo sea una página autónoma, fácil de desplegar en Vercel.</li>
+<li>Conserva la lógica de negocio cerca de la UI, lo que facilita replicar la UX legacy.</li>
+</ul>
+<p>Costos:</p>
+<ul class="report-list">
+<li>La autorización real depende de reglas de Firestore, no del código del navegador.</li>
+<li>Cada página repite configuración, validación y utilidades.</li>
+<li>Las operaciones complejas (impuestos, arqueo, auditoría) requieren transacciones y un diseño cuidadoso.</li>
+<li>Sin Firebase Auth, no hay una identidad verificable por el servidor.</li>
+</ul>
+<hr>
+<h2 id="s-4-inventario-de-archivos">4. Inventario de archivos<a class="anchor" href="#s-4-inventario-de-archivos" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-4-1-vmgas2">4.1 VMGAS2<a class="anchor" href="#s-4-1-vmgas2" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Archivo</th>
+<th style="text-align:right">Tamaño</th>
+<th style="text-align:right">Líneas</th>
+<th>Rol</th>
+<th>Estado</th>
+</tr></thead><tbody>
+<tr>
+<td><code>index.html</code></td>
+<td style="text-align:right">15,1 KB</td>
+<td style="text-align:right">418</td>
+<td>Login; llama a <code>/api/login</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>inicio.html</code></td>
+<td style="text-align:right">26,8 KB</td>
+<td style="text-align:right">717</td>
+<td>Menú, permisos, alarmas, PIN</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>index4.html</code></td>
+<td style="text-align:right">20,8 KB</td>
+<td style="text-align:right">258</td>
+<td>Formulario de venta</td>
+<td>Migrado, delega en <code>app.js</code></td>
+</tr>
+<tr>
+<td><code>administrativo.html</code></td>
+<td style="text-align:right">10,3 KB</td>
+<td style="text-align:right">237</td>
+<td>Submenú de finanzas</td>
+<td>Migrado, sin chequeo de permiso</td>
+</tr>
+<tr>
+<td><code>clientes.html</code></td>
+<td style="text-align:right">31,5 KB</td>
+<td style="text-align:right">639</td>
+<td>ABM de clientes</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>precios.html</code></td>
+<td style="text-align:right">28,1 KB</td>
+<td style="text-align:right">613</td>
+<td>Precios y parámetros</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>usuarios.html</code></td>
+<td style="text-align:right">25,6 KB</td>
+<td style="text-align:right">629</td>
+<td>Usuarios y permisos</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controlcarga.html</code></td>
+<td style="text-align:right">43,6 KB</td>
+<td style="text-align:right">743</td>
+<td>Viajes, choferes, carga</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controlstock.html</code></td>
+<td style="text-align:right">35,1 KB</td>
+<td style="text-align:right">662</td>
+<td>Stock, turnos, patrimonio</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>treeview.html</code></td>
+<td style="text-align:right">56,8 KB</td>
+<td style="text-align:right">1.252</td>
+<td>Auditoría y trazabilidad</td>
+<td>Migrado/ampliado</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td style="text-align:right">25,5 KB</td>
+<td style="text-align:right">576</td>
+<td>Alarmas y vencimientos</td>
+<td>Parcial</td>
+</tr>
+<tr>
+<td><code>arqueo.html</code></td>
+<td style="text-align:right">39,5 KB</td>
+<td style="text-align:right">1.011</td>
+<td>Arqueo de caja</td>
+<td>Nuevo</td>
+</tr>
+<tr>
+<td><code>controlfinanzas.html</code></td>
+<td style="text-align:right">74,3 KB</td>
+<td style="text-align:right">1.775</td>
+<td>Finanzas</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>app.js</code></td>
+<td style="text-align:right">72,5 KB</td>
+<td style="text-align:right">1.589</td>
+<td>Lógica de ventas y offline</td>
+<td>Migrado, audio legacy</td>
+</tr>
+<tr>
+<td><code>style.css</code></td>
+<td style="text-align:right">20,5 KB</td>
+<td style="text-align:right">905</td>
+<td>Estilos compartidos</td>
+<td>Parcial</td>
+</tr>
+<tr>
+<td><code>api/login.js</code></td>
+<td style="text-align:right">3,2 KB</td>
+<td style="text-align:right">84</td>
+<td>Login serverless</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>api/clientes.js</code></td>
+<td style="text-align:right">1,4 KB</td>
+<td style="text-align:right">38</td>
+<td>API de clientes</td>
+<td>Stub/mock</td>
+</tr>
+<tr>
+<td><code>package.json</code></td>
+<td style="text-align:right">129 B</td>
+<td style="text-align:right">8</td>
+<td>Dependencia Firebase</td>
+<td>Mínimo</td>
+</tr>
+<tr>
+<td><code>MIGRACION.md</code></td>
+<td style="text-align:right">7,0 KB</td>
+<td style="text-align:right">193</td>
+<td>Documento de trabajo</td>
+<td>Sin trackear</td>
+</tr>
+<tr>
+<td><code>icon.png</code>, <code>icon.jpg</code></td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td>Assets</td>
+<td>—</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-4-2-vmgas-legacy-archivos-de-referencia">4.2 VMGAS legacy: archivos de referencia<a class="anchor" href="#s-4-2-vmgas-legacy-archivos-de-referencia" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Archivo legacy</th>
+<th style="text-align:right">Tamaño</th>
+<th style="text-align:right">Líneas</th>
+<th>Equivalente en VMGAS2</th>
+<th>Estado</th>
+</tr></thead><tbody>
+<tr>
+<td><code>index.html</code></td>
+<td style="text-align:right">18,6 KB</td>
+<td style="text-align:right">506</td>
+<td><code>index.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>inicio.html</code></td>
+<td style="text-align:right">26,8 KB</td>
+<td style="text-align:right">714</td>
+<td><code>inicio.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>index4.html</code></td>
+<td style="text-align:right">91,3 KB</td>
+<td style="text-align:right">1.906</td>
+<td><code>index4.html</code> + <code>app.js</code></td>
+<td>Migrado/refactorizado</td>
+</tr>
+<tr>
+<td><code>administrativo.html</code></td>
+<td style="text-align:right">10,3 KB</td>
+<td style="text-align:right">237</td>
+<td><code>administrativo.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>clientes.html</code></td>
+<td style="text-align:right">29,6 KB</td>
+<td style="text-align:right">587</td>
+<td><code>clientes.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>precios.html</code></td>
+<td style="text-align:right">26,3 KB</td>
+<td style="text-align:right">621</td>
+<td><code>precios.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>usuarios.html</code></td>
+<td style="text-align:right">24,9 KB</td>
+<td style="text-align:right">610</td>
+<td><code>usuarios.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controlcarga.html</code></td>
+<td style="text-align:right">43,6 KB</td>
+<td style="text-align:right">805</td>
+<td><code>controlcarga.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controlstock.html</code></td>
+<td style="text-align:right">39,4 KB</td>
+<td style="text-align:right">871</td>
+<td><code>controlstock.html</code></td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>treeview.html</code></td>
+<td style="text-align:right">42,7 KB</td>
+<td style="text-align:right">696</td>
+<td><code>treeview.html</code></td>
+<td>Migrado/ampliado</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td style="text-align:right">25,4 KB</td>
+<td style="text-align:right">563</td>
+<td><code>alarmas.html</code></td>
+<td>Parcial</td>
+</tr>
+<tr>
+<td><code>arqueo.html</code></td>
+<td style="text-align:right">29,4 KB</td>
+<td style="text-align:right">653</td>
+<td><code>arqueo.html</code></td>
+<td>Reemplazado</td>
+</tr>
+<tr>
+<td><code>controlfinanzas.html</code></td>
+<td style="text-align:right">55,2 KB</td>
+<td style="text-align:right">938</td>
+<td><code>controlfinanzas.html</code></td>
+<td>Reemplazado</td>
+</tr>
+<tr>
+<td><code>controlcomisiones.html</code></td>
+<td style="text-align:right">23,3 KB</td>
+<td style="text-align:right">488</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>controltransferencias.html</code></td>
+<td style="text-align:right">35,5 KB</td>
+<td style="text-align:right">766</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>controlremitos.html</code></td>
+<td style="text-align:right">38,0 KB</td>
+<td style="text-align:right">694</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>flota.html</code></td>
+<td style="text-align:right">20,7 KB</td>
+<td style="text-align:right">349</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>tablero.html</code></td>
+<td style="text-align:right">55,7 KB</td>
+<td style="text-align:right">1.159</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>micaja.html</code></td>
+<td style="text-align:right">15,2 KB</td>
+<td style="text-align:right">363</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>index_recepcion.html</code></td>
+<td style="text-align:right">15,7 KB</td>
+<td style="text-align:right">320</td>
+<td>—</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>Codigo.cg</code></td>
+<td style="text-align:right">274,9 KB</td>
+<td style="text-align:right">~6.610</td>
+<td>—</td>
+<td>Referencia backend</td>
+</tr>
+<tr>
+<td><code>app.js</code></td>
+<td style="text-align:right">65,7 KB</td>
+<td style="text-align:right">1.427</td>
+<td><code>app.js</code></td>
+<td>Base refactorizada</td>
+</tr>
+<tr>
+<td><code>config.js</code>, <code>config2.js</code></td>
+<td style="text-align:right">—</td>
+<td style="text-align:right">—</td>
+<td>—</td>
+<td>Reemplazados por config inline</td>
+</tr>
+<tr>
+<td><code>sessionManager.js</code></td>
+<td style="text-align:right">4,2 KB</td>
+<td style="text-align:right">110</td>
+<td><code>inicio.html</code> inline</td>
+<td>Reemplazado</td>
+</tr>
+<tr>
+<td><code>sw.js</code></td>
+<td style="text-align:right">1,3 KB</td>
+<td style="text-align:right">—</td>
+<td>—</td>
+<td>No migrado</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-4-3-archivos-referenciados-que-no-existen">4.3 Archivos referenciados que no existen<a class="anchor" href="#s-4-3-archivos-referenciados-que-no-existen" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><code>sw.js</code> y <code>/site.webmanifest</code>: <code>index.html</code> los registra, pero no están en VMGAS2. En pruebas locales aparece 404; no impide la carga.</li>
+<li><code>controlremitos.html</code>, <code>controlcomisiones.html</code>, <code>controltransferencias.html</code>: enlazados desde <code>administrativo.html</code>, inexistentes.</li>
+<li><code>tablero.html</code>, <code>micaja.html</code>, <code>index_recepcion.html</code>: enlazados desde <code>inicio.html</code>, inexistentes.</li>
+<li><code>flota.html</code>: existe solo en legacy; no hay tile ni enlace en VMGAS2.</li>
+</ul>
+<hr>
+<h2 id="s-5-estado-de-migracion-por-modulo">5. Estado de migración por módulo<a class="anchor" href="#s-5-estado-de-migracion-por-modulo" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-5-1-index-html-login">5.1 <code>index.html</code> — Login<a class="anchor" href="#s-5-1-index-html-login" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> recibe usuario y contraseña, llama a <code>POST /api/login</code>, guarda <code>vm_token</code>, <code>vm_usuario</code> y <code>vm_perms</code> en <code>sessionStorage</code>, y redirige a <code>inicio.html?k=...</code>.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>La validación de la clave ya no se hace en el navegador leyendo <code>usuarios/{usuario}.clave</code>; ahora la hace <code>api/login.js</code>.</li>
+<li>El servidor crea el token en <code>tokens</code> con <code>usuario</code>, <code>nombre_mostrar</code>, <code>creado</code> y <code>expira</code> (4 horas).</li>
+<li>El servidor devuelve los permisos mapeados; el frontend los guarda, aunque <code>inicio.html</code> los vuelve a leer de <code>usuarios</code>.</li>
+<li>Se eliminó la configuración de Firebase del HTML de login.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li><code>api/login.js</code> compara contraseñas en texto plano (<code>String(userData.clave) === String(password)</code>). No hay hash ni rate limiting.</li>
+<li>El servidor usa el SDK cliente de Firebase, no Admin SDK; si las reglas de <code>tokens</code> no permiten <code>addDoc</code> sin autenticación, el login falla.</li>
+<li>No hay logout del lado servidor: el token queda en Firestore hasta expirar.</li>
+<li>Los permisos devueltos por <code>/api/login</code> no se usan como fuente de verdad en todos los módulos.</li>
+</ul>
+<h3 id="s-5-2-inicio-html-menu-principal">5.2 <code>inicio.html</code> — Menú principal<a class="anchor" href="#s-5-2-inicio-html-menu-principal" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> valida el token, lee <code>usuarios/{usuario}</code>, muestra tiles según permisos, cuenta alarmas pendientes y muestra el PIN dinámico si el usuario tiene <code>PIN_DINAMICO</code>.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>El conteo de alarmas pasó de <code>API_GOOGLE?action=alarmascount</code> a <code>getCountFromServer</code> sobre <code>alarmas</code> con <code>pendiente == true</code>.</li>
+<li>Se mantiene la lectura de permisos desde el documento del usuario.</li>
+<li><code>SessionManager</code> está embebido en el HTML (ya no es <code>sessionManager.js</code>).</li>
+<li>Se conservan los tiles legacy, incluidos los de módulos que todavía no existen.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li><code>tileFormulario</code> y <code>tileMiCaja</code> se muestran con <code>p.formulario !== false</code>; si el campo no existe, se muestran por defecto. Esto puede dar acceso visual a usuarios sin permiso.</li>
+<li><code>tileTreeView</code> se muestra con <code>p.gastos</code>, no con un permiso específico de auditoría.</li>
+<li>Los tiles de tablero, micaja, recepción y los enlaces de administrativo llevan a páginas inexistentes.</li>
+<li>El PIN dinámico se muestra en pantalla si el usuario tiene <code>PIN_DINAMICO</code>; es una decisión de diseño, pero conviene revisar si el PIN debe ser visible para cualquiera con ese permiso.</li>
+</ul>
+<h3 id="s-5-3-administrativo-html-submenu-de-finanzas">5.3 <code>administrativo.html</code> — Submenú de finanzas<a class="anchor" href="#s-5-3-administrativo-html-submenu-de-finanzas" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> valida el token y arma los enlaces a arqueo, remitos, comisiones y transferencias.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Se mantiene la estructura legacy; se agregó el enlace a <code>arqueo.html</code>.</li>
+<li>Sigue leyendo solo <code>tokens/{k}</code>; no valida <code>FINANZAS</code>.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>Un usuario con token válido pero sin <code>FINANZAS</code> puede entrar por URL directa y ver el submenú.</li>
+<li>Tres de los cuatro enlaces apuntan a archivos inexistentes.</li>
+<li>No hay manejo de error visible si el token expira; redirige a login.</li>
+</ul>
+<h3 id="s-5-4-clientes-html-clientes">5.4 <code>clientes.html</code> — Clientes<a class="anchor" href="#s-5-4-clientes-html-clientes" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> carga clientes desde Firestore, permite buscar, crear, editar y guardar en lote; usa <code>configuracion/listas</code> para zonas y categorías; guarda un cache en <code>localStorage</code>.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Se reemplazaron <code>getoptions</code>, <code>listclientes</code> y <code>saveclientes</code> de Apps Script por <code>getDoc(configuracion/listas)</code>, <code>getDocs(clientes)</code> y un <code>writeBatch</code>.</li>
+<li>Se agregó el mecanismo “chismoso” para detectar cambios y evitar escribir tarjetas no modificadas.</li>
+<li>Se conservan campos legacy: <code>nombre</code>, <code>zona</code>, <code>categoria</code>, <code>plata</code>, <code>env10</code>, <code>env15</code>, <code>env45</code>, <code>envases</code>, acuerdos, etc.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>No hay chequeo de permiso <code>CLIENTES</code>; solo token.</li>
+<li>El guardado en lote no es transaccional: si falla una escritura, el batch es atómico, pero la comparación con el estado original puede quedar desfasada.</li>
+<li>El cache local puede mostrar datos viejos si no se recarga.</li>
+<li>Los acuerdos y precios especiales tienen lógica de vigencia; validar con datos reales.</li>
+</ul>
+<h3 id="s-5-5-precios-html-precios-y-parametros">5.5 <code>precios.html</code> — Precios y parámetros<a class="anchor" href="#s-5-5-precios-html-precios-y-parametros" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> lee <code>precios</code> y <code>configuracion/parametros</code>, renderiza categorías y rangos, permite altas y guarda cambios en lote.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Se reemplazaron <code>getoptions</code>, <code>gettimestamps</code>, <code>listprecios</code>, <code>saveprecios</code> y <code>marcarupdate</code> por Firestore directo.</li>
+<li>Se conserva el esquema <code>categoria</code>, <code>tipo</code>, <code>precio</code>.</li>
+<li>Se agregó el chequeo de permiso <code>precios</code> desde <code>sessionStorage</code> (<code>vm_perms</code>).</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>El chequeo de permiso es de UI y se puede manipular desde el navegador.</li>
+<li>Los rangos de comisión se guardan en <code>configuracion/parametros</code>; validar la forma exacta del documento.</li>
+<li>No hay validación de que <code>categoria</code>/<code>tipo</code> sean únicos antes de escribir; el ID compuesto ayuda, pero conviene revisar.</li>
+</ul>
+<h3 id="s-5-6-usuarios-html-usuarios-y-permisos">5.6 <code>usuarios.html</code> — Usuarios y permisos<a class="anchor" href="#s-5-6-usuarios-html-usuarios-y-permisos" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> lista hasta 50 usuarios, permite crear, renombrar, eliminar y cambiar switches de permisos; guarda en lote.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Se mantiene Firestore directo, pero se reescribió el guardado con <code>writeBatch</code>.</li>
+<li>Se agregó el chequeo de permiso <code>usuarios</code> desde <code>sessionStorage</code>.</li>
+<li>Se conservan los campos de permiso: <code>FORMULARIO</code>, <code>CLIENTES</code>, <code>PRECIOS</code>, <code>USUARIOS</code>, <code>ALARMAS</code>, <code>TABLERO</code>, <code>STOCK</code>, <code>CARGA</code>, <code>FINANZAS</code>, <code>CONFINANZAS</code>, <code>GASTOS</code>, <code>PIN_DINAMICO</code>, <code>FLOTANTES</code>.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>El chequeo de permiso es de UI; un usuario puede modificar <code>sessionStorage</code>.</li>
+<li>Renombrar un usuario borra el documento viejo y crea uno nuevo; si el usuario tiene tokens o referencias por ID, pueden quedar huérfanas.</li>
+<li>No hay validación de clave ni de formato de usuario más allá de minúsculas y espacios.</li>
+<li>El límite de 50 usuarios es una decisión de UI, no de Firestore.</li>
+</ul>
+<h3 id="s-5-7-controlcarga-html-control-de-carga">5.7 <code>controlcarga.html</code> — Control de carga<a class="anchor" href="#s-5-7-controlcarga-html-control-de-carga" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> gestiona viajes y choferes, muestra viajes en ruta, calcula carga ideal, permite carga retroactiva, cierra viajes y escribe <code>ccarga</code>/<code>turnos</code>.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Se reemplazaron <code>listusuarios</code>, <code>getdrivers</code>, <code>getpendingtrips</code> y <code>savetransporte</code> por consultas directas a <code>usuarios</code>, <code>ccarga</code>, <code>turnos</code> y <code>movimientos</code>.</li>
+<li>El guardado usa <code>writeBatch</code> y actualiza el viaje existente o crea uno nuevo.</li>
+<li>Se conservan los estados <code>EN_RUTA</code>, <code>COMPRA_EN_RUTA</code>, etc.</li>
+<li>La asociación de ventas al viaje se hace por usuario y ventana horaria, porque <code>movimientos</code> no guarda <code>ID_VIAJE</code>.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>No hay chequeo de permiso <code>CARGA</code>; solo token.</li>
+<li>La asignación por ventana horaria es una aproximación; si hay ventas superpuestas o relojes desfasados, puede atribuir mal.</li>
+<li>Validar la regla de stock: salen llenos, vuelven vacíos, más envases devueltos por deuda.</li>
+<li>Revisar el manejo de viajes sin turno abierto (modo emergencia).</li>
+</ul>
+<h3 id="s-5-8-controlstock-html-stock">5.8 <code>controlstock.html</code> — Stock<a class="anchor" href="#s-5-8-controlstock-html-stock" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> muestra stock físico, patrimonio, stock en calle y plataforma; abre/cierra turnos; permite modificar patrimonio con PIN; genera alarmas por diferencias.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Se reemplazaron <code>getstockstatus</code>, <code>savestock</code> y <code>getcauciones</code> por Firestore directo.</li>
+<li>Se reimplementó el cálculo teórico con <code>movimientos</code>, <code>ccarga</code>, <code>turnos</code> y <code>patrimonio/totales</code>.</li>
+<li>El PIN se valida contra <code>seguridad/pin</code>; el dinámico se rota y se registra en <code>historialPin</code>.</li>
+<li>Se agregaron alarmas <code>STOCK_DESCUADRE</code> y <code>STOCK_DESCUADRE_APERTURA</code>.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>La validación del PIN y la rotación se hacen en un <code>writeBatch</code>, no en una transacción; dos pestañas podrían reutilizar el mismo PIN dinámico.</li>
+<li>No hay chequeo de permiso <code>STOCK</code>.</li>
+<li>El cálculo teórico depende de la ventana de tiempo y de la asociación de ventas a viajes; validar con datos reales.</li>
+<li>No se puede cerrar el turno si hay camiones en ruta; correcto por negocio, pero probar el mensaje.</li>
+</ul>
+<h3 id="s-5-9-treeview-html-auditoria-y-trazabilidad">5.9 <code>treeview.html</code> — Auditoría y trazabilidad<a class="anchor" href="#s-5-9-treeview-html-auditoria-y-trazabilidad" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> une ventas, viajes, turnos y stock en una vista jerárquica; permite filtrar, editar celdas de una planilla, editar/eliminar movimientos con PIN, enviar a papelera y registrar auditoría.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>Creció de 696 a 1.252 líneas.</li>
+<li>Se agregó la vista “Pro” con filtros, agrupación por turno/día/chofer, cálculos de stock y caja.</li>
+<li>Se agregó edición inline con motivo y PIN, eliminación con papelera y auditoría.</li>
+<li>Se mantiene la lectura de <code>movimientos</code> por fechas en bloques de 30.</li>
+<li>Se agregó configuración Firebase inline, sin variable <code>firebaseConfig</code>.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>No hay chequeo de permiso; el tile se muestra con <code>GASTOS</code>, pero la URL se puede abrir con cualquier token.</li>
+<li>La edición inline no recalcula saldos de clientes; el propio módulo lo advierte.</li>
+<li>La validación de PIN y la escritura no están en una transacción; el PIN dinámico podría reutilizarse.</li>
+<li>Revisar que la papelera y la auditoría se escriban siempre, incluso si falla una parte.</li>
+</ul>
+<h3 id="s-5-10-alarmas-html-alarmas-y-vencimientos">5.10 <code>alarmas.html</code> — Alarmas y vencimientos<a class="anchor" href="#s-5-10-alarmas-html-alarmas-y-vencimientos" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> muestra las últimas 50 alarmas, permite marcarlas como resueltas y agenda vencimientos de pagos.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li>La lista de alarmas ahora se lee de Firestore (<code>alarmas</code>, orden por <code>fecha_hora</code>, límite 50).</li>
+<li>El marcado de alarmas se hace con <code>updateDoc</code> sobre <code>alarmas/{id}</code>.</li>
+<li>El alta de vencimientos (<code>add_pago</code>) y la consulta de próximos pagos (<code>get_proximos_pagos</code>) siguen usando Apps Script.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li>Es el módulo más “híbrido” que queda: la UI es Firestore, pero dos operaciones críticas dependen del Web App legacy.</li>
+<li>No hay chequeo de permiso <code>ALARMAS</code>.</li>
+<li>Si Apps Script deja de estar disponible, se pierden el alta y la consulta de vencimientos.</li>
+<li>Validar el formato de <code>fecha_hora</code> y el orden de las alarmas.</li>
+</ul>
+<h3 id="s-5-11-index4-html-app-js-ventas">5.11 <code>index4.html</code> + <code>app.js</code> — Ventas<a class="anchor" href="#s-5-11-index4-html-app-js-ventas" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Qué hace:</strong> formulario de registro de venta, cobros, gastos, envases, deudas, comisiones, GPS, audio y guardado offline.</p>
+<p><strong>Qué cambió:</strong></p>
+<ul class="report-list">
+<li><code>index4.html</code> pasó de 1.906 líneas a 258; la lógica se movió a <code>app.js</code> (1.589 líneas).</li>
+<li>Se reemplazó <code>guardarregistro</code> de Apps Script por una transacción Firestore (<code>enviarVentaFirestore</code>).</li>
+<li>Se agregó cola offline en <code>localStorage</code> (<code>cola_ventas</code>), lock de sincronización y reintentos.</li>
+<li>Se conserva el payload legacy y el ID de movimiento <code>N</code> (<code>V-...</code>) como ID del documento.</li>
+<li>La subida de audio sigue usando Apps Script, pero <code>AUDIO_HABILITADO = false</code>.</li>
+</ul>
+<p><strong>Puntos a revisar:</strong></p>
+<ul class="report-list">
+<li><code>app.js</code> toma <code>k</code> solo de la URL y luego borra el query con <code>history.replaceState</code>; al recargar, no hay <code>k</code> y redirige a login. Debería leer <code>sessionStorage.vm_token</code> como el resto de las páginas.</li>
+<li>La cola offline no está cifrada; contiene datos de clientes y montos en <code>localStorage</code>.</li>
+<li>La sincronización automática puede competir entre pestañas; hay un lock, pero conviene probarlo.</li>
+<li>La transacción actualiza el cliente; validar que no duplique movimientos ni deudas si se reintenta.</li>
+<li>El audio sigue dependiendo de Apps Script y de Drive.</li>
+</ul>
+<h3 id="s-5-12-arqueo-html-arqueo-de-caja">5.12 <code>arqueo.html</code> — Arqueo de caja<a class="anchor" href="#s-5-12-arqueo-html-arqueo-de-caja" aria-label="Enlace a esta sección">#</a></h3>
+<p>Módulo nuevo. Se detalla en el capítulo 6.</p>
+<h3 id="s-5-13-controlfinanzas-html-finanzas">5.13 <code>controlfinanzas.html</code> — Finanzas<a class="anchor" href="#s-5-13-controlfinanzas-html-finanzas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Módulo migrado. Se detalla en el capítulo 7.</p>
+<hr>
+<h2 id="s-6-arqueo-de-caja-modulo-nuevo">6. Arqueo de caja (módulo nuevo)<a class="anchor" href="#s-6-arqueo-de-caja-modulo-nuevo" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-6-1-objetivo-y-ux">6.1 Objetivo y UX<a class="anchor" href="#s-6-1-objetivo-y-ux" aria-label="Enlace a esta sección">#</a></h3>
+<p><code>arqueo.html</code> permite cerrar la caja de un chofer. El flujo visible es:</p>
+<ol>
+<li>Elegir el período (por ejemplo, últimos 30 días).</li>
+<li>Elegir un chofer con movimientos pendientes.</li>
+<li>Ver los días con movimientos y seleccionar cuáles cerrar.</li>
+<li>Ver el resumen del sistema: efectivo, transferencias, gastos y total esperado.</li>
+<li>Ingresar el efectivo real entregado.</li>
+<li>Ver la diferencia y, si supera la tolerancia, justificarla.</li>
+<li>Confirmar el cierre.</li>
+</ol>
+<p>La UI conserva el lenguaje visual de VMGAS: tarjetas, monitor de sistema, alerta de chofer en ruta, tema claro/oscuro, bloqueo Patovica y timeout de sesión.</p>
+<h3 id="s-6-2-como-se-agrupan-los-movimientos">6.2 Cómo se agrupan los movimientos<a class="anchor" href="#s-6-2-como-se-agrupan-los-movimientos" aria-label="Enlace a esta sección">#</a></h3>
+<p>La decisión clave: <strong>agrupar por <code>USUARIO</code> + <code>FECHA</code>, no por viaje</strong>.</p>
+<p>Motivo: <code>movimientos</code> no guarda <code>ID_VIAJE</code>; el legacy agrupaba por viaje (<code>ID_VIAJE</code>) porque el backend podía cruzar la planilla <code>BD1</code>. En VMGAS2, para no inventar una asociación, se agrupa por chofer y día. <code>ccarga</code> se usa solo para detectar si el chofer tiene un viaje abierto (<code>EN_RUTA</code>/<code>COMPRA_EN_RUTA</code>) y mostrar la alerta.</p>
+<p>Consecuencias:</p>
+<ul class="report-list">
+<li>Un cierre puede incluir varios días y varios movimientos.</li>
+<li>Se crea un documento en <code>arqueos</code> por cada día seleccionado, todos con el mismo <code>idCierre</code>.</li>
+<li>Los movimientos incluidos se marcan con <code>ARQUEO_ID</code>, <code>ARQUEO_FECHA</code> y <code>ARQUEO_TS</code>.</li>
+<li>Se pierde la trazabilidad por viaje; si se necesita, hay que agregar <code>ID_VIAJE</code> a <code>movimientos</code> o derivarlo de <code>ccarga</code> con una regla de negocio explícita.</li>
+</ul>
+<h3 id="s-6-3-calculos">6.3 Cálculos<a class="anchor" href="#s-6-3-calculos" aria-label="Enlace a esta sección">#</a></h3>
+<p>Para cada movimiento:</p>
+<div class="code-wrap"><div class="code-label">TEXT</div><pre><code>Si TIPO contiene GASTO o EGRESO:
+  gastos = |GASTO_TOTAL| o |TOTAL| si GASTO_TOTAL no existe
+  efectivo = E$ si es &gt; 0
+  transferencias = T$ si es &gt; 0
+Si es venta/cobro:
+  efectivo = E$
+  transferencias = T$
+  si ambos son 0 y TOTAL &gt; 0, efectivo = TOTAL (tolerancia legacy)
+  si GASTO_TOTAL &gt; 0, se suma a gastos</code></pre></div>
+<p>Para el grupo:</p>
+<div class="code-wrap"><div class="code-label">TEXT</div><pre><code>sisEfectivo = suma de efectivo
+sisTransf   = suma de transferencias
+sisGastos   = suma de gastos
+sisTotal    = sisEfectivo - sisGastos
+diferencia  = realEfectivo - sisTotal</code></pre></div>
+<p>Tolerancia: <code>|diferencia| &lt;= 50</code> se considera caja balanceada. Si <code>|diferencia| &gt; 50</code>, se exige una justificación de al menos 5 caracteres y se genera una alarma <code>FALTANTE_CAJA</code> o <code>SOBRANTE_CAJA</code>.</p>
+<h3 id="s-6-4-reparto-del-efectivo-real-entre-dias">6.4 Reparto del efectivo real entre días<a class="anchor" href="#s-6-4-reparto-del-efectivo-real-entre-dias" aria-label="Enlace a esta sección">#</a></h3>
+<p>Si el auditor cierra varios días juntos, el efectivo real se reparte así:</p>
+<ul class="report-list">
+<li>Los primeros días reciben el teórico exacto (<code>efectivo - gastos</code>).</li>
+<li>El último día recibe el remanente.</li>
+<li>La diferencia total se imputa al último día.</li>
+</ul>
+<p>Esto conserva el total y permite que un cierre multi-día tenga una sola diferencia visible, aunque en los documentos <code>arqueos</code> las diferencias por día puedan no ser cero. Es una decisión de negocio que conviene documentar y probar con datos reales.</p>
+<h3 id="s-6-5-contrato-de-arqueos">6.5 Contrato de <code>arqueos</code><a class="anchor" href="#s-6-5-contrato-de-arqueos" aria-label="Enlace a esta sección">#</a></h3>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>{
+  idCierre: "ARQ-20261026-A1B2",
+  fecha: "26/10/2026",          // dd/mm/yyyy
+  hora: "18:30:00",
+  chofer: "JUAN PEREZ",
+  choferUsuario: "jperez",
+  auditor: "admin",
+
+  sisEfectivo: 145000,
+  sisTransf: 18500,
+  sisGastos: 5000,
+  sisTotal: 140000,             // efectivo esperado
+
+  realEfectivo: 120000,
+  realTransf: 18500,
+  diferencia: -20000,
+
+  observaciones: "Faltante informado...",
+  cantidadMovimientos: 12,
+  movimientos: ["docId1", "docId2"],
+  gastosDetalle: [{ motivo: "Combustible", monto: 5000 }],
+
+  origen: "ARQUEO",
+  creado: &lt;serverTimestamp&gt;,
+  timestampMs: 179...
+}</code></pre></div>
+<h3 id="s-6-6-doble-impacto-en-confinanzas">6.6 Doble impacto en <code>confinanzas</code><a class="anchor" href="#s-6-6-doble-impacto-en-confinanzas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Por cada cierre se crea <strong>un</strong> documento en <code>confinanzas</code> con id = <code>idCierre</code>:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>{
+  id: "ARQ-20261026-A1B2",
+  idCierre: "ARQ-20261026-A1B2",
+  fecha: "2026-10-26",          // YYYY-MM-DD
+  hora: "18:30:00",
+  rubro: "GAS",
+  subrubro: "ARQUEO DE VENTA",
+  detalle: "Arqueo consolidado ...",
+  monto: 120000,                 // efectivo real, absoluto
+  chofer: "JUAN PEREZ",
+  usuario: "admin",
+  tipo: "INGRESO",
+  origen: "ARQUEO",
+  referencia: "ARQ-20261026-A1B2",
+  timestamp: &lt;serverTimestamp&gt;,
+  timestampMs: 179...
+}</code></pre></div>
+<p>Usar el <code>idCierre</code> como ID del documento permite que un reintento no duplique el ingreso. El <code>writeBatch</code> es atómico: si falla una parte, no se guarda nada.</p>
+<p><strong>Punto de negocio a confirmar:</strong> el documento de <code>confinanzas</code> registra solo el efectivo real (<code>monto: realTotal</code>). Las transferencias se guardan en <code>arqueos.sisTransf</code> y se mencionan en el detalle, pero no se registran como ingreso en <code>confinanzas</code>. El legacy hacía lo mismo y dejaba la conciliación pendiente. Si las transferencias deben impactar en finanzas, hay que agregar un registro separado o un campo explícito.</p>
+<h3 id="s-6-7-alarma-por-diferencia">6.7 Alarma por diferencia<a class="anchor" href="#s-6-7-alarma-por-diferencia" aria-label="Enlace a esta sección">#</a></h3>
+<p>Si <code>|diferencia| &gt; 50</code>, se agrega en el mismo batch:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>{
+  tipo: "FALTANTE_CAJA" | "SOBRANTE_CAJA",
+  descripcion: "Arqueo ARQ-... Chofer: ... Diferencia: ... Obs: ...",
+  usuario: "admin",
+  pendiente: true,
+  fecha_hora: &lt;serverTimestamp&gt;
+}</code></pre></div>
+<h3 id="s-6-8-validaciones-y-limites">6.8 Validaciones y límites<a class="anchor" href="#s-6-8-validaciones-y-limites" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><code>MAX_OPERACIONES_BATCH = 450</code>; Firestore permite 500 escrituras por batch.</li>
+<li>Si hay demasiados movimientos, la UI pide seleccionar menos días.</li>
+<li>Requiere conexión: no hay cierre offline.</li>
+<li>No permite efectivo real negativo.</li>
+<li>Exige justificación si la diferencia supera 50.</li>
+<li>Bloquea la interfaz entre las 23:45 y las 00:05 (Patovica), igual que el legacy.</li>
+</ul>
+<h3 id="s-6-9-diferencias-con-el-legacy">6.9 Diferencias con el legacy<a class="anchor" href="#s-6-9-diferencias-con-el-legacy" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Aspecto</th>
+<th>Legacy</th>
+<th>VMGAS2</th>
+</tr></thead><tbody>
+<tr>
+<td>Agrupación</td>
+<td>Por viaje (<code>ID_VIAJE</code>)</td>
+<td>Por chofer + día</td>
+</tr>
+<tr>
+<td>Persistencia</td>
+<td>Google Sheets (<code>ARQUEOS</code>, <code>CONFINANZAS</code>, <code>BD1</code>)</td>
+<td>Firestore (<code>arqueos</code>, <code>confinanzas</code>, <code>movimientos</code>)</td>
+</tr>
+<tr>
+<td>Marca de arqueado</td>
+<td>Columna <code>ARQUEO_ID</code> en <code>BD1</code></td>
+<td>Campos <code>ARQUEO_ID</code>, <code>ARQUEO_FECHA</code>, <code>ARQUEO_TS</code> en cada movimiento</td>
+</tr>
+<tr>
+<td>IDs</td>
+<td>UUID corto</td>
+<td><code>ARQ-YYYYMMDD-XXXX</code></td>
+</tr>
+<tr>
+<td>Alarma</td>
+<td>Una por viaje con diferencia</td>
+<td>Una por cierre con diferencia total</td>
+</tr>
+<tr>
+<td>Transferencias</td>
+<td>Pendientes de conciliar</td>
+<td>Se guardan en <code>arqueos</code>, no en <code>confinanzas</code></td>
+</tr>
+<tr>
+<td>Reintento</td>
+<td>Podía duplicar filas</td>
+<td>ID de <code>confinanzas</code> = <code>idCierre</code>, batch atómico</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-6-10-checklist-especifico-de-arqueo">6.10 Checklist específico de arqueo<a class="anchor" href="#s-6-10-checklist-especifico-de-arqueo" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Verificar que un usuario sin <code>FINANZAS</code> no pueda entrar por URL directa.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar un chofer con un solo día y con varios días.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar diferencia 0, diferencia &lt;= 50 y diferencia &gt; 50.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar que la observación sea obligatoria solo cuando corresponde.</span></li>
+<li class="task"><span class="box">☐</span><span>Confirmar que se crea un documento <code>arqueos</code> por día y que todos comparten <code>idCierre</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Confirmar que cada movimiento incluido queda con <code>ARQUEO_ID</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Confirmar que el documento <code>confinanzas/{idCierre}</code> se crea una sola vez.</span></li>
+<li class="task"><span class="box">☐</span><span>Confirmar que las transferencias no se pierden y definir si deben impactar en finanzas.</span></li>
+<li class="task"><span class="box">☐</span><span>Repetir el cierre y verificar que no haya movimientos pendientes duplicados.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar el límite de 450 operaciones.</span></li>
+<li class="task"><span class="box">☐</span><span>Revisar el reparto del efectivo real en cierres multi-día.</span></li>
+</ul>
+<hr>
+<h2 id="s-7-control-de-finanzas">7. Control de finanzas<a class="anchor" href="#s-7-control-de-finanzas" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-7-1-objetivo-y-ux">7.1 Objetivo y UX<a class="anchor" href="#s-7-1-objetivo-y-ux" aria-label="Enlace a esta sección">#</a></h3>
+<p><code>controlfinanzas.html</code> es el tablero financiero. Permite:</p>
+<ul class="report-list">
+<li>Ver ingresos, egresos, balance neto y margen operativo.</li>
+<li>Filtrar por rango de fechas.</li>
+<li>Navegar por rubro (L1), subrubro (L2) y detalle (ALL).</li>
+<li>Seleccionar ítems y ver totales de la selección.</li>
+<li>Crear ingresos y egresos.</li>
+<li>Cargar medios de pago múltiples: efectivo, depósitos y transferencias.</li>
+<li>Editar y eliminar con PIN.</li>
+<li>Exportar a PDF jerárquico o simplificado.</li>
+<li>Cambiar el PIN maestro.</li>
+</ul>
+<h3 id="s-7-2-carga-y-normalizacion">7.2 Carga y normalización<a class="anchor" href="#s-7-2-carga-y-normalizacion" aria-label="Enlace a esta sección">#</a></h3>
+<p><code>cargarDatos()</code> hace <code>getDocs(collection(db, 'confinanzas'))</code> y normaliza cada documento:</p>
+<ul class="report-list">
+<li>Acepta campos en minúsculas y mayúsculas: <code>fecha</code>/<code>FECHA</code>, <code>rubro</code>/<code>RUBRO</code>, <code>subrubro</code>/<code>SUBRUBRO</code>, <code>detalle</code>/<code>DETALLE</code>, <code>monto</code>/<code>MONTO</code>, <code>tipo</code>/<code>TIPO</code>.</li>
+<li>Acepta fechas <code>YYYY-MM-DD</code>, <code>dd/mm/yyyy</code>, <code>Date</code>, <code>Timestamp</code> y <code>timestampMs</code>.</li>
+<li>Si <code>tipo</code> es <code>EGRESO</code>, o si no hay tipo y el monto es negativo, el monto normalizado es negativo.</li>
+<li>Si no hay fecha válida, el documento se descarta.</li>
+</ul>
+<p>Esto permite convivir con datos legacy, pero también significa que un documento con fecha mal cargada desaparece del tablero sin aviso. Conviene agregar un contador de descartados.</p>
+<h3 id="s-7-3-arbol-y-dashboard">7.3 Árbol y dashboard<a class="anchor" href="#s-7-3-arbol-y-dashboard" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><code>construirArbol(rows)</code> agrupa por rubro y subrubro, sumando montos.</li>
+<li><code>resumir(rows)</code> separa ingresos (<code>monto &gt;= 0</code>) y egresos (<code>monto &lt; 0</code>).</li>
+<li><code>updateDashboardValues</code> muestra ingresos, egresos, balance y margen.</li>
+<li>El árbol permite seleccionar rubros, subrubros o ítems; la selección alimenta los totales y la exportación PDF.</li>
+<li><code>construirOpciones(allRows)</code> arma los datalists de rubro/subrubro con todos los datos, no solo el rango filtrado.</li>
+</ul>
+<h3 id="s-7-4-alta-de-un-registro">7.4 Alta de un registro<a class="anchor" href="#s-7-4-alta-de-un-registro" aria-label="Enlace a esta sección">#</a></h3>
+<p>El modal permite:</p>
+<ul class="report-list">
+<li>Fecha.</li>
+<li>Tipo <code>INGRESO</code>/<code>EGRESO</code>.</li>
+<li>Rubro, subrubro y detalle.</li>
+<li>Monto.</li>
+<li>Efectivo.</li>
+<li>Depósitos con referencia.</li>
+<li>Transferencias con referencia.</li>
+</ul>
+<p>Validaciones:</p>
+<ul class="report-list">
+<li>Fecha, rubro, subrubro y detalle obligatorios.</li>
+<li>Monto mayor a cero.</li>
+<li>Al menos un medio de pago.</li>
+<li>La suma de medios de pago debe coincidir con el monto (tolerancia 0,01).</li>
+<li>Límite de 450 operaciones por batch.</li>
+</ul>
+<p>Al guardar:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>batch.set(mainRef, {
+  id: mainRef.id,
+  fecha: "YYYY-MM-DD",
+  rubro,
+  subrubro,
+  detalle: detalleConPagos(detalleBase, pagos),
+  monto: round2(monto),
+  usuario: usuarioActivo,
+  tipo: "INGRESO" | "EGRESO",
+  origen: "MANUAL",
+  pagos: { efectivo, depositos, transferencias },
+  timestamp: serverTimestamp(),
+  timestampMs: Date.now()
+});</code></pre></div>
+<h3 id="s-7-5-impuesto-ley-25413">7.5 Impuesto Ley 25413<a class="anchor" href="#s-7-5-impuesto-ley-25413" aria-label="Enlace a esta sección">#</a></h3>
+<p>Por cada transferencia se agrega un egreso:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>{
+  fecha,
+  rubro: "CUENTA BANCARIA",
+  subrubro: "IMPUESTO LEY 25413",
+  detalle: "... | LEY 25413 (0.6% de $...) | Op: ...",
+  monto: round2(montoTransferencia * 0.006),
+  usuario,
+  tipo: "EGRESO",
+  origen: "IMPUESTO",
+  referencia: mainRef.id,
+  timestamp: serverTimestamp(),
+  timestampMs: ahora
+}</code></pre></div>
+<p>El impuesto se calcula solo sobre transferencias, no sobre depósitos. Hay que confirmar si esa es la regla de negocio.</p>
+<h3 id="s-7-6-edicion-y-eliminacion-con-pin">7.6 Edición y eliminación con PIN<a class="anchor" href="#s-7-6-edicion-y-eliminacion-con-pin" aria-label="Enlace a esta sección">#</a></h3>
+<p>El flujo es transaccional:</p>
+<ol>
+<li>Se lee <code>seguridad/pin</code>.</li>
+<li>Si el PIN coincide con <code>dinamico</code>, se rota a un nuevo PIN de 4 caracteres.</li>
+<li>Si coincide con <code>maestro</code>, no se rota.</li>
+<li>Se registra en <code>historialPin</code>.</li>
+<li>Si es eliminación, se borra el documento, se guarda el anterior en <code>auditoria</code> y se crea una alarma <code>ELIMINACIÓN</code>.</li>
+<li>Si es edición, se actualiza el documento, se guarda <code>antes</code>/<code>despues</code> en <code>auditoria</code> y se crea una alarma <code>MODIFICACIÓN</code>.</li>
+</ol>
+<p>Todo ocurre dentro de <code>runTransaction</code>, de modo que si una escritura falla, el PIN dinámico no se consume. Es el patrón correcto y debería replicarse en <code>controlstock</code> y <code>treeview</code>.</p>
+<h3 id="s-7-7-advertencia-para-registros-de-arqueo">7.7 Advertencia para registros de arqueo<a class="anchor" href="#s-7-7-advertencia-para-registros-de-arqueo" aria-label="Enlace a esta sección">#</a></h3>
+<p><code>esDeArqueo(raw)</code> detecta <code>origen</code>/<code>ORIGEN</code> igual a <code>ARQUEO</code>.</p>
+<ul class="report-list">
+<li>Al editar, muestra: “Registro generado por un arqueo. Si lo modificás, el arqueo no se actualiza.”</li>
+<li>Al eliminar, pide confirmación: “Este registro fue generado por un arqueo. Si lo eliminás, el arqueo quedará sin su ingreso en finanzas.”</li>
+</ul>
+<p>La advertencia es correcta, pero la edición/eliminación sigue permitida. Si se elimina el ingreso de arqueo, el documento <code>arqueos</code> queda inconsistente. Hay que decidir si se bloquea o si se permite con una conciliación posterior.</p>
+<h3 id="s-7-8-exportacion-pdf">7.8 Exportación PDF<a class="anchor" href="#s-7-8-exportacion-pdf" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>Usa jsPDF y jsPDF-AutoTable desde CDN.</li>
+<li>Genera dos modos: jerárquico y simplificado.</li>
+<li>Incluye fecha de generación, agrupaciones y pie de página.</li>
+<li>Si el CDN no está disponible, muestra un toast de error.</li>
+</ul>
+<p>Para uso offline o en redes restringidas, conviene empaquetar las librerías o generar el PDF en el servidor.</p>
+<h3 id="s-7-9-contrato-de-confinanzas">7.9 Contrato de <code>confinanzas</code><a class="anchor" href="#s-7-9-contrato-de-confinanzas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Documento manual:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>{
+  id: "&lt;docId&gt;",
+  fecha: "2026-10-26",
+  rubro: "OPERATIVO",
+  subrubro: "COMBUSTIBLE",
+  detalle: "Nafta camión | PAGOS: Efvo: $15.000,00 | Transf: $3.000,00 (Op:9988)",
+  monto: 18000,
+  usuario: "admin",
+  tipo: "EGRESO",
+  origen: "MANUAL",
+  pagos: {
+    efectivo: 15000,
+    depositos: [{ monto: 0, ref: "" }],
+    transferencias: [{ monto: 3000, ref: "9988" }]
+  },
+  timestamp: &lt;serverTimestamp&gt;,
+  timestampMs: 179...
+}</code></pre></div>
+<p>Documento de arqueo: ver capítulo 6.6. Documento de impuesto: ver capítulo 7.5.</p>
+<h3 id="s-7-10-checklist-especifico-de-finanzas">7.10 Checklist específico de finanzas<a class="anchor" href="#s-7-10-checklist-especifico-de-finanzas" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Confirmar que <code>confinanzas</code> tenga datos reales o cargar un set de prueba.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar lectura de documentos legacy con campos en mayúsculas y fechas <code>dd/mm/yyyy</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar alta de ingreso y egreso con efectivo, depósito y transferencia.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar el impuesto 0,6% por cada transferencia.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar que el total de medios de pago coincida con el monto.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar edición con PIN dinámico y verificar la rotación.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar edición con PIN maestro y verificar que no rota.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar <code>historialPin</code>, <code>auditoria</code> y <code>alarmas</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar eliminación y confirmar que el documento anterior queda en auditoría.</span></li>
+<li class="task"><span class="box">☐</span><span>Revisar qué pasa con el impuesto asociado al editar/eliminar la transferencia.</span></li>
+<li class="task"><span class="box">☐</span><span>Probar exportación PDF con y sin CDN.</span></li>
+<li class="task"><span class="box">☐</span><span>Revisar el rendimiento con una colección grande.</span></li>
+</ul>
+<hr>
+<h2 id="s-8-modelo-de-datos-y-contratos">8. Modelo de datos y contratos<a class="anchor" href="#s-8-modelo-de-datos-y-contratos" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-8-1-colecciones">8.1 Colecciones<a class="anchor" href="#s-8-1-colecciones" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Colección</th>
+<th>Uso</th>
+<th>Campos clave</th>
+</tr></thead><tbody>
+<tr>
+<td><code>usuarios</code></td>
+<td>Usuarios y permisos</td>
+<td>doc id = usuario; <code>nombre_mostrar</code>, <code>clave</code>, <code>FORMULARIO</code>, <code>CLIENTES</code>, <code>PRECIOS</code>, <code>USUARIOS</code>, <code>ALARMAS</code>, <code>TABLERO</code>, <code>STOCK</code>, <code>CARGA</code>, <code>FINANZAS</code>, <code>CONFINANZAS</code>, <code>GASTOS</code>, <code>PIN_DINAMICO</code>, <code>FLOTANTES</code></td>
+</tr>
+<tr>
+<td><code>tokens</code></td>
+<td>Sesiones</td>
+<td><code>usuario</code>, <code>nombre_mostrar</code>, <code>creado</code>, <code>expira</code></td>
+</tr>
+<tr>
+<td><code>clientes</code></td>
+<td>Maestro de clientes</td>
+<td><code>nombre</code>, <code>zona</code>, <code>categoria</code>, <code>plata</code>, <code>env10</code>, <code>env15</code>, <code>env45</code>, <code>envases</code>, acuerdos</td>
+</tr>
+<tr>
+<td><code>precios</code></td>
+<td>Lista de precios</td>
+<td><code>categoria</code>, <code>tipo</code>, <code>precio</code></td>
+</tr>
+<tr>
+<td><code>configuracion</code></td>
+<td>Listas y parámetros</td>
+<td><code>listas</code> (zonas/categorías), <code>parametros</code> (rangos/comisiones)</td>
+</tr>
+<tr>
+<td><code>movimientos</code></td>
+<td>Operaciones de campo</td>
+<td><code>USUARIO</code>, <code>TIPO</code>, <code>FECHA</code>, <code>HORA</code>, <code>E$</code>, <code>T$</code>, <code>TOTAL</code>, <code>G</code>, <code>GASTO_TOTAL</code>, <code>COMISION_TOTAL</code>, <code>ID_CLIENTE</code>, <code>N</code>, <code>ARQUEO_ID</code></td>
+</tr>
+<tr>
+<td><code>ccarga</code></td>
+<td>Viajes / control de carga</td>
+<td><code>idViaje</code>, <code>chofer</code>, <code>estado</code>, <code>tipoViaje</code>, <code>timestampMs</code></td>
+</tr>
+<tr>
+<td><code>turnos</code></td>
+<td>Apertura/cierre de stock</td>
+<td><code>estado</code>, <code>timestampAperturaMs</code>, <code>timestampCierreMs</code></td>
+</tr>
+<tr>
+<td><code>patrimonio/totales</code></td>
+<td>Stock global</td>
+<td><code>env10</code>, <code>env15</code>, <code>env45</code></td>
+</tr>
+<tr>
+<td><code>seguridad/pin</code></td>
+<td>PIN dinámico y maestro</td>
+<td><code>dinamico</code>, <code>maestro</code>, <code>version_datos</code>, <code>actualizadoPor</code>, <code>actualizadoTs</code></td>
+</tr>
+<tr>
+<td><code>historialPin</code></td>
+<td>Historial de PIN</td>
+<td><code>fecha_hora</code>, <code>usuario</code>, <code>accion</code>, <code>tipo</code></td>
+</tr>
+<tr>
+<td><code>alarmas</code></td>
+<td>Alertas del sistema</td>
+<td><code>tipo</code>, <code>descripcion</code>, <code>usuario</code>, <code>pendiente</code>, <code>fecha_hora</code></td>
+</tr>
+<tr>
+<td><code>auditoria</code></td>
+<td>Trazabilidad</td>
+<td><code>tipo</code>, <code>finId</code>/<code>movId</code>, <code>usuario</code>, <code>pinTipo</code>, <code>antes</code>, <code>despues</code>, <code>fecha_hora</code></td>
+</tr>
+<tr>
+<td><code>papelera_movimientos</code></td>
+<td>Movimientos eliminados</td>
+<td>documento original + <code>_eliminado</code></td>
+</tr>
+<tr>
+<td><code>arqueos</code></td>
+<td>Cierres de caja</td>
+<td>ver capítulo 6.5</td>
+</tr>
+<tr>
+<td><code>confinanzas</code></td>
+<td>Movimientos financieros</td>
+<td>ver capítulos 6.6 y 7.9</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-8-2-convenciones-que-no-se-deben-romper">8.2 Convenciones que no se deben romper<a class="anchor" href="#s-8-2-convenciones-que-no-se-deben-romper" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><code>movimientos.FECHA</code> se guarda como <code>dd/mm/yyyy</code>; se usa en consultas por <code>in</code> y en agrupaciones.</li>
+<li><code>confinanzas.fecha</code> se guarda como <code>YYYY-MM-DD</code> en documentos nuevos; la UI tolera <code>dd/mm/yyyy</code> en documentos viejos.</li>
+<li>Los importes son números, no strings con formato.</li>
+<li>Los nombres de campos de <code>movimientos</code> se conservan en mayúsculas y con símbolos (<code>E$</code>, <code>T$</code>).</li>
+<li>El ID del documento de venta es <code>N</code> (<code>V-...</code>), lo que da idempotencia.</li>
+<li>Los textos que se renderizan con <code>innerHTML</code> deben escaparse; <code>arqueo</code> y <code>controlfinanzas</code> ya tienen helpers <code>esc</code>/<code>plain</code>/<code>escAttr</code>.</li>
+<li>Los documentos de <code>arqueos</code> usan <code>fecha</code> <code>dd/mm/yyyy</code> y <code>confinanzas</code> usa <code>YYYY-MM-DD</code>; no unificar sin migrar datos.</li>
+</ul>
+<h3 id="s-8-3-ejemplo-de-movimiento-de-venta">8.3 Ejemplo de movimiento de venta<a class="anchor" href="#s-8-3-ejemplo-de-movimiento-de-venta" aria-label="Enlace a esta sección">#</a></h3>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>{
+  TIPO: "VENTA",
+  FECHA: "26/10/2026",
+  HORA: "18:30:00",
+  N: "V-20261026183000ABC",
+  C: "CLIENTE",
+  "E$": 15000,
+  "T$": 3000,
+  TOTAL: 18000,
+  G: "",
+  GASTO_TOTAL: 0,
+  COMISION_TOTAL: 450,
+  ID_CLIENTE: "abc123",
+  USUARIO: "jperez",
+  ARQUEO_ID: "ARQ-20261026-A1B2",
+  ARQUEO_FECHA: "26/10/2026",
+  ARQUEO_TS: 179...
+}</code></pre></div>
+<h3 id="s-8-4-indices-y-consultas">8.4 Índices y consultas<a class="anchor" href="#s-8-4-indices-y-consultas" aria-label="Enlace a esta sección">#</a></h3>
+<p>Consultas actuales:</p>
+<ul class="report-list">
+<li><code>movimientos</code> por <code>FECHA</code> en bloques de 30 (<code>in</code>), en arqueo y treeview.</li>
+<li><code>ccarga</code> por <code>estado</code> en <code>['EN_RUTA', 'COMPRA_EN_RUTA']</code>.</li>
+<li><code>turnos</code> por <code>timestampAperturaMs</code> con <code>orderBy</code> y <code>limit</code>.</li>
+<li><code>turnos</code> por <code>estado == 'ABIERTO'</code>.</li>
+<li><code>alarmas</code> por <code>pendiente == true</code> para el contador.</li>
+<li><code>alarmas</code> con <code>orderBy('fecha_hora', 'desc')</code>, <code>limit(50)</code>.</li>
+<li><code>confinanzas</code>: lectura completa.</li>
+</ul>
+<p>No se detectaron consultas compuestas que exijan un índice compuesto, pero conviene verificar en la consola de Firebase al ejecutar con datos reales. Si se agregan filtros por rango y orden, aparecerán índices.</p>
+<h3 id="s-8-5-limites">8.5 Límites<a class="anchor" href="#s-8-5-limites" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>Firestore permite 500 escrituras por batch; el código usa 450.</li>
+<li>El operador <code>in</code> admite 30 valores; arqueo y treeview ya parten las fechas en bloques de 30.</li>
+<li><code>controlfinanzas</code> lee toda la colección; a partir de unos miles de documentos conviene paginar o filtrar por rango con un campo indexado.</li>
+<li>Las transacciones tienen límites de reintentos y de tamaño; el arqueo usa batch, no transacción, porque solo necesita atomicidad.</li>
+</ul>
+<hr>
+<h2 id="s-9-seguridad-permisos-y-hallazgos">9. Seguridad, permisos y hallazgos<a class="anchor" href="#s-9-seguridad-permisos-y-hallazgos" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-9-1-flujo-de-autenticacion-actual">9.1 Flujo de autenticación actual<a class="anchor" href="#s-9-1-flujo-de-autenticacion-actual" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><code>index.html</code> envía usuario y clave a <code>/api/login</code>.</li>
+<li><code>api/login.js</code> lee <code>usuarios/{username}</code> con el SDK cliente de Firebase.</li>
+<li>Compara <code>String(userData.clave) === String(password)</code>.</li>
+<li>Crea un documento en <code>tokens</code> con <code>addDoc</code>.</li>
+<li>Devuelve <code>tokenId</code>, <code>nombre</code> y permisos.</li>
+<li>El frontend guarda el token en <code>sessionStorage</code> y navega con <code>?k=tokenId</code>.</li>
+<li>Cada página lee <code>tokens/{k}</code> y comprueba <code>expira</code>.</li>
+<li>Algunas páginas leen <code>usuarios/{usuario}</code> para permisos; otras solo confían en el token.</li>
+</ol>
+<p>No hay Firebase Authentication, no hay cookies de sesión, no hay firma de token y no hay validación del lado servidor en cada operación.</p>
+<h3 id="s-9-2-matriz-de-controles-por-modulo">9.2 Matriz de controles por módulo<a class="anchor" href="#s-9-2-matriz-de-controles-por-modulo" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Módulo</th>
+<th>Valida token</th>
+<th>Valida permiso</th>
+<th>Fuente del permiso</th>
+<th>Riesgo</th>
+</tr></thead><tbody>
+<tr>
+<td><code>index.html</code></td>
+<td>No aplica</td>
+<td>No aplica</td>
+<td><code>/api/login</code></td>
+<td>Credenciales en texto plano</td>
+</tr>
+<tr>
+<td><code>inicio.html</code></td>
+<td>Sí</td>
+<td>Sí</td>
+<td><code>usuarios/{usuario}</code></td>
+<td>Correcto, pero UI</td>
+</tr>
+<tr>
+<td><code>administrativo.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Acceso directo sin <code>FINANZAS</code></td>
+</tr>
+<tr>
+<td><code>arqueo.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Acceso directo sin <code>FINANZAS</code></td>
+</tr>
+<tr>
+<td><code>controlfinanzas.html</code></td>
+<td>Sí</td>
+<td>Sí</td>
+<td><code>usuarios/{usuario}.CONFINANZAS</code></td>
+<td>Correcto, pero reglas</td>
+</tr>
+<tr>
+<td><code>usuarios.html</code></td>
+<td>Sí</td>
+<td>Sí</td>
+<td><code>sessionStorage.vm_perms</code></td>
+<td>Manipulable</td>
+</tr>
+<tr>
+<td><code>precios.html</code></td>
+<td>Sí</td>
+<td>Sí</td>
+<td><code>sessionStorage.vm_perms</code></td>
+<td>Manipulable</td>
+</tr>
+<tr>
+<td><code>clientes.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Token válido basta</td>
+</tr>
+<tr>
+<td><code>controlcarga.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Token válido basta</td>
+</tr>
+<tr>
+<td><code>controlstock.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Token válido basta</td>
+</tr>
+<tr>
+<td><code>treeview.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Token válido basta</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td>Sí</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Token válido basta</td>
+</tr>
+<tr>
+<td><code>index4.html</code> / <code>app.js</code></td>
+<td>Sí, solo URL</td>
+<td><strong>No</strong></td>
+<td>—</td>
+<td>Token válido basta; recarga rompe</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-9-3-hallazgos">9.3 Hallazgos<a class="anchor" href="#s-9-3-hallazgos" aria-label="Enlace a esta sección">#</a></h3>
+<h4 id="f-01-reglas-de-firestore-desconocidas-critica">F-01 — Reglas de Firestore desconocidas (crítica)</h4>
+<p><strong>Evidencia:</strong> no hay <code>firestore.rules</code>, <code>firebase.json</code> ni documentación de reglas en VMGAS2. Todas las páginas escriben directo desde el navegador.</p>
+<p><strong>Impacto:</strong> si las reglas son abiertas (<code>allow read, write: if true</code>), cualquier persona con la <code>apiKey</code> pública puede leer/escribir <code>usuarios</code>, <code>tokens</code>, <code>confinanzas</code>, <code>arqueos</code>, <code>movimientos</code>, <code>seguridad/pin</code>, etc. Si están cerradas, las escrituras fallarán porque no hay <code>request.auth</code>.</p>
+<p><strong>Recomendación:</strong> definir el modelo antes de seguir. Opción A: Firebase Auth con custom tokens y reglas por claims. Opción B: mover todas las escrituras a Vercel con Admin SDK y dejar el navegador solo con lecturas controladas. No seguir agregando módulos con reglas abiertas.</p>
+<h4 id="f-02-arqueo-y-administrativo-no-validan-finanzas-alta">F-02 — <code>arqueo</code> y <code>administrativo</code> no validan <code>FINANZAS</code> (alta)</h4>
+<p><strong>Evidencia:</strong> <code>arqueo.html:416-435</code> solo valida <code>tokens/{k}</code>; <code>administrativo.html:187-216</code> también. <code>inicio.html:661</code> oculta el tile según <code>FINANZAS</code>, pero la URL directa no pasa por el menú.</p>
+<p><strong>Impacto:</strong> cualquier usuario con un token válido puede abrir el submenú y el arqueo, y si las reglas lo permiten, escribir <code>arqueos</code>, <code>confinanzas</code>, <code>alarmas</code> y actualizar <code>movimientos</code>.</p>
+<p><strong>Recomendación:</strong> replicar el chequeo de <code>controlfinanzas</code> (<code>usuarios/{usuario}.FINANZAS</code>) en <code>administrativo</code> y <code>arqueo</code>, y aplicar la misma regla en Firestore.</p>
+<h4 id="f-03-pin-maestro-se-puede-fijar-si-esta-vacio-alta">F-03 — PIN maestro se puede fijar si está vacío (alta)</h4>
+<p><strong>Evidencia:</strong> <code>controlfinanzas.html:1552</code>:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>if (maestro &amp;&amp; oldPin.toLowerCase() !== maestro) {
+    throw new Error('PIN actual incorrecto.');
+}</code></pre></div>
+<p>Si <code>maestro</code> está vacío o no existe, la condición no se cumple y se acepta cualquier <code>oldPin</code>.</p>
+<p><strong>Impacto:</strong> un usuario con acceso a la página puede establecer un PIN maestro nuevo sin conocer el anterior. Además, el cambio no está en una transacción y no valida permisos.</p>
+<p><strong>Recomendación:</strong> exigir que <code>maestro</code> exista y sea válido; si no existe, permitir el bootstrap solo desde un flujo administrativo auditado. Usar transacción y validar permiso.</p>
+<h4 id="f-04-index4-pierde-el-token-al-recargar-alta">F-04 — <code>index4</code> pierde el token al recargar (alta)</h4>
+<p><strong>Evidencia:</strong> <code>app.js:18-22</code> toma <code>k</code> solo de <code>params.get('k')</code>/<code>params.get('token')</code> y luego hace <code>history.replaceState</code> para borrar el query. No lee <code>sessionStorage.vm_token</code>.</p>
+<p><strong>Impacto:</strong> al recargar la página de venta, <code>k</code> queda vacío y redirige a <code>index.html</code>, perdiendo el formulario cargado y la posibilidad de reintentar.</p>
+<p><strong>Recomendación:</strong> agregar <code>sessionStorage.getItem('vm_token')</code> como fallback, como hacen las demás páginas.</p>
+<h4 id="f-05-permisos-de-ui-manipulables-media-alta">F-05 — Permisos de UI manipulables (media/alta)</h4>
+<p><strong>Evidencia:</strong> <code>usuarios.html:350-354</code> y <code>precios.html:374-376</code> leen <code>sessionStorage.vm_perms</code>. <code>sessionStorage</code> es editable por el usuario.</p>
+<p><strong>Impacto:</strong> un usuario puede habilitarse tiles o saltar el chequeo visual. No es una barrera de seguridad real.</p>
+<p><strong>Recomendación:</strong> no usar <code>sessionStorage</code> como fuente de autorización; leer <code>usuarios/{usuario}</code> y, sobre todo, aplicar reglas del lado Firestore.</p>
+<h4 id="f-06-login-sin-hash-ni-rate-limiting-alta">F-06 — Login sin hash ni rate limiting (alta)</h4>
+<p><strong>Evidencia:</strong> <code>api/login.js:40</code> compara <code>clave</code> en texto plano. No hay hash, bloqueo por intentos, captcha ni límite de tasa.</p>
+<p><strong>Impacto:</strong> si se filtra <code>usuarios</code>, las claves quedan expuestas; se puede hacer fuerza bruta contra <code>/api/login</code>.</p>
+<p><strong>Recomendación:</strong> migrar a Firebase Auth o hashear con bcrypt/argon2; agregar rate limiting y auditoría de intentos.</p>
+<h4 id="f-07-tokens-en-url-media">F-07 — Tokens en URL (media)</h4>
+<p><strong>Evidencia:</strong> todas las páginas navegan con <code>?k=...</code>; algunas hacen <code>history.replaceState</code> para borrar el query, pero los enlaces internos lo vuelven a poner.</p>
+<p><strong>Impacto:</strong> el token puede quedar en historial, logs de proxy, capturas o enlaces compartidos. La expiración de 4 horas limita el daño, pero no lo elimina.</p>
+<p><strong>Recomendación:</strong> usar cookies <code>HttpOnly</code>/<code>SameSite</code> o Firebase Auth; si se mantiene el query, evitar registrarlo y no compartir URLs.</p>
+<h4 id="f-08-controlfinanzas-lee-toda-la-coleccion-media">F-08 — <code>controlfinanzas</code> lee toda la colección (media)</h4>
+<p><strong>Evidencia:</strong> <code>controlfinanzas.html:711</code> hace <code>getDocs(collection(db, 'confinanzas'))</code> sin filtro ni paginación.</p>
+<p><strong>Impacto:</strong> a medida que crece la colección, aumenta el tiempo de carga y el consumo. El filtro de fechas se hace en el navegador, no en Firestore.</p>
+<p><strong>Recomendación:</strong> agregar un campo índice (<code>fecha</code> ya existe) y consultar por rango; paginar si hace falta. Mantener la lectura completa solo como fallback.</p>
+<h4 id="f-09-impuestos-y-arqueos-no-se-recalculan-media">F-09 — Impuestos y arqueos no se recalculan (media)</h4>
+<p><strong>Evidencia:</strong> al editar o eliminar un registro manual con transferencias, <code>controlfinanzas</code> no actualiza ni elimina los documentos <code>origen: "IMPUESTO"</code> asociados. Al editar/eliminar un registro <code>origen: "ARQUEO"</code>, el módulo avisa pero no recalcula <code>arqueos</code>.</p>
+<p><strong>Impacto:</strong> los totales de finanzas pueden quedar inconsistentes con los impuestos o con el arqueo.</p>
+<p><strong>Recomendación:</strong> definir una política: bloquear la edición/eliminación de registros derivados, o recalcular en una transacción y registrar la conciliación.</p>
+<h4 id="f-10-pin-en-controlstock-y-treeview-sin-transaccion-media">F-10 — PIN en <code>controlstock</code> y <code>treeview</code> sin transacción (media)</h4>
+<p><strong>Evidencia:</strong> <code>controlstock.html:529-571</code> valida el PIN y luego hace un batch; <code>treeview.html:1001-1118</code> valida y luego escribe. La validación y la escritura no son atómicas.</p>
+<p><strong>Impacto:</strong> dos pestañas podrían usar el mismo PIN dinámico antes de que se rote.</p>
+<p><strong>Recomendación:</strong> usar <code>runTransaction</code> como en <code>controlfinanzas</code>.</p>
+<h4 id="f-11-enlaces-y-paginas-faltantes-media">F-11 — Enlaces y páginas faltantes (media)</h4>
+<p><strong>Evidencia:</strong> <code>administrativo.html:207-209</code> enlaza remitos, comisiones y transferencias; <code>inicio.html:335-365</code> enlaza tablero, micaja y recepción. Ninguno existe en VMGAS2.</p>
+<p><strong>Impacto:</strong> errores 404 para usuarios con permisos.</p>
+<p><strong>Recomendación:</strong> ocultar los enlaces hasta migrar las páginas o crear placeholders claros.</p>
+<h4 id="f-12-pwa-rota-baja">F-12 — PWA rota (baja)</h4>
+<p><strong>Evidencia:</strong> <code>index.html:8</code> referencia <code>/site.webmanifest</code> y <code>index.html:410-412</code> registra <code>/sw.js</code>; ninguno existe.</p>
+<p><strong>Impacto:</strong> 404 en consola; no hay instalación ni cache offline.</p>
+<p><strong>Recomendación:</strong> agregar los archivos o quitar el registro.</p>
+<h4 id="f-13-api-clientes-js-es-un-mock-baja">F-13 — <code>api/clientes.js</code> es un mock (baja)</h4>
+<p><strong>Evidencia:</strong> devuelve <code>[{id:1,nombre:"Juan"},{id:2,nombre:"Pedro"}]</code> y no escribe Firestore.</p>
+<p><strong>Impacto:</strong> si alguna pantalla lo usa, muestra datos falsos. <code>clientes.html</code> hoy usa Firestore directo, así que probablemente sea código muerto.</p>
+<p><strong>Recomendación:</strong> eliminar o implementar; documentar que no es la fuente de clientes.</p>
+<h4 id="f-14-fechas-dependientes-de-zona-horaria-baja-media">F-14 — Fechas dependientes de zona horaria (baja/media)</h4>
+<p><strong>Evidencia:</strong> se usa <code>new Date()</code> y <code>toLocaleDateString('es-AR')</code> en el navegador; <code>confinanzas</code> usa <code>fechaISO</code> local.</p>
+<p><strong>Impacto:</strong> cerca de medianoche, un movimiento puede caer en un día distinto según la zona del dispositivo.</p>
+<p><strong>Recomendación:</strong> fijar <code>America/Argentina/Buenos_Aires</code> en la lógica de fechas o usar un campo timestamp y derivar la fecha en un solo lugar.</p>
+<h3 id="s-9-4-propuesta-de-reglas-conceptual">9.4 Propuesta de reglas (conceptual)<a class="anchor" href="#s-9-4-propuesta-de-reglas-conceptual" aria-label="Enlace a esta sección">#</a></h3>
+<p>No crear reglas copiando este bloque sin antes definir autenticación. La idea es:</p>
+<div class="code-wrap"><div class="code-label">JS</div><pre><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function has(perm) {
+      return signedIn() &amp;&amp; request.auth.token[perm] == true;
+    }
+
+    match /confinanzas/{id} {
+      allow read: if has('CONFINANZAS') || has('FINANZAS');
+      allow write: if has('CONFINANZAS') || has('FINANZAS');
+    }
+
+    match /arqueos/{id} {
+      allow read: if has('FINANZAS');
+      allow write: if has('FINANZAS');
+    }
+
+    match /movimientos/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if signedIn();
+      // ideal: restringir los campos ARQUEO_* a FINANZAS
+    }
+  }
+}</code></pre></div>
+<p>Para que esto funcione hace falta Firebase Auth y custom claims. Sin Auth, las reglas no pueden saber quién es el usuario; cualquier regla que dependa de <code>request.auth</code> bloqueará todo.</p>
+<h3 id="s-9-5-alternativa-recomendada">9.5 Alternativa recomendada<a class="anchor" href="#s-9-5-alternativa-recomendada" aria-label="Enlace a esta sección">#</a></h3>
+<p>Si no se quiere introducir Firebase Auth ahora:</p>
+<ol>
+<li>Mantener <code>/api/login</code> y crear una sesión firmada (cookie <code>HttpOnly</code>).</li>
+<li>Mover todas las escrituras a funciones <code>/api</code> con Admin SDK.</li>
+<li>Dejar el navegador solo con lecturas a través de la API o con reglas de solo lectura.</li>
+<li>Validar permisos en el servidor en cada operación.</li>
+</ol>
+<p>Es más trabajo inicial, pero evita depender de reglas abiertas y permite auditar mejor.</p>
+<hr>
+<h2 id="s-10-cambios-en-html-js-detalle">10. Cambios en HTML/JS (detalle)<a class="anchor" href="#s-10-cambios-en-html-js-detalle" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-10-1-tabla-de-cambios">10.1 Tabla de cambios<a class="anchor" href="#s-10-1-tabla-de-cambios" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Archivo</th>
+<th>Antes</th>
+<th>Ahora</th>
+<th>Cambio principal</th>
+</tr></thead><tbody>
+<tr>
+<td><code>index.html</code></td>
+<td>Login con lectura de <code>usuarios</code> y <code>addDoc</code> en el navegador</td>
+<td>Login contra <code>/api/login</code></td>
+<td>La clave y el token se manejan en el servidor</td>
+</tr>
+<tr>
+<td><code>inicio.html</code></td>
+<td>Alarmas por Apps Script</td>
+<td><code>getCountFromServer</code> en Firestore</td>
+<td>Menos dependencia del Web App</td>
+</tr>
+<tr>
+<td><code>index4.html</code></td>
+<td>1.906 líneas con lógica inline</td>
+<td>258 líneas + <code>app.js</code></td>
+<td>Separación de UI y lógica</td>
+</tr>
+<tr>
+<td><code>app.js</code></td>
+<td>1.427 líneas, llamadas a Apps Script</td>
+<td>1.589 líneas, Firestore + cola offline</td>
+<td>Transacción idempotente y offline</td>
+</tr>
+<tr>
+<td><code>administrativo.html</code></td>
+<td>Submenú con enlaces legacy</td>
+<td>Mismos enlaces + arqueo</td>
+<td>Falta chequeo de permiso y páginas</td>
+</tr>
+<tr>
+<td><code>clientes.html</code></td>
+<td><code>listclientes</code>/<code>saveclientes</code></td>
+<td>Firestore + batch</td>
+<td>Migración directa</td>
+</tr>
+<tr>
+<td><code>precios.html</code></td>
+<td><code>listprecios</code>/<code>saveprecios</code></td>
+<td>Firestore + batch</td>
+<td>Migración directa</td>
+</tr>
+<tr>
+<td><code>usuarios.html</code></td>
+<td>Firestore + guardado</td>
+<td>Firestore + batch y switches</td>
+<td>Reescritura de guardado</td>
+</tr>
+<tr>
+<td><code>controlcarga.html</code></td>
+<td><code>getpendingtrips</code>/<code>savetransporte</code></td>
+<td>Firestore <code>ccarga</code>/<code>turnos</code></td>
+<td>Migración directa</td>
+</tr>
+<tr>
+<td><code>controlstock.html</code></td>
+<td><code>getstockstatus</code>/<code>savestock</code></td>
+<td>Firestore <code>turnos</code>/<code>patrimonio</code>/<code>movimientos</code></td>
+<td>Cálculo teórico reimplementado</td>
+</tr>
+<tr>
+<td><code>treeview.html</code></td>
+<td>696 líneas, vista básica</td>
+<td>1.252 líneas, auditoría y edición</td>
+<td>Módulo ampliado</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td>Todo Apps Script</td>
+<td>Lista Firestore; pagos Apps Script</td>
+<td>Migración parcial</td>
+</tr>
+<tr>
+<td><code>arqueo.html</code></td>
+<td>653 líneas, API <code>savearqueo</code></td>
+<td>1.011 líneas, Firestore</td>
+<td>Módulo nuevo</td>
+</tr>
+<tr>
+<td><code>controlfinanzas.html</code></td>
+<td>938 líneas, API <code>getfinancetree</code></td>
+<td>1.775 líneas, Firestore</td>
+<td>Reescritura completa</td>
+</tr>
+<tr>
+<td><code>style.css</code></td>
+<td>Estilos legacy</td>
+<td>Estilos compartidos</td>
+<td>Usado por <code>index4</code></td>
+</tr>
+<tr>
+<td><code>api/login.js</code></td>
+<td>No existía</td>
+<td>Login serverless</td>
+<td>Nuevo</td>
+</tr>
+<tr>
+<td><code>api/clientes.js</code></td>
+<td>No existía</td>
+<td>Stub</td>
+<td>Incompleto</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-10-2-patrones-repetidos">10.2 Patrones repetidos<a class="anchor" href="#s-10-2-patrones-repetidos" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><strong>Tema:</strong> <code>localStorage.vm_theme</code> con <code>light</code>/<code>dark</code>; cada página aplica la clase <code>light-mode</code>.</li>
+<li><strong>Loader:</strong> overlay con spinner y texto; algunas páginas tienen modo éxito.</li>
+<li><strong>Timeout:</strong> <code>TIMEOUT_SESION = 14400000</code> (4 horas) en varias páginas; <code>inicio</code> además tiene temporizador absoluto y “bomba de tiempo”.</li>
+<li><strong>Patovica:</strong> bloqueo entre 23:45 y 00:05; se repite en varias páginas.</li>
+<li><strong>Validación de token:</strong> <code>getDoc(doc(db,'tokens',k))</code> y comparación de <code>expira</code>.</li>
+<li><strong>Números:</strong> <code>num()</code> acepta formato argentino (<code>$ 1.234,56</code>).</li>
+<li><strong>Fechas:</strong> <code>parseFecha</code>/<code>normFecha</code> para legacy.</li>
+<li><strong>Escapado:</strong> <code>esc</code>, <code>plain</code>, <code>escAttr</code>.</li>
+<li><strong>Batch:</strong> <code>writeBatch</code> con límite 450.</li>
+</ul>
+<h3 id="s-10-3-configuracion-duplicada">10.3 Configuración duplicada<a class="anchor" href="#s-10-3-configuracion-duplicada" aria-label="Enlace a esta sección">#</a></h3>
+<p><code>firebaseConfig</code> aparece en:</p>
+<ul class="report-list">
+<li><code>administrativo.html</code></li>
+<li><code>alarmas.html</code></li>
+<li><code>arqueo.html</code></li>
+<li><code>clientes.html</code></li>
+<li><code>controlcarga.html</code></li>
+<li><code>controlfinanzas.html</code></li>
+<li><code>controlstock.html</code></li>
+<li><code>inicio.html</code></li>
+<li><code>precios.html</code></li>
+<li><code>usuarios.html</code></li>
+<li><code>app.js</code></li>
+<li><code>api/login.js</code> (por variables de entorno)</li>
+</ul>
+<p><code>treeview.html</code> usa un objeto inline sin variable <code>firebaseConfig</code>. <code>index.html</code> e <code>index4.html</code> no tienen configuración propia.</p>
+<p><strong>Recomendación:</strong> crear <code>firebase-config.js</code> que exporte <code>db</code> y <code>app</code>, e importarlo en todas las páginas. Para Vercel, usar variables de entorno en las APIs y una configuración pública separada.</p>
+<h3 id="s-10-4-restos-de-apps-script">10.4 Restos de Apps Script<a class="anchor" href="#s-10-4-restos-de-apps-script" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Archivo</th>
+<th style="text-align:right">Línea</th>
+<th>Uso</th>
+<th>Estado</th>
+</tr></thead><tbody>
+<tr>
+<td><code>app.js</code></td>
+<td style="text-align:right">17</td>
+<td><code>SCRIPT_URL</code></td>
+<td>Activo solo si <code>AUDIO_HABILITADO</code></td>
+</tr>
+<tr>
+<td><code>app.js</code></td>
+<td style="text-align:right">1482</td>
+<td><code>fetch(SCRIPT_URL)</code> para audio</td>
+<td>Desactivado por defecto</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td style="text-align:right">258</td>
+<td><code>API</code></td>
+<td>Activo</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td style="text-align:right">501</td>
+<td><code>add_pago</code></td>
+<td>Activo</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td style="text-align:right">529</td>
+<td><code>get_proximos_pagos</code></td>
+<td>Activo</td>
+</tr>
+</tbody></table></div>
+<p>No quedan llamadas a <code>google.script.run</code> en VMGAS2; el legacy usaba <code>fetch</code> al Web App, no <code>google.script.run</code>.</p>
+<h3 id="s-10-5-index4-y-app-js-en-detalle">10.5 <code>index4</code> y <code>app.js</code> en detalle<a class="anchor" href="#s-10-5-index4-y-app-js-en-detalle" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><code>index4.html</code> conserva el formulario, los modales, el GPS, el temporizador y los estilos.</li>
+<li><code>app.js</code> contiene utilidades, carga de datos, cálculo de precios/comisiones, validación de pagos, GPS, audio y guardado.</li>
+<li>La venta se guarda en <code>movimientos/{N}</code> dentro de una transacción; si el documento ya existe, devuelve <code>DUPLICADA</code>.</li>
+<li>Si el cliente es nuevo, se crea en la misma transacción y se incrementa <code>seguridad/pin.version_datos</code>.</li>
+<li>Si hay pago de deuda, se actualizan <code>plata</code>, <code>env10</code>, <code>env15</code>, <code>env45</code> con <code>increment</code>.</li>
+<li>La cola offline usa <code>localStorage</code> y un lock <code>sync_lock</code> para evitar sincronizaciones simultáneas.</li>
+<li>El audio se sube a Apps Script y se agrega a <code>G</code>/<code>AUDIO_URL</code>; hoy está desactivado.</li>
+</ul>
+<hr>
+<h2 id="s-11-pruebas-y-validacion">11. Pruebas y validación<a class="anchor" href="#s-11-pruebas-y-validacion" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-11-1-lo-que-ya-se-probo">11.1 Lo que ya se probó<a class="anchor" href="#s-11-1-lo-que-ya-se-probo" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li><code>index.html</code>: token inválido redirige a <code>index.html</code>; el flujo de login no se pudo probar sin <code>/api/login</code> desplegado.</li>
+<li><code>arqueo.html</code>: arranque, validación de token inválido y redirección; no se probó un cierre real.</li>
+<li><code>controlfinanzas.html</code>: prueba local con 9 movimientos demo; se validaron totales, árbol, selección, modales, área PIN y carga de librerías PDF; sin errores de consola.</li>
+<li><code>confinanzas</code>: verificación por REST de que la colección está vacía.</li>
+<li>No hay prueba end-to-end con token válido, datos reales ni reglas de Firestore.</li>
+</ul>
+<h3 id="s-11-2-matriz-de-pruebas-recomendada">11.2 Matriz de pruebas recomendada<a class="anchor" href="#s-11-2-matriz-de-pruebas-recomendada" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Caso</th>
+<th>Pasos</th>
+<th>Resultado esperado</th>
+</tr></thead><tbody>
+<tr>
+<td>Login válido</td>
+<td>Usuario/clave correctos</td>
+<td>Token creado; redirección a inicio</td>
+</tr>
+<tr>
+<td>Login inválido</td>
+<td>Clave incorrecta</td>
+<td>401; mensaje; sin token</td>
+</tr>
+<tr>
+<td>Token expirado</td>
+<td>Abrir módulo con token vencido</td>
+<td>Redirección a login</td>
+</tr>
+<tr>
+<td>Token inexistente</td>
+<td><code>?k=inventado</code></td>
+<td>Redirección a login</td>
+</tr>
+<tr>
+<td>Permisos de inicio</td>
+<td>Usuario sin FINANZAS</td>
+<td>No ve tile; no puede entrar por URL</td>
+</tr>
+<tr>
+<td>Arqueo sin pendientes</td>
+<td>Chofer al día</td>
+<td>Mensaje “todo al día”</td>
+</tr>
+<tr>
+<td>Arqueo un día</td>
+<td>Cerrar un día</td>
+<td><code>arqueos</code> + <code>confinanzas</code> + movimientos marcados</td>
+</tr>
+<tr>
+<td>Arqueo multi-día</td>
+<td>Cerrar varios días</td>
+<td>Un <code>arqueos</code> por día, mismo <code>idCierre</code></td>
+</tr>
+<tr>
+<td>Diferencia &lt;= 50</td>
+<td>Efectivo real cercano</td>
+<td>Caja balanceada; sin alarma</td>
+</tr>
+<tr>
+<td>Diferencia &gt; 50</td>
+<td>Efectivo real lejano</td>
+<td>Justificación obligatoria; alarma</td>
+</tr>
+<tr>
+<td>Reintento de arqueo</td>
+<td>Repetir el cierre</td>
+<td>Sin duplicados; movimientos ya marcados</td>
+</tr>
+<tr>
+<td>Finanzas alta</td>
+<td>Ingreso/egreso con multipago</td>
+<td>Documento + impuestos</td>
+</tr>
+<tr>
+<td>Finanzas edición</td>
+<td>PIN dinámico</td>
+<td>Cambio + rotación + auditoría</td>
+</tr>
+<tr>
+<td>Finanzas eliminación</td>
+<td>PIN maestro</td>
+<td>Borrado + auditoría + alarma</td>
+</tr>
+<tr>
+<td>Impuesto</td>
+<td>Transferencia de 1.000</td>
+<td>Egreso de 6,00</td>
+</tr>
+<tr>
+<td>PDF</td>
+<td>Exportar con CDN</td>
+<td>Archivo PDF válido</td>
+</tr>
+<tr>
+<td>Venta online</td>
+<td>Guardar venta</td>
+<td>Movimiento + cliente actualizado</td>
+</tr>
+<tr>
+<td>Venta offline</td>
+<td>Sin red, guardar</td>
+<td>Cola local; sync al volver</td>
+</tr>
+<tr>
+<td>Recarga index4</td>
+<td>Recargar con token</td>
+<td>No debe perder sesión</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>Abrir/cerrar turno</td>
+<td>Turno + alarmas si diferencia</td>
+</tr>
+<tr>
+<td>Treeview</td>
+<td>Editar/eliminar</td>
+<td>PIN + auditoría + papelera</td>
+</tr>
+<tr>
+<td>Alarmas</td>
+<td>Marcar resuelta</td>
+<td><code>pendiente: false</code></td>
+</tr>
+<tr>
+<td>Alarmas pago</td>
+<td>Alta vencimiento</td>
+<td>Depende de Apps Script</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-11-3-validaciones-de-datos">11.3 Validaciones de datos<a class="anchor" href="#s-11-3-validaciones-de-datos" aria-label="Enlace a esta sección">#</a></h3>
+<p>En la consola de Firestore o por REST:</p>
+<ul class="report-list">
+<li><code>arqueos</code>: contar documentos por <code>idCierre</code>; verificar que <code>sisTotal = sisEfectivo - sisGastos</code>; que <code>diferencia = realEfectivo - sisTotal</code>; que <code>movimientos</code> no esté vacío.</li>
+<li><code>movimientos</code>: verificar que los IDs listados en <code>arqueos.movimientos</code> tengan <code>ARQUEO_ID</code> igual al <code>idCierre</code>; que no haya movimientos marcados dos veces.</li>
+<li><code>confinanzas</code>: verificar que cada <code>idCierre</code> tenga un solo documento <code>origen: ARQUEO</code>; que los impuestos tengan <code>referencia</code> al documento principal; que no haya huérfanos.</li>
+<li><code>seguridad/pin</code>: verificar que <code>dinamico</code> rote después de una edición y que <code>maestro</code> no cambie.</li>
+<li><code>historialPin</code>: verificar una entrada por uso.</li>
+<li><code>auditoria</code>: verificar <code>antes</code>/<code>despues</code> en ediciones y el documento anterior en eliminaciones.</li>
+<li><code>alarmas</code>: verificar <code>pendiente: true</code> en las nuevas.</li>
+</ul>
+<h3 id="s-11-4-pruebas-de-seguridad">11.4 Pruebas de seguridad<a class="anchor" href="#s-11-4-pruebas-de-seguridad" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Intentar leer <code>confinanzas</code> sin token.</span></li>
+<li class="task"><span class="box">☐</span><span>Intentar escribir <code>arqueos</code> con un token sin <code>FINANZAS</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Intentar abrir <code>arqueo.html?k=&lt;token&gt;</code> sin <code>FINANZAS</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Intentar abrir <code>administrativo.html?k=&lt;token&gt;</code> sin <code>FINANZAS</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Intentar cambiar el PIN maestro con un <code>maestro</code> vacío.</span></li>
+<li class="task"><span class="box">☐</span><span>Intentar reutilizar un PIN dinámico en dos pestañas.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar que <code>tokens</code> no se pueda enumerar.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar que las reglas no sean <code>allow read, write: if true</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar que <code>api/login</code> no filtre si el usuario existe (hoy diferencia 404/401).</span></li>
+<li class="task"><span class="box">☐</span><span>Verificar que las claves no se devuelvan en las lecturas de <code>usuarios</code>.</span></li>
+</ul>
+<h3 id="s-11-5-pruebas-de-navegador">11.5 Pruebas de navegador<a class="anchor" href="#s-11-5-pruebas-de-navegador" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>Consola sin errores.</li>
+<li>Sin 404 de <code>sw.js</code>/<code>site.webmanifest</code> (o registro eliminado).</li>
+<li>Tema claro/oscuro.</li>
+<li>Responsive en móvil.</li>
+<li>Modales y botones accesibles.</li>
+<li>PDF en Chrome/Edge.</li>
+<li>Recarga de <code>index4</code>.</li>
+<li>Navegación desde inicio a cada tile.</li>
+</ul>
+<hr>
+<h2 id="s-12-deuda-tecnica-y-roadmap">12. Deuda técnica y roadmap<a class="anchor" href="#s-12-deuda-tecnica-y-roadmap" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-12-1-prioridades">12.1 Prioridades<a class="anchor" href="#s-12-1-prioridades" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Prioridad</th>
+<th>Tarea</th>
+<th>Motivo</th>
+<th>Esfuerzo</th>
+</tr></thead><tbody>
+<tr>
+<td>P0</td>
+<td>Commitear los 3 archivos sin trackear</td>
+<td>Evitar pérdida de trabajo</td>
+<td>Bajo</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Definir y versionar reglas de Firestore</td>
+<td>Seguridad</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Validar <code>arqueo</code>/<code>controlfinanzas</code> con datos reales</td>
+<td>Confirmar contratos</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>P0</td>
+<td>Agregar chequeo <code>FINANZAS</code> en <code>administrativo</code>/<code>arqueo</code></td>
+<td>Evitar acceso indebido</td>
+<td>Bajo</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Corregir token de <code>index4</code> al recargar</td>
+<td>Bug funcional</td>
+<td>Bajo</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Corregir PIN maestro vacío</td>
+<td>Seguridad</td>
+<td>Bajo</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Unificar PIN en transacción en stock/treeview</td>
+<td>Seguridad</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Resolver impuestos/arqueos al editar/eliminar</td>
+<td>Consistencia</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>P1</td>
+<td>Ocultar enlaces a módulos inexistentes</td>
+<td>UX</td>
+<td>Bajo</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Centralizar <code>firebaseConfig</code></td>
+<td>Mantenimiento</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Paginar <code>confinanzas</code></td>
+<td>Escala</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Migrar alarmas/pagos y audio</td>
+<td>Eliminar Apps Script</td>
+<td>Medio</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Implementar módulos pendientes</td>
+<td>Funcionalidad</td>
+<td>Alto</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>PWA (<code>sw.js</code>, manifest)</td>
+<td>Offline/instalación</td>
+<td>Bajo</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>Eliminar <code>api/clientes.js</code> o implementarlo</td>
+<td>Limpieza</td>
+<td>Bajo</td>
+</tr>
+</tbody></table></div>
+<h3 id="s-12-2-orden-sugerido-para-los-modulos-pendientes">12.2 Orden sugerido para los módulos pendientes<a class="anchor" href="#s-12-2-orden-sugerido-para-los-modulos-pendientes" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><strong>Control de comisiones</strong> — lectura de comisiones y pagos; depende de <code>movimientos</code> y usuarios. Buen candidato para validar el patrón de finanzas.</li>
+<li><strong>Control de transferencias</strong> — auditoría bancaria; requiere conciliación y estados. Útil para entender los movimientos de transferencia.</li>
+<li><strong>Control de remitos</strong> — compras y conciliación por lote; más complejo por estados y compras.</li>
+<li><strong>Flota</strong> — vehículos y services; relativamente independiente.</li>
+<li><strong>Mi Caja</strong> — rendición del chofer; se relaciona con arqueo y movimientos.</li>
+<li><strong>Recepción de flotantes</strong> — planta y envases; independiente.</li>
+<li><strong>Tablero</strong> — el más complejo: gráficos, cache, múltiples fuentes; dejarlo para el final.</li>
+</ol>
+<p>Antes de cada módulo:</p>
+<ul class="report-list">
+<li>Relevar las acciones legacy y los campos que usa.</li>
+<li>Definir el contrato Firestore.</li>
+<li>Decidir permisos y reglas.</li>
+<li>Implementar lectura, luego escritura.</li>
+<li>Probar con datos reales.</li>
+<li>Agregar enlaces solo cuando la página exista.</li>
+</ul>
+<h3 id="s-12-3-modulos-pendientes-detalle">12.3 Módulos pendientes: detalle<a class="anchor" href="#s-12-3-modulos-pendientes-detalle" aria-label="Enlace a esta sección">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Módulo</th>
+<th>Legacy</th>
+<th>Acciones principales</th>
+<th>Qué falta definir</th>
+</tr></thead><tbody>
+<tr>
+<td>Comisiones</td>
+<td><code>controlcomisiones.html</code> (488 líneas)</td>
+<td><code>getcomisiones_choferes</code>, <code>getcomisiones_detalle</code>, <code>savecomisiones</code></td>
+<td>Colección de pagos, estados, relación con <code>movimientos.COMISION_TOTAL</code></td>
+</tr>
+<tr>
+<td>Transferencias</td>
+<td><code>controltransferencias.html</code> (766 líneas)</td>
+<td><code>gettransferencias</code>, <code>verifytransferenciabatch</code>, <code>ajustartransferencia</code></td>
+<td>Colección/estado de transferencias, conciliación, auditoría</td>
+</tr>
+<tr>
+<td>Remitos</td>
+<td><code>controlremitos.html</code> (694 líneas)</td>
+<td><code>getcomprasauditar</code>, <code>conciliarlotcompras</code></td>
+<td>Compras, lotes, estados, stock</td>
+</tr>
+<tr>
+<td>Flota</td>
+<td><code>flota.html</code> (349 líneas)</td>
+<td><code>getflota</code>, <code>getflotadetalle</code>, <code>getlogservices</code>, <code>saveservice</code></td>
+<td>Vehículos, services, logs</td>
+</tr>
+<tr>
+<td>Tablero</td>
+<td><code>tablero.html</code> (1.159 líneas)</td>
+<td><code>gettablerodata</code>, <code>gettimestamps</code></td>
+<td>Métricas, cache, gráficos, fuentes</td>
+</tr>
+<tr>
+<td>Mi Caja</td>
+<td><code>micaja.html</code> (363 líneas)</td>
+<td><code>getmicaja</code></td>
+<td>Rendición, relación con arqueo</td>
+</tr>
+<tr>
+<td>Recepción</td>
+<td><code>index_recepcion.html</code> (320 líneas)</td>
+<td><code>getDatosPlanta</code>, <code>ingresoflotante</code></td>
+<td>Planta, envases, clientes</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="s-13-preguntas-abiertas">13. Preguntas abiertas<a class="anchor" href="#s-13-preguntas-abiertas" aria-label="Enlace a esta sección">#</a></h2>
+<p>Estas decisiones no están resueltas en el código ni en <code>MIGRACION.md</code>:</p>
+<ol>
+<li>¿Las transferencias del arqueo deben registrarse como ingreso en <code>confinanzas</code> o solo conciliarse?</li>
+<li>¿La tolerancia de $50 es por cierre total o por día?</li>
+<li>¿Se permite editar/eliminar un registro <code>origen: ARQUEO</code>? Si sí, ¿cómo se recalcula el arqueo?</li>
+<li>¿El impuesto Ley 25413 aplica solo a transferencias o también a depósitos?</li>
+<li>¿Qué pasa con los impuestos asociados si se edita o elimina la transferencia principal?</li>
+<li>¿Quién puede cambiar el PIN maestro? ¿Debe ser solo un administrador?</li>
+<li>¿El PIN dinámico debe ser numérico o alfanumérico? Hoy se genera con <code>Math.random().toString(36)</code>.</li>
+<li>¿El tile de formulario debe mostrarse por defecto si <code>FORMULARIO</code> no existe?</li>
+<li>¿<code>flota.html</code> debe tener un tile propio o se accede desde tablero?</li>
+<li>¿Se va a introducir Firebase Auth o se mantendrá el token de Firestore?</li>
+<li>¿Se van a migrar los datos históricos de Google Sheets a Firestore o se van a consultar en paralelo?</li>
+<li>¿Cuál es el volumen esperado de <code>confinanzas</code> y <code>movimientos</code> para dimensionar reglas, índices y paginación?</li>
+</ol>
+<hr>
+<h2 id="s-14-guia-de-traspaso-para-otra-ia-desarrollador">14. Guía de traspaso para otra IA/desarrollador<a class="anchor" href="#s-14-guia-de-traspaso-para-otra-ia-desarrollador" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="s-14-1-orden-de-lectura-recomendado">14.1 Orden de lectura recomendado<a class="anchor" href="#s-14-1-orden-de-lectura-recomendado" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><code>MIGRACION.md</code> — convenciones y contratos.</li>
+<li><code>INFORME_VMGAS.md</code> — este documento.</li>
+<li><code>arqueo.html</code> — módulo nuevo y contrato de cierre.</li>
+<li><code>controlfinanzas.html</code> — módulo financiero y PIN.</li>
+<li><code>app.js</code> + <code>index4.html</code> — ventas y offline.</li>
+<li><code>inicio.html</code> + <code>administrativo.html</code> — navegación y permisos.</li>
+<li><code>api/login.js</code> — autenticación.</li>
+<li><code>VMGAS/Codigo.cg</code> — acciones legacy, solo como referencia.</li>
+<li>Los HTML legacy de los módulos pendientes.</li>
+</ol>
+<h3 id="s-14-2-como-levantar-el-proyecto">14.2 Cómo levantar el proyecto<a class="anchor" href="#s-14-2-como-levantar-el-proyecto" aria-label="Enlace a esta sección">#</a></h3>
+<p><strong>Opción A: Vercel (recomendada para probar <code>/api/login</code>):</strong></p>
+<div class="code-wrap"><div class="code-label">BASH</div><pre><code># Requiere Node.js LTS y Vercel CLI
+cd C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2
+npm install
+vercel dev</code></pre></div>
+<p>Configurar las variables de entorno de Firebase en Vercel. Sin ellas, <code>/api/login</code> no funciona.</p>
+<p><strong>Opción B: servidor estático (solo UI):</strong></p>
+<div class="code-wrap"><div class="code-label">BASH</div><pre><code>cd C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2
+python -m http.server 8080</code></pre></div>
+<p><code>/api/login</code> no existe en este modo. Para probar módulos, crear manualmente un documento en <code>tokens</code> desde la consola de Firestore y abrir <code>inicio.html?k=&lt;id&gt;</code>.</p>
+<h3 id="s-14-3-que-revisar-antes-de-escribir-codigo">14.3 Qué revisar antes de escribir código<a class="anchor" href="#s-14-3-que-revisar-antes-de-escribir-codigo" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>Confirmar las reglas de Firestore y el modelo de autenticación.</li>
+<li>Confirmar que <code>confinanzas</code> tenga datos o crear un set de prueba.</li>
+<li>Confirmar que el token de prueba tenga permisos <code>FINANZAS</code>/<code>CONFINANZAS</code>.</li>
+<li>Revisar <code>MIGRACION.md</code> y no cambiar los nombres de campos legacy.</li>
+<li>Revisar que los módulos pendientes no estén enlazados antes de existir.</li>
+</ul>
+<h3 id="s-14-4-que-no-hacer">14.4 Qué no hacer<a class="anchor" href="#s-14-4-que-no-hacer" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li>No cambiar <code>movimientos.FECHA</code> a ISO sin migrar todos los datos y consultas.</li>
+<li>No cambiar <code>confinanzas.fecha</code> a <code>dd/mm/yyyy</code> en documentos nuevos; usar ISO y tolerar legacy en lectura.</li>
+<li>No borrar <code>ARQUEO_ID</code> de los movimientos sin un proceso de reversión.</li>
+<li>No usar <code>allow read, write: if true</code> en Firestore.</li>
+<li>No confiar en <code>sessionStorage</code> para autorización.</li>
+<li>No agregar un módulo nuevo con <code>firebaseConfig</code> duplicado; usar el archivo compartido cuando exista.</li>
+<li>No ejecutar migraciones de datos sin backup y sin validar contra el legacy.</li>
+</ul>
+<h3 id="s-14-5-primeras-tareas-concretas">14.5 Primeras tareas concretas<a class="anchor" href="#s-14-5-primeras-tareas-concretas" aria-label="Enlace a esta sección">#</a></h3>
+<ol>
+<li><code>git status</code> y commit de los tres archivos sin trackear.</li>
+<li>Crear <code>firestore.rules</code> y <code>firebase.json</code> (o documentar las reglas existentes).</li>
+<li>Agregar chequeo <code>FINANZAS</code> a <code>administrativo.html</code> y <code>arqueo.html</code>.</li>
+<li>Corregir <code>app.js</code> para leer <code>sessionStorage.vm_token</code>.</li>
+<li>Corregir el PIN maestro vacío.</li>
+<li>Probar <code>arqueo</code> con un token y datos reales.</li>
+<li>Probar <code>controlfinanzas</code> con datos reales.</li>
+<li>Recién después, elegir el primer módulo pendiente.</li>
+</ol>
+<hr>
+<h2 id="s-15-glosario">15. Glosario<a class="anchor" href="#s-15-glosario" aria-label="Enlace a esta sección">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Término</th>
+<th>Significado</th>
+</tr></thead><tbody>
+<tr>
+<td>VMGAS</td>
+<td>Sistema legacy de gestión de garrafas, Apps Script + Firestore + Sheets</td>
+</tr>
+<tr>
+<td>VMGAS2</td>
+<td>Migración a Firebase directo y Vercel</td>
+</tr>
+<tr>
+<td>Apps Script</td>
+<td>Plataforma de Google donde corre <code>Codigo.cg</code></td>
+</tr>
+<tr>
+<td>Web App</td>
+<td>URL <code>/exec</code> de Apps Script que usaba el legacy</td>
+</tr>
+<tr>
+<td>Firestore</td>
+<td>Base de datos documental de Firebase</td>
+</tr>
+<tr>
+<td>Token</td>
+<td>Documento <code>tokens/{k}</code> que representa una sesión</td>
+</tr>
+<tr>
+<td>Arqueo</td>
+<td>Cierre de caja de un chofer</td>
+</tr>
+<tr>
+<td><code>ccarga</code></td>
+<td>Colección de viajes / control de carga</td>
+</tr>
+<tr>
+<td>Turno</td>
+<td>Apertura/cierre de stock</td>
+</tr>
+<tr>
+<td>Patrimonio</td>
+<td>Stock base o “fecha cero”</td>
+</tr>
+<tr>
+<td>PIN dinámico</td>
+<td>PIN de un solo uso que rota al validarse</td>
+</tr>
+<tr>
+<td>PIN maestro</td>
+<td>PIN permanente para autorizaciones</td>
+</tr>
+<tr>
+<td>Patovica</td>
+<td>Bloqueo horario entre 23:45 y 00:05</td>
+</tr>
+<tr>
+<td><code>confinanzas</code></td>
+<td>Colección de movimientos financieros</td>
+</tr>
+<tr>
+<td><code>ARQUEO_ID</code></td>
+<td>Marca en <code>movimientos</code> que indica que ya fue arqueado</td>
+</tr>
+<tr>
+<td>Multipago</td>
+<td>Pago dividido en efectivo, depósitos y transferencias</td>
+</tr>
+<tr>
+<td>Ley 25413</td>
+<td>Impuesto del 0,6% sobre transferencias</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="anexo-a-mapa-de-endpoints-legacy-a-firestore">Anexo A. Mapa de endpoints legacy a Firestore<a class="anchor" href="#anexo-a-mapa-de-endpoints-legacy-a-firestore" aria-label="Enlace a esta sección">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Acción legacy</th>
+<th>Usada por</th>
+<th>Implementación en VMGAS2</th>
+</tr></thead><tbody>
+<tr>
+<td><code>login</code></td>
+<td><code>index.html</code> legacy</td>
+<td><code>POST /api/login</code>; <code>tokens</code></td>
+</tr>
+<tr>
+<td><code>listclientes</code> / <code>saveclientes</code></td>
+<td><code>clientes.html</code></td>
+<td><code>clientes</code> + <code>configuracion/listas</code></td>
+</tr>
+<tr>
+<td><code>getoptions</code></td>
+<td>clientes/precios</td>
+<td><code>configuracion/listas</code></td>
+</tr>
+<tr>
+<td><code>listprecios</code> / <code>saveprecios</code></td>
+<td><code>precios.html</code></td>
+<td><code>precios</code> + <code>configuracion/parametros</code></td>
+</tr>
+<tr>
+<td><code>listusuarios</code> / <code>saveusuarios</code></td>
+<td>usuarios/carga</td>
+<td><code>usuarios</code></td>
+</tr>
+<tr>
+<td><code>getpendingtrips</code> / <code>savetransporte</code></td>
+<td><code>controlcarga.html</code></td>
+<td><code>ccarga</code> + <code>turnos</code></td>
+</tr>
+<tr>
+<td><code>getstockstatus</code> / <code>savestock</code></td>
+<td><code>controlstock.html</code></td>
+<td><code>turnos</code> + <code>patrimonio</code> + <code>movimientos</code></td>
+</tr>
+<tr>
+<td><code>getcauciones</code></td>
+<td><code>controlstock.html</code></td>
+<td>lectura/gestión de cauciones (revisar contrato)</td>
+</tr>
+<tr>
+<td><code>gettreeview</code></td>
+<td><code>treeview.html</code></td>
+<td><code>movimientos</code> + <code>ccarga</code> + <code>turnos</code></td>
+</tr>
+<tr>
+<td><code>listalarmas</code> / <code>checkalarma</code></td>
+<td><code>alarmas.html</code></td>
+<td><code>alarmas</code></td>
+</tr>
+<tr>
+<td><code>add_pago</code> / <code>get_proximos_pagos</code></td>
+<td><code>alarmas.html</code></td>
+<td><strong>Pendiente: sigue Apps Script</strong></td>
+</tr>
+<tr>
+<td><code>getfinancetree</code></td>
+<td><code>controlfinanzas.html</code></td>
+<td>lectura completa de <code>confinanzas</code></td>
+</tr>
+<tr>
+<td><code>saveexpense</code> / <code>modify</code></td>
+<td><code>controlfinanzas.html</code></td>
+<td><code>confinanzas</code> + <code>writeBatch</code></td>
+</tr>
+<tr>
+<td><code>changepin</code></td>
+<td><code>controlfinanzas.html</code></td>
+<td><code>seguridad/pin</code> + <code>historialPin</code></td>
+</tr>
+<tr>
+<td><code>savearqueo</code></td>
+<td><code>arqueo.html</code></td>
+<td><code>arqueos</code> + <code>confinanzas</code> + <code>alarmas</code></td>
+</tr>
+<tr>
+<td><code>guardarregistro</code></td>
+<td><code>index4.html</code></td>
+<td><code>app.js</code> + <code>movimientos</code> + transacción</td>
+</tr>
+<tr>
+<td><code>upload_audio</code></td>
+<td><code>app.js</code></td>
+<td><strong>Pendiente: sigue Apps Script</strong></td>
+</tr>
+<tr>
+<td><code>getcomisiones_choferes</code> / <code>getcomisiones_detalle</code> / <code>savecomisiones</code></td>
+<td>comisiones</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>gettransferencias</code> / <code>verifytransferenciabatch</code> / <code>ajustartransferencia</code></td>
+<td>transferencias</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>getcomprasauditar</code> / <code>conciliarlotcompras</code></td>
+<td>remitos</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>getflota</code> / <code>getflotadetalle</code> / <code>getlogservices</code> / <code>saveservice</code></td>
+<td>flota</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>gettablerodata</code> / <code>gettimestamps</code></td>
+<td>tablero</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>getmicaja</code></td>
+<td>micaja</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>getDatosPlanta</code> / <code>ingresoflotante</code></td>
+<td>recepción</td>
+<td>Pendiente</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="anexo-b-inventario-legacy-completo">Anexo B. Inventario legacy completo<a class="anchor" href="#anexo-b-inventario-legacy-completo" aria-label="Enlace a esta sección">#</a></h2>
+<div class="table-wrap"><table>
+<thead><tr>
+<th>Archivo</th>
+<th style="text-align:right">Tamaño</th>
+<th style="text-align:right">Líneas</th>
+<th>Estado en VMGAS2</th>
+</tr></thead><tbody>
+<tr>
+<td><code>administrativo.html</code></td>
+<td style="text-align:right">10,3 KB</td>
+<td style="text-align:right">237</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>alarmas.html</code></td>
+<td style="text-align:right">25,4 KB</td>
+<td style="text-align:right">563</td>
+<td>Parcial</td>
+</tr>
+<tr>
+<td><code>app.js</code></td>
+<td style="text-align:right">65,7 KB</td>
+<td style="text-align:right">1.427</td>
+<td>Base de <code>app.js</code></td>
+</tr>
+<tr>
+<td><code>arqueo.html</code></td>
+<td style="text-align:right">29,4 KB</td>
+<td style="text-align:right">653</td>
+<td>Reemplazado</td>
+</tr>
+<tr>
+<td><code>clientes.html</code></td>
+<td style="text-align:right">29,6 KB</td>
+<td style="text-align:right">587</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controlcarga.html</code></td>
+<td style="text-align:right">43,6 KB</td>
+<td style="text-align:right">805</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controlcomisiones.html</code></td>
+<td style="text-align:right">23,3 KB</td>
+<td style="text-align:right">488</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>controlfinanzas.html</code></td>
+<td style="text-align:right">55,2 KB</td>
+<td style="text-align:right">938</td>
+<td>Reemplazado</td>
+</tr>
+<tr>
+<td><code>controlremitos.html</code></td>
+<td style="text-align:right">38,0 KB</td>
+<td style="text-align:right">694</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>controlstock.html</code></td>
+<td style="text-align:right">39,4 KB</td>
+<td style="text-align:right">871</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>controltransferencias.html</code></td>
+<td style="text-align:right">35,5 KB</td>
+<td style="text-align:right">766</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>flota.html</code></td>
+<td style="text-align:right">20,7 KB</td>
+<td style="text-align:right">349</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>index.html</code></td>
+<td style="text-align:right">18,6 KB</td>
+<td style="text-align:right">506</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>index4.html</code></td>
+<td style="text-align:right">91,3 KB</td>
+<td style="text-align:right">1.906</td>
+<td>Refactorizado</td>
+</tr>
+<tr>
+<td><code>index_recepcion.html</code></td>
+<td style="text-align:right">15,7 KB</td>
+<td style="text-align:right">320</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>inicio.html</code></td>
+<td style="text-align:right">26,8 KB</td>
+<td style="text-align:right">714</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>micaja.html</code></td>
+<td style="text-align:right">15,2 KB</td>
+<td style="text-align:right">363</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>precios.html</code></td>
+<td style="text-align:right">26,3 KB</td>
+<td style="text-align:right">621</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>tablero.html</code></td>
+<td style="text-align:right">55,7 KB</td>
+<td style="text-align:right">1.159</td>
+<td>Pendiente</td>
+</tr>
+<tr>
+<td><code>treeview.html</code></td>
+<td style="text-align:right">42,7 KB</td>
+<td style="text-align:right">696</td>
+<td>Migrado/ampliado</td>
+</tr>
+<tr>
+<td><code>usuarios.html</code></td>
+<td style="text-align:right">24,9 KB</td>
+<td style="text-align:right">610</td>
+<td>Migrado</td>
+</tr>
+<tr>
+<td><code>Codigo.cg</code></td>
+<td style="text-align:right">274,9 KB</td>
+<td style="text-align:right">~6.610</td>
+<td>Referencia backend</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="anexo-c-checklist-de-aceptacion">Anexo C. Checklist de aceptación<a class="anchor" href="#anexo-c-checklist-de-aceptacion" aria-label="Enlace a esta sección">#</a></h2>
+<h3 id="migracion">Migración<a class="anchor" href="#migracion" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Los tres archivos sin trackear están commiteados y pusheados.</span></li>
+<li class="task"><span class="box">☐</span><span><code>MIGRACION.md</code> refleja el estado real.</span></li>
+<li class="task"><span class="box">☐</span><span><code>arqueo.html</code> y <code>controlfinanzas.html</code> están enlazados desde el menú correcto.</span></li>
+<li class="task"><span class="box">☐</span><span>Los módulos terminados no llaman a Apps Script.</span></li>
+<li class="task"><span class="box">☐</span><span>Los módulos pendientes no tienen enlaces activos.</span></li>
+</ul>
+<h3 id="seguridad">Seguridad<a class="anchor" href="#seguridad" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Hay reglas de Firestore versionadas.</span></li>
+<li class="task"><span class="box">☐</span><span><code>arqueo</code> y <code>administrativo</code> validan <code>FINANZAS</code>.</span></li>
+<li class="task"><span class="box">☐</span><span><code>controlfinanzas</code> valida <code>CONFINANZAS</code> (ya lo hace).</span></li>
+<li class="task"><span class="box">☐</span><span><code>usuarios</code> y <code>precios</code> no confían solo en <code>sessionStorage</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>El PIN maestro no se puede fijar si está vacío.</span></li>
+<li class="task"><span class="box">☐</span><span>Los PIN dinámicos se consumen en transacción.</span></li>
+<li class="task"><span class="box">☐</span><span>No hay <code>allow read, write: if true</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Las claves no se exponen en lecturas de <code>usuarios</code>.</span></li>
+</ul>
+<h3 id="datos">Datos<a class="anchor" href="#datos" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span><code>arqueos</code> cuadra con <code>movimientos</code> y <code>confinanzas</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Los movimientos arqueados tienen <code>ARQUEO_ID</code>.</span></li>
+<li class="task"><span class="box">☐</span><span>Los impuestos tienen <code>referencia</code> y no quedan huérfanos.</span></li>
+<li class="task"><span class="box">☐</span><span>Los documentos legacy se normalizan bien.</span></li>
+<li class="task"><span class="box">☐</span><span>Las fechas no se corren por zona horaria.</span></li>
+<li class="task"><span class="box">☐</span><span>Los batches no superan 450 operaciones.</span></li>
+</ul>
+<h3 id="ui-ux">UI/UX<a class="anchor" href="#ui-ux" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Tema claro/oscuro.</span></li>
+<li class="task"><span class="box">☐</span><span>Responsive.</span></li>
+<li class="task"><span class="box">☐</span><span>Sin 404 de <code>sw.js</code>/manifest.</span></li>
+<li class="task"><span class="box">☐</span><span>Sin errores de consola.</span></li>
+<li class="task"><span class="box">☐</span><span>PDF funciona.</span></li>
+<li class="task"><span class="box">☐</span><span><code>index4</code> sobrevive a una recarga.</span></li>
+<li class="task"><span class="box">☐</span><span>Los enlaces a módulos faltantes están ocultos.</span></li>
+</ul>
+<h3 id="operacion">Operación<a class="anchor" href="#operacion" aria-label="Enlace a esta sección">#</a></h3>
+<ul class="report-list">
+<li class="task"><span class="box">☐</span><span>Variables de entorno de Vercel configuradas.</span></li>
+<li class="task"><span class="box">☐</span><span>Backup de Firestore antes de migrar datos.</span></li>
+<li class="task"><span class="box">☐</span><span>Plan de rollback documentado.</span></li>
+<li class="task"><span class="box">☐</span><span>Responsable de cada módulo identificado.</span></li>
+</ul>
+<hr>
+<h2 id="cierre">Cierre<a class="anchor" href="#cierre" aria-label="Enlace a esta sección">#</a></h2>
+<p>Este informe documenta el estado de la migración al 27/10/2026. La parte más valiosa y más urgente es el trabajo ya escrito en <code>arqueo.html</code>, <code>controlfinanzas.html</code> y <code>MIGRACION.md</code>: no está en Git y todavía no se validó contra datos reales. La parte más riesgosa es la seguridad: sin reglas de Firestore ni un modelo de autenticación verificable, el sistema funciona por confianza en el navegador.</p>
+<p>La migración es viable y ya tiene una base sólida: los módulos principales están reescritos, los contratos de datos están definidos y la UX legacy se conservó. Lo que sigue no es solo “portar pantallas”: hay que cerrar el modelo de seguridad, validar los contratos con datos reales y decidir cómo se concilian arqueo, transferencias e impuestos. Si se hace en ese orden, los módulos pendientes se pueden migrar sin arrastrar inconsistencias.</p>
+<p><strong>Contacto técnico / responsable:</strong> el repositorio y este informe son la fuente de verdad. Ante una duda, revisar primero <code>MIGRACION.md</code>, luego el HTML del módulo y finalmente la acción legacy en <code>Codigo.cg</code>.</p>
+    <footer>
+      <strong>Informe técnico VMGAS / VMGAS2</strong> · 27/10/2026 · Documento de traspaso.<br>
+      Fuente de verdad: repositorios locales y <code>MIGRACION.md</code>. Las afirmaciones sobre datos reales, reglas de Firestore y pruebas end-to-end quedan pendientes de validación.<br>
+      Ruta del proyecto: <code>C:\Users\Alexis\Documents\Proyecto predeterminado\VMGAS2</code>
+    </footer>
+  </main>
+</div>
+
+<button class="backtop" id="backtop" aria-label="Volver arriba">↑</button>
+<script>
+(function () {
+  const progress = document.getElementById('progress');
+  const topbar = document.getElementById('topbar');
+  const backtop = document.getElementById('backtop');
+  const links = Array.from(document.querySelectorAll('.toc-link'));
+  const heads = Array.from(document.querySelectorAll('h2[id]'));
+
+  function onScroll() {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    const pct = max > 0 ? (h.scrollTop / max) * 100 : 0;
+    progress.style.width = pct + '%';
+    topbar.classList.toggle('visible', h.scrollTop > 420);
+    backtop.classList.toggle('show', h.scrollTop > 700);
+
+    let current = heads.length ? heads[0].id : '';
+    for (const head of heads) {
+      if (head.getBoundingClientRect().top <= 140) current = head.id;
+      else break;
+    }
+    for (const link of links) {
+      link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  backtop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>

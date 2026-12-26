@@ -300,7 +300,7 @@
     .arqueo-table { min-width: 700px; }
   }
 </style>
-  <script src="vm-core.js?v=20261226"></script>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
   <script>
@@ -648,7 +648,6 @@ function setBtn(btn, busy, busyText, normalText) {
 const params = new URLSearchParams(window.location.search);
 const k = VM.tokenActual();
 const deepArqueo = String(params.get('arqueo') || params.get('idCierre') || '').trim();
-let deepArqueoPendiente = deepArqueo; // se usa en la primera carga para ampliar el rango
 
 function expulsar() {
     VM.expulsar();
@@ -1142,42 +1141,9 @@ async function cargarDatos() {
     arqueosError = null;
 
     try {
-        // Si se entró desde un enlace directo a un arqueo (controlfinanzas?arqueo=...),
-        // ampliamos el rango de fechas para incluirlo antes de consultar.
-        const arqueosExtra = [];
-        if (deepArqueoPendiente) {
-            const idDeep = deepArqueoPendiente;
-            deepArqueoPendiente = '';
-            try {
-                const snapDeep = await getDocs(query(collection(db, 'arqueos'), where('idCierre', '==', idDeep)));
-                snapDeep.forEach(d => {
-                    const r = normalizarArqueo(d.id, d.data());
-                    if (!r) return;
-                    arqueosExtra.push(r);
-                    if (r.fecha) {
-                        if (!$('filter-start-fin').value || $('filter-start-fin').value > r.fecha) $('filter-start-fin').value = r.fecha;
-                        if (!$('filter-end-fin').value || $('filter-end-fin').value < r.fecha) $('filter-end-fin').value = r.fecha;
-                    }
-                });
-            } catch (e) {
-                console.warn('No se pudo ampliar el rango para el arqueo:', e);
-            }
-        }
-
-        const start = $('filter-start-fin').value;
-        const end = $('filter-end-fin').value;
-        const qFin = (start && end)
-            ? query(collection(db, 'confinanzas'), where('fecha', '>=', start), where('fecha', '<=', end))
-            : collection(db, 'confinanzas');
-        const startMs = start ? new Date(start + 'T00:00:00').getTime() : 0;
-        const endMs = end ? new Date(end + 'T23:59:59.999').getTime() : 0;
-        const qArq = (start && end)
-            ? query(collection(db, 'arqueos'), where('timestampMs', '>=', startMs), where('timestampMs', '<=', endMs))
-            : collection(db, 'arqueos');
-
         const [finRes, arqRes] = await Promise.allSettled([
-            getDocs(qFin),
-            getDocs(qArq)
+            getDocs(collection(db, 'confinanzas')),
+            getDocs(collection(db, 'arqueos'))
         ]);
 
         if (finRes.status === 'rejected') throw finRes.reason;
@@ -1199,9 +1165,6 @@ async function cargarDatos() {
             allArqueos = [];
             arqueosError = arqRes.reason;
         }
-        arqueosExtra.forEach(r => {
-            if (!allArqueos.some(a => a.id === r.id)) allArqueos.push(r);
-        });
 
         reconstruirArqueos();
         aplicarFiltro();
@@ -1222,35 +1185,6 @@ async function cargarDatos() {
     }
 }
 window.cargarDatos = cargarDatos;
-
-// Refresca solo las fechas afectadas por un guardado/edición/eliminación,
-// en vez de releer todo el rango (o toda la colección).
-async function refrescarFechas(fechas) {
-    const lista = [...new Set((fechas || []).map(f => normFecha(f)).filter(Boolean))];
-    if (!lista.length) {
-        reconstruirArqueos();
-        aplicarFiltro();
-        return;
-    }
-    try {
-        const snaps = await Promise.all(lista.map(f =>
-            getDocs(query(collection(db, 'confinanzas'), where('fecha', '==', f)))
-        ));
-        const nuevos = [];
-        snaps.forEach(snap => snap.forEach(d => {
-            const r = normalizarDoc(d.id, d.data());
-            if (r) nuevos.push(r);
-        }));
-        const set = new Set(lista);
-        allRows = allRows.filter(r => !set.has(r.fecha)).concat(nuevos);
-    } catch (e) {
-        console.warn('No se pudo refrescar solo las fechas afectadas; se recarga el rango:', e);
-        await cargarDatos();
-        return;
-    }
-    reconstruirArqueos();
-    aplicarFiltro();
-}
 
 function aplicarFiltro() {
     let start = $('filter-start-fin').value;
@@ -2502,7 +2436,7 @@ async function guardarNuevo() {
 
         showToast('✅ Registro guardado.', 'success');
         window.closeModal();
-        await refrescarFechas([fecha]);
+        await cargarDatos();
     } catch (e) {
         console.error(e);
         showToast('Error al guardar: ' + (e.code || e.message || 'intente nuevamente'), 'error');
@@ -2748,7 +2682,7 @@ window.confirmEdit = async function () {
 
         showToast(deleteRequested ? '🗑️ Registro eliminado.' : '✅ Registro actualizado.', 'success');
         window.closeModal();
-        await refrescarFechas([r.fecha, fecha, ...impuestosAsociados.map(t => t.fecha)]);
+        await cargarDatos();
     } catch (e) {
         console.error(e);
         showToast(e.message || 'Error al validar el PIN.', 'error');

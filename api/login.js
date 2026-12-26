@@ -70,7 +70,10 @@ export default async function handler(req, res) {
       return res.status(200).json({
         success: true,
         tokenId: tokenRef.id,
+        usuario: username,
         nombre: userData.nombre_mostrar || username,
+        expira: vencimiento,
+        creado: ahora,
         permisos: permisos
       });
 

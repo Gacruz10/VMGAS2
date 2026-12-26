@@ -274,7 +274,7 @@
     .day-meta { display: none; }
   }
 </style>
-  <script src="vm-core.js?v=20261226"></script>
+  <script src="vm-core.js?v=20261104"></script>
 </head>
 <body>
   <script>
@@ -618,7 +618,7 @@ async function validarSesion() {
 async function cargarUsuarios() {
   usuariosPorClave = new Map();
   try {
-    const snap = await VM.usuariosSnapshot();
+    const snap = await getDocs(collection(db, "usuarios"));
     snap.forEach((d) => {
       const u = d.data();
       const visible = String(u.nombre_mostrar || u.nombre_completo || d.id).trim();

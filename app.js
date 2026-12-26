@@ -391,8 +391,11 @@ async function init() {
             window.nombreUsuarioMostrar = tokenData.nombre_mostrar || window.idUsuarioFirebase;
             localStorage.setItem('vm_usuario_id', window.idUsuarioFirebase);
             localStorage.setItem('vm_usuario_nombre', window.nombreUsuarioMostrar);
-            // El PIN dinámico se valida en el servidor al guardar; no hace falta
-            // una lectura extra de seguridad/pin al abrir la pantalla.
+
+            const segSnap = await getDoc(doc(db, "seguridad", "pin"));
+            if (segSnap.exists()) {
+                window.pinDinamicoFirebase = segSnap.data().dinamico?.toString();
+            }
         } else {
             window.idUsuarioFirebase = localStorage.getItem('vm_usuario_id') || 'OFFLINE';
             window.nombreUsuarioMostrar = localStorage.getItem('vm_usuario_nombre') || 'MODO OFFLINE';
@@ -2184,19 +2187,14 @@ async function guardar() {
         }
     }
 
-    const gastoMontoPayload = esGasto ? parseM('montoGastos') : 0;
     const payload = {
         USUARIO: document.getElementById('welcomeMessage').textContent.replace('Usuario: ', '').toLowerCase().trim(),
         TIPO: tipoOp, FECHA: now.toLocaleDateString('es-AR'), HORA: hora24, C: nombreC, N: `V-${generarID()}`,
         'E$': efectivoPayload, 'T$': transfPayload, TOTAL: totalPayload,
-        // Banderas para consultas dirigidas (evitan releer todos los movimientos):
-        ARQUEADO: false,
-        TRF_PENDIENTE: round2(transfPayload) > 0,
-        GASTO_PENDIENTE: !!esGasto || round2(gastoMontoPayload) > 0,
         FECHA_ISO: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
         TIMESTAMP_MS: now.getTime(),
         USUARIO_ID: window.idUsuarioFirebase || '',
-        G: esGasto ? document.getElementById('descripcionGastos').value : '', GASTO_TOTAL: gastoMontoPayload,
+        G: esGasto ? document.getElementById('descripcionGastos').value : '', GASTO_TOTAL: esGasto ? parseM('montoGastos') : 0,
         declaracionGastos: esGasto, garrafas: JSON.stringify(garrafasArray), pin: pinParaEnviar, esClienteNuevo: esNuevo, clienteNombre: esNuevo ? document.getElementById('nombreCliente').value : '',
         clienteZona: esGasto ? '' : (esNuevo ? document.getElementById('nuevaZona').value : document.getElementById('zona').value), clienteCategoria: esGasto ? '' : cat, clienteDireccion: esGasto ? '' : document.getElementById('nuevaDireccion').value, clienteTelefono: esGasto ? '' : document.getElementById('nuevoTelefono').value, clienteMail: esGasto ? '' : document.getElementById('nuevoMail').value,
         operacionEnvase: modoEnv,

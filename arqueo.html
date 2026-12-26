@@ -288,8 +288,8 @@
     .success-actions .btn-action:hover { border-color: var(--accent); }
     .success-copy { font-size: 0.6rem; color: var(--text-muted); background: none; border: none; cursor: pointer; text-decoration: underline; }
   </style>
-  <script src="vm-core.js?v=20261226"></script>
-  <script src="cambios-core.js?v=20261227"></script>
+  <script src="vm-core.js?v=20261104"></script>
+  <script src="cambios-core.js?v=20261211"></script>
 </head>
 <body>
   <script>
@@ -706,7 +706,6 @@ let hayDiferencia = false;
 let activeDrivers = new Set();
 let catalogoCategorias = {};
 let revisionGastos = new Map();
-let cierreLocalPendiente = null; // grupos cerrados que se quitan de memoria al cerrar el modal de éxito
 
 function resetUI() {
     grupos = [];
@@ -768,18 +767,17 @@ async function cargarDatos() {
         $('periodoInfo').textContent = `${dias} días`;
 
         const fechas = ultimasFechas(dias);
-        const fechasSet = new Set(fechas);
+        const chunks = [];
+        for (let i = 0; i < fechas.length; i += 30) chunks.push(fechas.slice(i, i + 30));
 
-        // Solo movimientos pendientes de arqueo (bandera ARQUEADO == false):
-        // no se recorren todos los movimientos del período.
-        const [snapUsers, snapViajes, catSnap, snapPend] = await Promise.all([
-            VM.usuariosSnapshot(),
+        const [snapUsers, snapViajes, catSnap, ...snapsMov] = await Promise.all([
+            getDocs(collection(db, 'usuarios')),
             getDocs(query(collection(db, 'ccarga'), where('estado', 'in', ['EN_RUTA', 'COMPRA_EN_RUTA']))),
             getDoc(doc(db, 'configuracion', 'categorias_finanzas')).catch(e => {
                 console.warn('No se pudo leer el catálogo de categorías:', e);
                 return null;
             }),
-            getDocs(query(collection(db, 'movimientos'), where('ARQUEADO', '==', false)))
+            ...chunks.map(ch => getDocs(query(collection(db, 'movimientos'), where('FECHA', 'in', ch))))
         ]);
         catalogoCategorias = catSnap && catSnap.exists() ? (catSnap.data().rubros || {}) : {};
 
@@ -811,49 +809,50 @@ async function cargarDatos() {
 
         // Agrupar movimientos pendientes por USUARIO + FECHA
         const map = new Map();
-        snapPend.forEach(d => {
-            const m = d.data();
-            if (m.ARQUEO_ID) return;
+        snapsMov.forEach(snap => {
+            snap.forEach(d => {
+                const m = d.data();
+                if (m.ARQUEO_ID) return;
 
-            const fecha = String(m.FECHA || '').trim();
-            if (!fecha || !fechasSet.has(fecha)) return;
-            const usuarioRaw = String(m.USUARIO || '').trim();
-            if (!usuarioRaw) return;
+                const fecha = String(m.FECHA || '').trim();
+                const usuarioRaw = String(m.USUARIO || '').trim();
+                if (!fecha || !usuarioRaw) return;
 
-            const usuarioKey = aliasUsuario.get(norm(usuarioRaw)) || norm(usuarioRaw) || usuarioRaw.toLowerCase();
-            const key = `${usuarioKey}|${fecha}`;
-            let g = map.get(key);
-            if (!g) {
-                g = {
-                    key,
-                    usuario: usuarioRaw,
-                    usuarioKey,
-                    fecha,
-                    nombre: nombres.get(norm(usuarioRaw)) || usuarioRaw.toUpperCase(),
-                    movs: [],
-                    efectivo: 0,
-                    transf: 0,
-                    gastos: 0,
-                    g10: 0,
-                    g15: 0,
-                    g45: 0,
-                    detalle: [],
-                    listaGastos: []
-                };
-                map.set(key, g);
-            }
+                const usuarioKey = aliasUsuario.get(norm(usuarioRaw)) || norm(usuarioRaw) || usuarioRaw.toLowerCase();
+                const key = `${usuarioKey}|${fecha}`;
+                let g = map.get(key);
+                if (!g) {
+                    g = {
+                        key,
+                        usuario: usuarioRaw,
+                        usuarioKey,
+                        fecha,
+                        nombre: nombres.get(norm(usuarioRaw)) || usuarioRaw.toUpperCase(),
+                        movs: [],
+                        efectivo: 0,
+                        transf: 0,
+                        gastos: 0,
+                        g10: 0,
+                        g15: 0,
+                        g45: 0,
+                        detalle: [],
+                        listaGastos: []
+                    };
+                    map.set(key, g);
+                }
 
-            const calc = calcularMovimiento(m);
-            g.efectivo += calc.efectivo;
-            g.transf += calc.transf;
-            g.gastos += calc.gastos;
-            if (calc.gastos > 0) g.listaGastos.push(calc.gastoDetalle);
-            const cant = cantidadesGarrafas(m);
-            g.g10 += cant.c10;
-            g.g15 += cant.c15;
-            g.g45 += cant.c45;
-            g.detalle.push(normalizarVentaArqueo(m, d.id, fecha, cant));
-            g.movs.push(d.id);
+                const calc = calcularMovimiento(m);
+                g.efectivo += calc.efectivo;
+                g.transf += calc.transf;
+                g.gastos += calc.gastos;
+                if (calc.gastos > 0) g.listaGastos.push(calc.gastoDetalle);
+                const cant = cantidadesGarrafas(m);
+                g.g10 += cant.c10;
+                g.g15 += cant.c15;
+                g.g45 += cant.c45;
+                g.detalle.push(normalizarVentaArqueo(m, d.id, fecha, cant));
+                g.movs.push(d.id);
+            });
         });
 
         grupos = [...map.values()].filter(g => g.movs.length > 0);
@@ -1008,112 +1007,6 @@ function normalizarVentaArqueo(m, id, fecha, cant) {
         efectivoConvertido,
         raw: m
     };
-}
-
-function recalcularGrupo(g) {
-    g.efectivo = 0;
-    g.transf = 0;
-    g.gastos = 0;
-    g.listaGastos = [];
-    g.g10 = 0;
-    g.g15 = 0;
-    g.g45 = 0;
-    const detalle = [];
-    (g.detalle || []).forEach(v => {
-        const raw = v.raw || {};
-        const calc = calcularMovimiento(raw);
-        const cant = cantidadesGarrafas(raw);
-        g.efectivo += calc.efectivo;
-        g.transf += calc.transf;
-        g.gastos += calc.gastos;
-        if (calc.gastos > 0) g.listaGastos.push(calc.gastoDetalle);
-        g.g10 += cant.c10;
-        g.g15 += cant.c15;
-        g.g45 += cant.c45;
-        detalle.push(normalizarVentaArqueo(raw, v.id, g.fecha, cant));
-    });
-    g.detalle = detalle;
-}
-
-function recomponerTotalesChofer(c) {
-    if (!c) return;
-    c.efectivo = 0;
-    c.transf = 0;
-    c.gastos = 0;
-    (c.grupos || []).forEach(g => {
-        c.efectivo += g.efectivo;
-        c.transf += g.transf;
-        c.gastos += g.gastos;
-    });
-}
-
-function actualizarOpcionChofer() {
-    const sel = $('selChofer');
-    const c = gruposPorChofer.get(choferActual);
-    if (!sel || !c) return;
-    const opt = [...sel.options].find(o => o.value === choferActual);
-    if (opt) {
-        const saldo = c.efectivo - c.gastos;
-        opt.textContent = `👤 ${c.nombre} — ${c.grupos.length} día(s) — ${money(saldo)}`;
-    }
-}
-
-// Relee solo el movimiento modificado (1 lectura) y recalcula su día/chofer
-// en memoria, sin recargar toda la pantalla de arqueo.
-async function actualizarMovimientoLocal(movId) {
-    const c = gruposPorChofer.get(choferActual);
-    if (!c) return false;
-    let g = null;
-    let idx = -1;
-    for (const gr of c.grupos) {
-        const i = (gr.detalle || []).findIndex(v => v.id === movId);
-        if (i >= 0) { g = gr; idx = i; break; }
-    }
-    if (!g || idx < 0) return false;
-    let nuevoRaw = null;
-    try {
-        const snap = await getDoc(doc(db, 'movimientos', movId));
-        if (snap.exists()) nuevoRaw = snap.data();
-    } catch (e) {
-        console.warn('No se pudo refrescar el movimiento:', e);
-        return false;
-    }
-    if (!nuevoRaw) return false;
-    g.detalle[idx] = { ...g.detalle[idx], raw: nuevoRaw };
-    recalcularGrupo(g);
-    recomponerTotalesChofer(c);
-    actualizarOpcionChofer();
-    recalcular();
-    return true;
-}
-
-// Al cerrar el modal de éxito del arqueo, quita de memoria los días cerrados
-// en vez de recargar toda la pantalla (que releía todos los movimientos).
-function aplicarCierreLocal() {
-    const info = cierreLocalPendiente;
-    cierreLocalPendiente = null;
-    if (!info) { window.location.reload(); return; }
-    const keys = new Set(info.keys || []);
-    grupos = grupos.filter(g => !(g.usuarioKey === info.choferKey && keys.has(g.key)));
-    const c = gruposPorChofer.get(info.choferKey);
-    if (c) {
-        c.grupos = c.grupos.filter(g => !keys.has(g.key));
-        if (!c.grupos.length) gruposPorChofer.delete(info.choferKey);
-        else recomponerTotalesChofer(c);
-    }
-    const mapGuardado = gruposPorChofer;
-    const gruposGuardado = grupos;
-    const catalogoGuardado = catalogoCategorias;
-    const activosGuardados = activeDrivers;
-    resetUI();
-    gruposPorChofer = mapGuardado;
-    grupos = gruposGuardado;
-    catalogoCategorias = catalogoGuardado;
-    activeDrivers = activosGuardados;
-    const dias = Number($('selPeriodo').value) || 30;
-    $('periodoInfo').textContent = `${dias} días`;
-    renderChoferes();
-    recalcular();
 }
 
 function renderChoferes() {
@@ -1492,10 +1385,9 @@ async function rechazarCambioUI(item) {
             usuario: sessionStorage.getItem('usuarioActivo') || 'SISTEMA',
             motivo
         });
-        const ok = await actualizarMovimientoLocal(item.movId);
         toggleLoader(false);
         showToast('Cambio de precio rechazado.', 'success');
-        if (!ok) recargarArqueoPreservando();
+        recargarArqueoPreservando();
     } catch (e) {
         toggleLoader(false);
         showToast('No se pudo rechazar: ' + (e.message || e), 'error');
@@ -1625,10 +1517,8 @@ $('pcConfirmar').addEventListener('click', async () => {
                 comisiones
             }
         );
-        $('pcModal').classList.remove('active');
-        pcEstado = null;
-        const ok = await actualizarMovimientoLocal(item.movId);
         toggleLoader(false);
+        $('pcModal').classList.remove('active');
         showToast(
             r.comisionPagada
                 ? 'Precio aprobado. La comisión ya estaba pagada: revisala manualmente.'
@@ -1637,7 +1527,7 @@ $('pcConfirmar').addEventListener('click', async () => {
                     : 'Precio aprobado, cliente actualizado y comisión recalculada.'),
             r.comisionPagada ? 'warning' : 'success'
         );
-        if (!ok) recargarArqueoPreservando();
+        recargarArqueoPreservando();
     } catch (e) {
         toggleLoader(false);
         $('pcConfirmar').disabled = false;
@@ -1968,8 +1858,8 @@ function cerrarSuccessModal() {
 
 $('successClose').onclick = () => {
     cerrarSuccessModal();
-    // Quita de la lista los días recién cerrados sin recargar toda la pantalla.
-    aplicarCierreLocal();
+    // Al finalizar un cierre se recarga esta misma pantalla (no se sale a inicio).
+    window.location.reload();
 };
 
 $('successCopy').onclick = async () => {
@@ -1985,7 +1875,7 @@ $('successCopy').onclick = async () => {
 $('successModal').addEventListener('click', (e) => {
     if (e.target.id === 'successModal') {
         cerrarSuccessModal();
-        aplicarCierreLocal();
+        window.location.reload();
     }
 });
 
@@ -2046,8 +1936,7 @@ async function guardarCatalogoCategorias(map) {
 }
 
 $('btnCerrarCaja').onclick = async () => {
-    const choferKeyCierre = choferActual;
-    const c = gruposPorChofer.get(choferKeyCierre);
+    const c = gruposPorChofer.get(choferActual);
     if (!c) return showToast('Seleccione un chofer.', 'error');
 
     const seleccion = c.grupos
@@ -2188,9 +2077,7 @@ $('btnCerrarCaja').onclick = async () => {
                     ...(movUpdates.get(idMov) || {}),
                     ARQUEO_ID: idCierre,
                     ARQUEO_FECHA: d.g.fecha,
-                    ARQUEO_TS: nowMs,
-                    ARQUEADO: true,
-                    GASTO_PENDIENTE: false
+                    ARQUEO_TS: nowMs
                 });
                 movsContados.add(idMov);
             });
@@ -2365,7 +2252,6 @@ $('btnCerrarCaja').onclick = async () => {
         await batch.commit();
         await guardarCatalogoCategorias(nuevoCatalogo);
         catalogoCategorias = nuevoCatalogo;
-        cierreLocalPendiente = { choferKey: choferKeyCierre, keys: seleccion.map(g => g.key) };
 
         toggleLoader(false);
         mostrarCierreExitoso({
