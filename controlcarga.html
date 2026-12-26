@@ -151,7 +151,7 @@
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .loading-text { color: var(--accent); font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
   </style>
-  <script src="vm-core.js?v=20261104"></script>
+  <script src="vm-core.js?v=20261226"></script>
 </head>
 <body>
   <script>
@@ -355,7 +355,7 @@ async function init() {
 async function cargarTodoFirebase() {
     try {
         const [qsUsuarios, qsViajes] = await Promise.all([
-            getDocs(collection(db, "usuarios")),
+            VM.usuariosSnapshot(),
             getDocs(query(collection(db, "ccarga"), where("estado", "in", ["EN_RUTA", "COMPRA_EN_RUTA"])))
         ]);
         listaChoferes = [];

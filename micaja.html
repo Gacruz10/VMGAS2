@@ -340,7 +340,7 @@
     .tx-amount { font-size: 14px; }
   }
 </style>
-  <script src="vm-core.js?v=20261104"></script>
+  <script src="vm-core.js?v=20261226"></script>
 </head>
 <body>
   <script>
@@ -658,23 +658,48 @@ async function cargarMovimientos(userData, tokenData, userId) {
 
   const candidatos = candidatosUsuario(userData, tokenData, userId);
   if (!candidatos.length) throw new Error("No se pudo identificar al chofer.");
+  const candidatosLower = new Set(candidatos.map((v) => String(v).toLowerCase()));
+  const normalizarNombre = (v) => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
 
   const docs = new Map();
-  for (let i = 0; i < candidatos.length; i += 10) {
-    const chunk = candidatos.slice(i, i + 10);
-    const snap = await getDocs(query(collection(db, "movimientos"), where("USUARIO", "in", chunk)));
-    snap.forEach((d) => {
-      const m = d.data();
-      docs.set(d.id, { id: d.id, ...m });
-    });
-  }
+  const agregarDoc = (id, m) => {
+    if (!docs.has(id)) docs.set(id, { id, ...m });
+  };
 
-  // Las ventas nuevas guardan USUARIO_ID: cubre cambios de nombre del chofer.
-  const snapId = await getDocs(query(collection(db, "movimientos"), where("USUARIO_ID", "==", userId)));
-  snapId.forEach((d) => {
-    const m = d.data();
-    if (!docs.has(d.id)) docs.set(d.id, { id: d.id, ...m });
-  });
+  const esDelChofer = (m) => {
+    const uid = String(m.USUARIO_ID || "").trim().toLowerCase();
+    if (uid && uid === String(userId).trim().toLowerCase()) return true;
+    return candidatosLower.has(normalizarNombre(m.USUARIO)) ||
+      candidatosLower.has(normalizarNombre(m.USUARIO_ID));
+  };
+
+  // Consulta dirigida por bandera para el chofer:
+  //   ARQUEADO == false       -> ventas pendientes de arqueo (lo que muestra Mi Caja)
+  //   TRF_PENDIENTE == true   -> transferencias aún no revisadas (últimos 15 días en pantalla)
+  // Si el índice compuesto (USUARIO_ID + bandera) todavía no existe, se consulta
+  // solo por la bandera (pocos documentos) y se filtra por chofer en el cliente.
+  const consultarPorBandera = async (bandera, valor) => {
+    try {
+      const snap = await getDocs(query(
+        collection(db, "movimientos"),
+        where("USUARIO_ID", "==", userId),
+        where(bandera, "==", valor)
+      ));
+      snap.forEach((d) => agregarDoc(d.id, d.data()));
+    } catch (e) {
+      console.warn(`Mi Caja: falta índice compuesto para ${bandera}; usando consulta alternativa.`, e?.code || e?.message || e);
+      const snap2 = await getDocs(query(collection(db, "movimientos"), where(bandera, "==", valor)));
+      snap2.forEach((d) => {
+        const m = d.data();
+        if (esDelChofer(m)) agregarDoc(d.id, m);
+      });
+    }
+  };
+
+  await Promise.all([
+    consultarPorBandera("ARQUEADO", false),
+    consultarPorBandera("TRF_PENDIENTE", true)
+  ]);
 
   allRows = [...docs.values()].map(normalizarMovimiento);
   allRows.sort((a, b) => (b.ts - a.ts) || String(b.hora).localeCompare(String(a.hora)));

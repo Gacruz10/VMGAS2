@@ -385,7 +385,7 @@
     .batch-note-row { grid-template-columns: 1fr; }
   }
 </style>
-  <script src="vm-core.js?v=20261104"></script>
+  <script src="vm-core.js?v=20261226"></script>
   <script src="clientes-sync.js?v=20261222"></script>
 </head>
 <body>
@@ -412,8 +412,8 @@
     <section class="dashboard">
       <div class="kpi"><label>Pendientes</label><div class="v warn" id="kpiPendCount">0</div></div>
       <div class="kpi"><label>Monto pendiente</label><div class="v accent" id="kpiPendMonto">$ 0,00</div></div>
-      <div class="kpi"><label>Acreditadas</label><div class="v ok" id="kpiHistCount">0</div></div>
-      <div class="kpi"><label>Impuesto 0,6 %</label><div class="v ok" id="kpiTax">$ 0,00</div></div>
+      <div class="kpi"><label>Acreditadas</label><div class="v ok" id="kpiHistCount" title="Se calcula al abrir la pestaña HISTORIAL">—</div></div>
+      <div class="kpi"><label>Impuesto 0,6 %</label><div class="v ok" id="kpiTax" title="Se calcula al abrir la pestaña HISTORIAL">—</div></div>
     </section>
 
     <section class="toolbar">
@@ -867,6 +867,8 @@ let modalAction = null;
 let modalLines = [];
 let loadSeq = 0;
 let openRows = new Set();
+let historialCargado = false; // el historial (acreditadas) se carga solo al abrir esa pestaña
+let historialClave = "";
 
 function estaArqueado(r) {
   const a = String(r?.arqueoId || "").trim().toUpperCase();
@@ -1078,7 +1080,53 @@ async function fetchAuditorias(ids) {
   return map;
 }
 
-async function cargar() {
+function rangoActualClave() {
+  return `${$("fStart").value}|${$("fEnd").value}`;
+}
+
+function fechaISOEnRango(fechaISO, start, end) {
+  const f = String(fechaISO || "");
+  if (!f) return true;
+  return (!start || f >= start) && (!end || f <= end);
+}
+
+function fechaEnRangoActual(r) {
+  return fechaISOEnRango(r && r.fechaISO, $("fStart").value, $("fEnd").value);
+}
+
+// Carga solo las transferencias pendientes (bandera TRF_PENDIENTE == true).
+// No depende del rango de fechas: el rango se aplica en memoria al mostrar.
+async function cargarPendientes() {
+  const seq = ++loadSeq;
+  setLoading(true, "LEYENDO TRANSFERENCIAS PENDIENTES...");
+  try {
+    const snap = await getDocs(query(collection(db, "movimientos"), where("TRF_PENDIENTE", "==", true)));
+    const movs = [];
+    snap.forEach((d) => movs.push({ id: d.id, m: d.data() }));
+    const audits = await fetchAuditorias(movs.map((x) => x.id));
+    if (seq !== loadSeq) return;
+
+    const nuevas = movs.map((x) => normalizarMovimiento(x.id, x.m, audits.get(x.id) || null));
+    aplicarClientes();
+    // Reemplaza las pendientes anteriores por las que devuelve la bandera; conserva
+    // las acreditadas ya cargadas (si se abrió el historial).
+    const idsNuevos = new Set(nuevas.map((r) => r.id));
+    rows = rows.filter((r) => !esPendiente(r) && !idsNuevos.has(r.id)).concat(nuevas);
+    rows.sort((a, b) => (fechaMs(b.fechaISO) - fechaMs(a.fechaISO)) || String(b.hora).localeCompare(String(a.hora)));
+    render();
+  } catch (e) {
+    console.error(e);
+    if (seq === loadSeq) {
+      showToast("Error al cargar pendientes: " + (e.message || e.code || "desconocido"), "error", 6000);
+    }
+  } finally {
+    if (seq === loadSeq) setLoading(false);
+  }
+}
+
+// Historial (acreditadas) del rango: se consulta solo cuando se abre la pestaña
+// HISTORIAL o se actualiza estando en ella (recorre los movimientos del rango).
+async function cargarHistorial() {
   const start = $("fStart").value;
   const end = $("fEnd").value;
   if (!start || !end) return showToast("Seleccioná un rango de fechas.", "error");
@@ -1088,40 +1136,75 @@ async function cargar() {
   if (dates.length > MAX_DIAS) return showToast(`El rango máximo es de ${MAX_DIAS} días.`, "error");
 
   const seq = ++loadSeq;
-  setLoading(true, "LEYENDO MOVIMIENTOS...");
+  const clave = rangoActualClave();
+  setLoading(true, "LEYENDO HISTORIAL...");
   try {
     const movs = await fetchMovimientos(dates);
     const audits = await fetchAuditorias(movs.map((x) => x.id));
     if (seq !== loadSeq) return;
 
-    rows = movs.map((x) => normalizarMovimiento(x.id, x.m, audits.get(x.id) || null));
+    const nuevas = movs
+      .map((x) => normalizarMovimiento(x.id, x.m, audits.get(x.id) || null))
+      .filter(esAcreditada);
+    // Reemplaza las acreditadas del rango consultado; las pendientes vienen de la bandera.
+    rows = rows
+      .filter((r) => !(esAcreditada(r) && fechaISOEnRango(r.fechaISO, start, end)))
+      .concat(nuevas);
     aplicarClientes();
     rows.sort((a, b) => (fechaMs(b.fechaISO) - fechaMs(a.fechaISO)) || String(b.hora).localeCompare(String(a.hora)));
-    selected.clear();
-    openRows.clear();
+    historialCargado = true;
+    historialClave = clave;
     render();
   } catch (e) {
     console.error(e);
     if (seq === loadSeq) {
-      showToast("Error al cargar: " + (e.message || e.code || "desconocido"), "error", 6000);
+      showToast("Error al cargar el historial: " + (e.message || e.code || "desconocido"), "error", 6000);
+      render();
     }
   } finally {
     if (seq === loadSeq) setLoading(false);
   }
 }
 
+// Relee solo los movimientos/auditorías afectados por una acción (1-2 lecturas
+// por transferencia) y actualiza las filas en memoria, sin recargar todo el rango.
+async function recargarIds(ids) {
+  const uniq = [...new Set((ids || []).map((x) => String(x || "").trim()).filter(Boolean))];
+  if (!uniq.length) return;
+  try {
+    const movs = [];
+    for (let i = 0; i < uniq.length; i += 30) {
+      const chunk = uniq.slice(i, i + 30);
+      const snap = await getDocs(query(collection(db, "movimientos"), where(documentId(), "in", chunk)));
+      snap.forEach((d) => movs.push({ id: d.id, m: d.data() }));
+    }
+    const idsMov = movs.map((x) => x.id);
+    const audits = idsMov.length ? await fetchAuditorias(idsMov) : new Map();
+    const nuevos = movs.map((x) => normalizarMovimiento(x.id, x.m, audits.get(x.id) || null));
+    const idsSet = new Set(uniq);
+    rows = rows.filter((r) => !idsSet.has(r.id)).concat(nuevos);
+    rows.sort((a, b) => (fechaMs(b.fechaISO) - fechaMs(a.fechaISO)) || String(b.hora).localeCompare(String(a.hora)));
+    render();
+  } catch (e) {
+    console.warn("No se pudieron refrescar las filas afectadas:", e);
+    showToast("La acción se guardó, pero no se pudo refrescar la fila. Tocá ACTUALIZAR.", "warning", 6000);
+  }
+}
+
 function updateKPIs() {
-  const pend = rows.filter(esPendiente);
-  const hist = rows.filter(esAcreditada);
+  const pend = rows.filter((r) => esPendiente(r) && fechaEnRangoActual(r));
+  const hist = historialCargado ? rows.filter((r) => esAcreditada(r) && fechaEnRangoActual(r)) : [];
   $("kpiPendCount").textContent = String(pend.length);
   $("kpiPendMonto").textContent = "$ " + fmtMoney(pend.reduce((a, r) => a + r.montoT, 0));
-  $("kpiHistCount").textContent = String(hist.length);
+  $("kpiHistCount").textContent = historialCargado ? String(hist.length) : "—";
   // Las pagadas en efectivo no generan impuesto del 0,6 %.
-  $("kpiTax").textContent = "$ " + fmtMoney(hist.reduce((a, r) => a + (r.pagoEfectivo ? 0 : round2(r.montoT * TAX_TRANSFERENCIA)), 0));
+  $("kpiTax").textContent = historialCargado
+    ? "$ " + fmtMoney(hist.reduce((a, r) => a + (r.pagoEfectivo ? 0 : round2(r.montoT * TAX_TRANSFERENCIA)), 0))
+    : "—";
 }
 
 function render() {
-  const base = rows.filter((r) => currentTab === "PENDIENTES" ? esPendiente(r) : esAcreditada(r));
+  const base = rows.filter((r) => (currentTab === "PENDIENTES" ? esPendiente(r) : esAcreditada(r)) && fechaEnRangoActual(r));
   const q = normText($("search").value);
   const filtered = q
     ? base.filter((r) => normText([
@@ -1135,7 +1218,7 @@ function render() {
   // o ya no existe en los datos. El filtro del buscador no borra lo seleccionado:
   // al buscar, limpiar o cambiar la búsqueda se conservan los checkboxes.
   const seleccionables = new Set(
-    rows.filter(esPendiente).map((r) => r.id)
+    rows.filter((r) => esPendiente(r) && fechaEnRangoActual(r)).map((r) => r.id)
   );
   for (const id of [...selected]) {
     if (!seleccionables.has(id)) selected.delete(id);
@@ -1554,6 +1637,7 @@ function escribirAprobacion(tx, data, detalles, nota, now, opciones = {}) {
 
   const movUpdate = {
     TRF_ESTADO: "ACREDITADA",
+    TRF_PENDIENTE: false,
     TRF_FECHA: data.fechaISO,
     TRF_USUARIO: usuarioActivo,
     TRF_TS: ts,
@@ -1772,6 +1856,7 @@ async function revertirUna(id, motivo) {
 
     const movUpdate = {
       TRF_ESTADO: "PENDIENTE",
+      TRF_PENDIENTE: true,
       TRF_TS: now,
       TRF_REVERTIDA: true,
       VERIFICADO_BANCO: "",
@@ -1832,6 +1917,7 @@ async function ajustarUna(id, nuevoE, nuevoT, motivo) {
       "T$": t,
       TOTAL: despues.montoTotal,
       TRF_AJUSTADO: true,
+      TRF_PENDIENTE: t > 0,
       TRF_TS: now
     });
 
@@ -1997,7 +2083,7 @@ function openApprove(id) {
         : "✅ Transferencia acreditada y registrada en finanzas.",
       "success"
     );
-    await cargar();
+    await recargarIds([r.id]);
     focusSearch();
   });
 
@@ -2033,7 +2119,7 @@ function openReverse(id) {
     await revertirUna(r.id, reason);
     closeModal();
     showToast("Transferencia revertida. Volvió a pendientes.", "success");
-    await cargar();
+    await recargarIds([r.id]);
     focusSearch();
   });
 }
@@ -2077,7 +2163,7 @@ function openAdjust(id) {
     await ajustarUna(r.id, e, t, reason);
     closeModal();
     showToast("Montos ajustados y auditados.", "success");
-    await cargar();
+    await recargarIds([r.id]);
     focusSearch();
   });
 }
@@ -2150,7 +2236,7 @@ function openBatchApprove(ids) {
         : `✅ ${items.length} transferencia(s) acreditada(s) y registradas en finanzas.`,
       "success"
     );
-    await cargar();
+    await recargarIds(items.map((r) => r.id));
     focusSearch();
   });
 }
@@ -2161,18 +2247,32 @@ function wireUI() {
   $("btnTheme").onclick = VM.alternarTema;
 
   document.querySelectorAll(".tab").forEach((btn) => {
-    btn.onclick = () => {
-      currentTab = btn.dataset.tab;
+    btn.onclick = async () => {
+      const tab = btn.dataset.tab;
+      if (tab === currentTab) return;
+      currentTab = tab;
       selected.clear();
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
-      render();
+      if (currentTab === "HISTORIAL" && (!historialCargado || historialClave !== rangoActualClave())) {
+        await cargarHistorial();
+      } else {
+        render();
+      }
+      focusSearch(20);
     };
   });
 
   $("btnLoad").onclick = async () => {
     await cargarClientes();
     if (clientesTarea) await clientesTarea;
-    await cargar();
+    await cargarPendientes();
+    if (currentTab === "HISTORIAL") {
+      await cargarHistorial();
+    } else {
+      historialCargado = false;
+      historialClave = "";
+      render();
+    }
     focusSearch();
   };
   $("search").addEventListener("input", () => {
@@ -2181,8 +2281,21 @@ function wireUI() {
   });
   $("searchClear").onclick = () => clearSearch(true);
   syncSearchClear();
-  $("fStart").addEventListener("change", () => cargar());
-  $("fEnd").addEventListener("change", () => cargar());
+  // Debounce: al editar Desde y Hasta seguido se hace una sola actualización.
+  // En PENDIENTES el rango solo filtra en memoria (0 lecturas); en HISTORIAL se consulta.
+  let recargaFechasTimer = null;
+  const programarCargaFechas = () => {
+    clearTimeout(recargaFechasTimer);
+    recargaFechasTimer = setTimeout(async () => {
+      recargaFechasTimer = null;
+      historialCargado = false;
+      historialClave = "";
+      if (currentTab === "HISTORIAL") await cargarHistorial();
+      else render();
+    }, 350);
+  };
+  $("fStart").addEventListener("change", programarCargaFechas);
+  $("fEnd").addEventListener("change", programarCargaFechas);
 
   $("list").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
@@ -2333,7 +2446,7 @@ async function init() {
 
   wireUI();
   await cargarClientes();
-  await cargar();
+  await cargarPendientes();
 }
 
 if (!k) {
