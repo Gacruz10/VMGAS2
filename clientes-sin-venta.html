@@ -126,6 +126,16 @@
     flex: 0 0 auto; background: var(--panel); border: 1px solid var(--border); color: var(--text);
     border-radius: 999px; padding: 5px 8px; font-family: inherit; font-size: 10.5px; font-weight: 700; max-width: 150px;
   }
+  .check-publico {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    border-radius: 999px; padding: 4px 9px; font-size: 10.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; user-select: none;
+  }
+  .check-publico input { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; flex: 0 0 auto; }
+  .check-publico b { font-weight: 800; opacity: .85; }
+  .check-publico.on { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+  .check-publico input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .wrap { max-width: 760px; margin: 0 auto; padding: 8px 12px 0; }
   .info-bar {
@@ -223,6 +233,11 @@
     animation: spin .8s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 700px) {
+    /* En pantallas chicas los filtros se acomodan en varias líneas para que
+       el checkbox "(Usuario) Publico" y el selector de zona queden siempre visibles. */
+    .filters { flex-wrap: wrap; overflow-x: visible; }
+  }
   @media (max-width: 420px) {
     .page-title { font-size: .9rem; }
     .actions-mosaic a { font-size: 11.5px; gap: 4px; padding: 13px 2px; }
@@ -262,6 +277,10 @@
       <button type="button" class="chip-filter" data-filtro="7">7 a 14 días</button>
       <button type="button" class="chip-filter" data-filtro="15">15 a 21 días</button>
       <button type="button" class="chip-filter" data-filtro="22">22 a 28 días</button>
+      <label class="check-publico" id="lblPublico" title="Mostrar también USUARIO (PUBLICO) y otras categorías (por defecto solo COMERCIO, SUBDISTRIBUIDOR y ROT. Y PAN.)">
+        <input type="checkbox" id="chkPublico">
+        <span>(Usuario) Publico</span><b id="publicoCount"></b>
+      </label>
       <select id="zonaSel" aria-label="Filtrar por zona" style="display:none"><option value="">Todas las zonas</option></select>
     </div>
   </div>
@@ -384,6 +403,20 @@ let resumen = null;       // { generadoMs, totalSinVenta, clientes: [...] }
 let soloCache = false;
 const filtro = { dias: "todos", zona: "", texto: "" };
 const openIds = new Set(); // tarjetas desplegadas (se recuerdan al buscar/filtrar)
+let verPublico = false;    // checkbox "(Usuario) Publico": siempre arranca desmarcado
+
+// Categorías principales que se muestran siempre. El resto (USUARIO (PUBLICO)
+// y cualquier otra) queda oculto salvo que se tilde el checkbox.
+function normCat(v) {
+  return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+}
+function esCategoriaPrincipal(categoria) {
+  const n = normCat(categoria);
+  if (!n) return false;
+  if (n === "COMERCIO" || n === "SUBDISTRIBUIDOR") return true;
+  if (n.startsWith("ROT") && n.includes("PAN")) return true; // "ROT. Y PAN.", "ROT Y PAN", etc.
+  return false;
+}
 
 // ---------------- Carga (1 lectura) ----------------
 function normalizarResumen(raw) {
@@ -545,7 +578,7 @@ function telWhatsApp(tel) {
 function linkWhatsApp(c) {
   const num = telWhatsApp(c.telefono);
   if (!num) return "";
-  const msg = `Hola!, hace días que no le visitamos. ¿Cómo estamos con el Gas?`;
+  const msg = `Hola!, hace días que no te visitamos. ¿Cómo estamos con el Gas?`;
   return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
 }
 function linkLlamar(c) {
@@ -574,8 +607,20 @@ function render() {
 
   const clientes = resumen.clientes || [];
   const gen = fmtTs(resumen.generadoMs);
-  info.innerHTML = `Actualizado: <b>${esc(gen)}</b> · <b>${clientes.length}</b> sin venta de ${resumen.totalClientesVentana} con ventas en ${resumen.diasVentana} días` +
+  // Por defecto solo COMERCIO, SUBDISTRIBUIDOR y ROT. Y PAN.
+  // (Usuario) Publico y cualquier otra categoría quedan ocultos salvo que se tilde el checkbox.
+  const catFiltradas = verPublico ? clientes : clientes.filter((c) => esCategoriaPrincipal(c.categoria));
+  const ocultos = clientes.length - catFiltradas.length;
+
+  info.innerHTML = `Actualizado: <b>${esc(gen)}</b> · <b>${catFiltradas.length}</b>${ocultos > 0 ? ` de ${clientes.length}` : ""} sin venta de ${resumen.totalClientesVentana} con ventas en ${resumen.diasVentana} días` +
     (soloCache ? ` · <span style="color:var(--warn)">copia guardada</span>` : "");
+
+  const chkPub = $("chkPublico");
+  if (chkPub) chkPub.checked = verPublico;
+  const lblPub = $("lblPublico");
+  if (lblPub) lblPub.classList.toggle("on", verPublico);
+  const cntPub = $("publicoCount");
+  if (cntPub) cntPub.textContent = ocultos > 0 ? `(${ocultos})` : "";
 
   // Zonas
   const zonas = resumen.zonas || [];
@@ -588,9 +633,9 @@ function render() {
     zonaSel.style.display = "none";
   }
 
-  // Contadores de los chips por rango de días
-  const cuenta = { todos: clientes.length, 7: 0, 15: 0, 22: 0 };
-  clientes.forEach((c) => {
+  // Contadores de los chips por rango de días (sobre las categorías visibles)
+  const cuenta = { todos: catFiltradas.length, 7: 0, 15: 0, 22: 0 };
+  catFiltradas.forEach((c) => {
     if (c.diasSinVenta >= 7 && c.diasSinVenta <= 14) cuenta["7"]++;
     else if (c.diasSinVenta >= 15 && c.diasSinVenta <= 21) cuenta["15"]++;
     else if (c.diasSinVenta >= 22) cuenta["22"]++;
@@ -603,7 +648,7 @@ function render() {
   });
 
   const q = norm(filtro.texto);
-  const visibles = clientes.filter((c) => {
+  const visibles = catFiltradas.filter((c) => {
     if (!cumpleFiltroDias(c, filtro.dias)) return false;
     if (filtro.zona && c.zona !== filtro.zona) return false;
     if (!q) return true;
@@ -612,6 +657,10 @@ function render() {
 
   if (!clientes.length) {
     cont.innerHTML = `<div class="empty">✅ <b>Todo al día.</b><br>Todos los clientes con ventas en las últimas 4 semanas tuvieron operaciones en los últimos 7 días.</div>`;
+    return;
+  }
+  if (!catFiltradas.length) {
+    cont.innerHTML = `<div class="empty">No hay clientes de <b>COMERCIO</b>, <b>SUBDISTRIBUIDOR</b> ni <b>ROT. Y PAN.</b> en el resumen.<br>Tildá <b>(Usuario) Publico</b> para ver los ${clientes.length} cliente(s) de otras categorías.</div>`;
     return;
   }
   if (!visibles.length) {
@@ -708,6 +757,10 @@ function wireUI() {
   });
   $("zonaSel").addEventListener("change", (e) => {
     filtro.zona = e.target.value;
+    render();
+  });
+  $("chkPublico").addEventListener("change", (e) => {
+    verPublico = e.target.checked;
     render();
   });
   $("btnRefresh").onclick = actualizarAhora;

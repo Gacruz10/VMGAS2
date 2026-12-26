@@ -354,6 +354,11 @@
       <div class="card-title">Consolidado del Sistema <span>TEÓRICO</span></div>
       <div id="monitorSistema" style="opacity: 0.4; transition: 0.3s;">
 
+        <div class="data-row" style="border-bottom: 1px solid rgba(128,128,128,0.28); padding-bottom: 6px; margin-bottom: 2px;">
+          <span class="data-label" style="color:var(--text-primary); font-weight:800; font-size:0.82rem;">Total de la Venta</span>
+          <span class="data-value" id="sisTotalVenta" style="font-size:1.05rem; font-weight:800;">$ 0</span>
+        </div>
+
         <div class="data-row">
           <span class="data-label">Ventas en Efectivo (+)</span>
           <span class="data-value" id="sisEfectivo">$ 0</span>
@@ -696,7 +701,7 @@ let grupos = [];
 let gruposPorChofer = new Map();
 let choferActual = '';
 let seleccionados = new Set();
-let sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
+let sisData = { efectivo: 0, transf: 0, totalVenta: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
 let hayDiferencia = false;
 let activeDrivers = new Set();
 let catalogoCategorias = {};
@@ -708,7 +713,7 @@ function resetUI() {
     choferActual = '';
     seleccionados.clear();
     revisionGastos.clear();
-    sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
+    sisData = { efectivo: 0, transf: 0, totalVenta: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
     hayDiferencia = false;
 
     $('diasContainer').innerHTML = '';
@@ -719,6 +724,7 @@ function resetUI() {
     $('selChofer').disabled = true;
     $('realEfectivo').value = '';
     $('obsArqueo').value = '';
+    $('sisTotalVenta').textContent = money(0);
     $('sisG10').textContent = '0';
     $('sisG15').textContent = '0';
     $('sisG45').textContent = '0';
@@ -1112,7 +1118,7 @@ function seleccionarChofer(key) {
 
 // ---------------- Cálculos ----------------
 function recalcular() {
-    sisData = { efectivo: 0, transf: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
+    sisData = { efectivo: 0, transf: 0, totalVenta: 0, gastos: 0, gastosAprobados: 0, gastosPendientes: 0, gastosOriginal: 0, total: 0, listaGastos: [], enRuta: false, dias: 0, ventas: [], gastosRevision: [], g10: 0, g15: 0, g45: 0 };
 
     const c = gruposPorChofer.get(choferActual);
     const revision = [];
@@ -1159,6 +1165,9 @@ function recalcular() {
         sisData.enRuta = activeDrivers.has(c.usuarioKey);
     }
 
+    // Total de la venta del repartidor = efectivo + transferencias (lo vendido/cobrado).
+    sisData.totalVenta = round2(sisData.efectivo + sisData.transf);
+
     revision.sort((a, b) => (a.ms || 0) - (b.ms || 0));
     sisData.gastosRevision = revision;
     sisData.ventas.sort((a, b) => (a.ms || 0) - (b.ms || 0));
@@ -1187,6 +1196,7 @@ function recalcular() {
         }))
         .sort((a, b) => (a.ms || 0) - (b.ms || 0));
 
+    $('sisTotalVenta').textContent = money(sisData.totalVenta);
     $('sisEfectivo').textContent = money(sisData.efectivo);
     $('sisTransf').textContent = money(sisData.transf);
     $('sisG10').textContent = fq(sisData.g10);

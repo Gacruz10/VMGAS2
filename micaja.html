@@ -106,6 +106,21 @@
   .kpi .v.danger { color: var(--danger); }
   .kpi .v.accent { color: var(--accent); }
 
+  .garrafas-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; margin-bottom: 12px;
+  }
+  .garrafas-label { color: var(--muted); font-size: 10.5px; font-weight: 700; }
+  .garrafas-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .gchip {
+    display: inline-flex; align-items: baseline; gap: 4px;
+    padding: 4px 11px; border-radius: 999px;
+    background: var(--panel-strong); border: 1px solid var(--border);
+    color: var(--muted); font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  }
+  .gchip b { color: var(--text); font-size: 12.5px; font-weight: 800; }
+
   .notice {
     display: flex; align-items: flex-start; gap: 7px;
     background: var(--panel-strong); border: 1px dashed var(--border);
@@ -360,6 +375,15 @@
     <div class="kpi"><label>Transferencias cobradas</label><div class="v warn" id="kpiTransf">$ 0</div></div>
     <div class="kpi"><label>Gastos</label><div class="v danger" id="kpiGastos">$ 0</div></div>
   </section>
+
+  <div class="garrafas-card">
+    <span class="garrafas-label">Garrafas vendidas</span>
+    <span class="garrafas-chips" id="garrafasVendidas">
+      <span class="gchip">10 kg <b>0</b></span>
+      <span class="gchip">15 kg <b>0</b></span>
+      <span class="gchip">45 kg <b>0</b></span>
+    </span>
+  </div>
 
   <div class="notice">
     <span>🔒</span>
@@ -840,6 +864,11 @@ function normalizarMovimiento(m) {
   };
 }
 
+function fmtCant(n) {
+  const v = round2(n);
+  return Number.isInteger(v) ? String(v) : v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
+}
+
 function render() {
   const ventas = rows.filter((r) => r.esVenta);
   const efectivoEsperado = round2(rows.reduce((a, r) => a + r.efectivo, 0));
@@ -877,6 +906,15 @@ function render() {
   $("kpiTotal").textContent = `$ ${fmtMoney(totalCobrado)}`;
   $("kpiTransf").textContent = `$ ${fmtMoney(transferenciaRealTotal)}`;
   $("kpiGastos").textContent = `$ ${fmtMoney(gastos)}`;
+
+  // Garrafas vendidas por presentación (solo ventas pendientes, sin arqueo).
+  const garrafasVendidas = { "10": 0, "15": 0, "45": 0 };
+  ventas.forEach((r) => {
+    ["10", "15", "45"].forEach((t) => { garrafasVendidas[t] += num(r.cant && r.cant[t]); });
+  });
+  $("garrafasVendidas").innerHTML = ["10", "15", "45"]
+    .map((t) => `<span class="gchip">${t} kg <b>${esc(fmtCant(garrafasVendidas[t]))}</b></span>`)
+    .join("");
 
   const fechas = rows.map((r) => r.fechaISO).filter(Boolean).sort();
   const desde = fechas.length ? fechaVisual(fechas[0]) : "";
